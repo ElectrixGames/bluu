@@ -178,6 +178,16 @@ const ART = {
     <path d="M160 30 L140 84 L158 84 L146 126 L184 70 L165 70 L178 30Z" fill="#ffe14a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
     <circle cx="160" cy="118" r="14" fill="#fff6c0" opacity=".85"/>
     <text x="160" y="190" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="28" fill="#fff" stroke="#0d3f78" stroke-width="5" paint-order="stroke">LIGHTNING DUELS</text></svg>`,
+  juke: `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="jrs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa8e8"/><stop offset="1" stop-color="#e3f1fb"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#jrs)"/><path d="M0 120 L60 70 L110 110 L170 60 L230 105 L280 72 L320 100 L320 200 L0 200Z" fill="#cfe0ee"/><path d="M0 150 L320 130 L320 200 L0 200Z" fill="#f4f9fd"/>
+    <rect x="236" y="96" width="70" height="70" fill="#39d353" opacity=".35"/><rect x="236" y="92" width="6" height="74" fill="#fff"/><rect x="300" y="92" width="6" height="74" fill="#fff"/><rect x="236" y="88" width="70" height="10" fill="#39d353"/>
+    <path d="M150 128 l10-6 6 10" stroke="#ff4d3d" stroke-width="0" fill="#ff4d3d"/><rect x="30" y="112" width="12" height="30" fill="#ff5a4a" transform="rotate(12 36 127)"/>
+    <g transform="translate(78 92)"><rect x="0" y="0" width="34" height="30" rx="3" fill="#4caf50"/><rect x="18" y="8" width="26" height="18" rx="3" fill="#4caf50"/><rect x="34" y="12" width="5" height="5" fill="#ff2a2a"/><rect x="4" y="30" width="26" height="28" fill="#4caf50"/><rect x="6" y="58" width="9" height="16" fill="#2e7d32"/><rect x="19" y="58" width="9" height="16" fill="#2e7d32"/>
+      <rect x="-8" y="2" width="6" height="8" fill="#ffb703"/><rect x="-12" y="14" width="6" height="8" fill="#ffb703"/><g transform="rotate(-40 34 36)"><rect x="32" y="30" width="7" height="22" fill="#ff9f1c"/><rect x="29" y="50" width="13" height="20" rx="3" fill="#ff6b35"/></g></g>
+    <g transform="translate(176 84) rotate(-10)"><rect x="0" y="0" width="22" height="22" fill="#f1c27d"/><rect x="-2" y="-6" width="26" height="8" fill="#3a86ff"/><rect x="-3" y="22" width="28" height="24" fill="#3a86ff"/><rect x="2" y="46" width="9" height="22" fill="#2b2d42" transform="rotate(25 6 46)"/><rect x="13" y="46" width="9" height="22" fill="#2b2d42" transform="rotate(-30 17 46)"/><rect x="25" y="24" width="7" height="18" fill="#f1c27d" transform="rotate(-60 28 24)"/></g>
+    <g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"><path d="M140 100 l20 -4"/><path d="M136 116 l24 -2"/><path d="M142 132 l16 0"/></g>
+    <text x="138" y="62" font-family="Lilita One,Arial Black,sans-serif" font-size="22" fill="#ffd166" stroke="#6b1630" stroke-width="5" paint-order="stroke" transform="rotate(-8 138 62)">JUKED!</text>
+    <text x="160" y="190" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="32" fill="#fff" stroke="#a3203d" stroke-width="5" paint-order="stroke">JUKE RUSH</text></svg>`,
   craft: `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bcs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d9cff"/><stop offset="1" stop-color="#bfe0ff"/></linearGradient></defs>
     <rect width="320" height="200" fill="url(#bcs)"/><rect x="252" y="22" width="30" height="30" fill="#fff8d0"/>
     <g fill="#fff" opacity=".85"><rect x="30" y="30" width="56" height="10"/><rect x="42" y="22" width="30" height="10"/><rect x="160" y="40" width="44" height="8"/></g>
@@ -224,7 +234,10 @@ const GAMES = [
   { id: 'arena', name: 'Arena Clash', url: '/arena-clash', tag: 'Shooter', short: 'Guns, building and big battles. Free-for-all, teams, Battle Royale and more.',
     desc: 'A fast blocky shooter with building. Jump into free-for-all, Team Deathmatch, Capture the Flag, King of the Hill, Gun Game, Battle Royale or 1v1 duels. Earn Clash Crystals to unlock guns and skins, climb the ranked ladder, and make your own maps.',
     chips: ['🔫 13+ weapons', '🧱 Building', '🏆 Ranked', '👥 Up to 8 players', '🤖 Practice vs bots'] },
-  { id: 'craft', name: 'Bluucraft', url: '/bluucraft', tag: 'Sandbox', isNew: true, short: 'Mine, craft and build in a world made of blocks. Survive the night!',
+  { id: 'juke', name: 'Juke Rush', url: '/juke-rush', tag: 'Chase', isNew: true, short: 'Dodge the chasers, break ankles and sprint to the safe zone. Get bopped and you join the chase!',
+    desc: 'A tag-and-escape party game for up to 16 players. Runners juke, brake and vault across Frost Canyon, Suburbia Street and the Neon Tunnel to reach the safe zone, while chasers in dino, shark, alien and yeti costumes hunt them with foam bop bats. Get bopped and a teammate can revive you, or you become a chaser too. Time a juke right as a chaser lunges to break their ankles, go Hero as the last runner, survive blizzards and blackouts, then spend coins and gems on abilities like Pop-up Wall, Decoy Buddy, Rocket Shoes and Grapple Hook. Daily quests, win streaks, levels and a leaderboard.',
+    chips: ['🏃 Up to 16 players', '🦴 Ankle Breakers', '🗺️ 3 maps', '✨ 6 abilities', '⭐ Hero runs', '🤖 Practice vs bots'] },
+  { id: 'craft', name: 'Bluucraft', url: '/bluucraft', tag: 'Sandbox', short: 'Mine, craft and build in a world made of blocks. Survive the night!',
     desc: 'A block-building survival sandbox. Explore endless worlds with plains, forests, deserts, snowy mountains and badlands. Mine ores, craft tools from wood to diamond, smelt in furnaces, store loot in chests and enchant your gear. Build sparkdust circuits with levers, lamps and pistons. Survive Shamblers, Bonehunters and exploding Fizzlers, light a portal to the fiery Emberdeep, then open a Void Portal and defeat the Void Wyrm. Play in Survival or Creative, and your worlds save in your browser.',
     chips: ['⛏️ Mine and craft', '🌍 Endless worlds', '🔥 3 dimensions', '🐉 Void Wyrm boss', '⚡ Sparkdust circuits', '🎨 Creative mode'] },
   { id: 'dash', name: 'Pulse Dash', url: '/pulse-dash', tag: 'Rhythm', short: 'Jump, fly and flip through neon levels to the beat. Build your own levels too!',
@@ -266,6 +279,7 @@ function statsCard(id, inModal) {
   const a = ME.arena, d = ME.duels;
   const box = (title, nums) => `<div class="stat"${inModal ? ' style="box-shadow:none;background:#f8fbff;margin-bottom:16px"' : ''}><h4>${title}</h4><div class="nums">${nums.map(([v, l]) => '<div><b' + (String(v).length > 6 ? ' class="sm"' : '') + '>' + esc(v) + '</b><span>' + l + '</span></div>').join('')}</div></div>`;
   if (id === 'arena') return box('🔫 Arena Clash', [[a.wins, 'Wins'], [a.kills, 'Kills'], [a.rank, 'Rank']]);
+  if (id === 'juke') { const s = ME.juke || {}; return box('🏃 Juke Rush', [[s.wins || 0, 'Wins'], [s.escapes || 0, 'Escapes'], [s.lvl || 1, 'Level']]); }
   if (id === 'craft') { const s = ME.craft || {}; return box('⛏️ Bluucraft', [[s.mined || 0, 'Mined'], [s.mobs || 0, 'Mobs'], [s.boss ? '✓' : '–', 'Wyrm']]); }
   if (id === 'dash') { const s = ME.dash || {}; return box('🔷 Pulse Dash', [[s.stars || 0, 'Stars'], [s.coins || 0, 'Coins'], [s.beaten || 0, 'Beaten']]); }
   if (id === 'iso') { const s = ME.iso || {}; return box('🏀 Iso 3D', [[s.wins || 0, 'Wins'], [s.pts || 0, 'Points'], [s.elo || 1000, '1v1 Elo']]); }
@@ -280,7 +294,7 @@ function renderMe() {
     $('meName').innerHTML = esc(ME.username) + (ME.dev ? '<span class="dev">DEV</span>' : '');
     $('hello').innerHTML = 'Welcome back, <em>' + esc(ME.username) + '</em>!';
     $('heroSub').textContent = 'Pick a game and jump in. Your stats are saved to your account in every game.';
-    $('statsBox').innerHTML = '<div class="stats">' + statsCard('craft') + statsCard('dash') + statsCard('iso') + statsCard('slap') + statsCard('arena') + statsCard('duels') + '</div>';
+    $('statsBox').innerHTML = '<div class="stats">' + statsCard('juke') + statsCard('craft') + statsCard('dash') + statsCard('iso') + statsCard('slap') + statsCard('arena') + statsCard('duels') + '</div>';
   } else {
     $('hello').innerHTML = 'Play games with your <em>friends</em>.';
     $('heroSub').textContent = 'Free games, right in your browser. One Bluu account works in every game, and your stats follow you everywhere.';
@@ -292,7 +306,7 @@ function openProfile() {
   const since = ME.created ? new Date(ME.created).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
   $('profSheet').innerHTML = `<div class="av" style="background:${avColor(ME.username)}">${esc(ME.username[0].toUpperCase())}</div><h3>${esc(ME.username)}${ME.dev ? '<span class="dev">DEV</span>' : ''}</h3>
     <div style="color:var(--muted);font-size:14px">${since ? 'Joined ' + since + ' · ' : ''}💎 ${ME.arena.crystals} Clash Crystals · Friend code <b>${esc(ME.uid)}</b></div>
-    <div class="stats">${statsCard('craft', true)}${statsCard('dash', true)}${statsCard('iso', true)}${statsCard('slap', true)}${statsCard('arena', true)}${statsCard('duels', true)}</div>
+    <div class="stats">${statsCard('juke', true)}${statsCard('craft', true)}${statsCard('dash', true)}${statsCard('iso', true)}${statsCard('slap', true)}${statsCard('arena', true)}${statsCard('duels', true)}</div>
     <button class="btn plain" id="logout" style="width:100%">Log out</button>`;
   $('profModal').hidden = false;
 }
