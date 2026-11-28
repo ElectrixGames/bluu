@@ -5,6 +5,7 @@
 //   /iso-3d           Iso 3D                 (game server: iso.js, socket /ws/iso, rules shared in public/iso-core.js)
 //   /slap-brawl       Slap Brawl             (game server: slap.js, socket /ws/slap, rules shared in public/slap-core.js)
 //   /bluucraft        Bluucraft              (game server: craft.js, socket /ws/craft, plus /api/craft/...)
+//   /juke-rush        Juke Rush              (game server: juke.js, socket /ws/juke, shared rules in public/juke-core.js)
 //   /pulse-dash       Pulse Dash             (online levels and saves: dash.js, web API /api/dash/...)
 // Environment variables on Render: MONGODB_URI (accounts and leaderboards), DEV_KEY (developer powers).
 const http = require('http');
@@ -24,6 +25,7 @@ const GAMES = [
   { id: 'slap', path: '/ws/slap', file: './slap', opts: { maxPayload: 80000 } },
   { id: 'iso', path: '/ws/iso', file: './iso', opts: { maxPayload: 150000 } },
   { id: 'craft', path: '/ws/craft', file: './craft', opts: { maxPayload: 4000000 } },
+  { id: 'juke', path: '/ws/juke', file: './juke', opts: { maxPayload: 32768 } },
 ];
 const sockets = {};
 for (const g of GAMES) {
@@ -44,6 +46,8 @@ const PAGES = {   // web address -> file in the public folder
   '/iso-core.js': 'iso-core.js',
   '/pulse-dash': 'pulse-dash.html',
   '/bluucraft': 'bluucraft.html',
+  '/juke-rush': 'juke-rush.html',
+  '/juke-core.js': 'juke-core.js',
   '/ads.txt': 'ads.txt',
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
@@ -74,12 +78,13 @@ function profileOf(a) {
     slap: { wins: (a.slapstats && a.slapstats.wins) || 0, losses: (a.slapstats && a.slapstats.losses) || 0, goals: (a.slapstats && a.slapstats.goals) || 0, kos: (a.slapstats && a.slapstats.kos) || 0, matches: (a.slapstats && a.slapstats.matches) || 0, elo: (a.slap && a.slap.elo) || 1000 },
     iso: { wins: (a.isostats && a.isostats.wins) || 0, losses: (a.isostats && a.isostats.losses) || 0, pts: (a.isostats && a.isostats.pts) || 0, dunks: (a.isostats && a.isostats.dunks) || 0, elo: (a.iso && a.iso.elo && a.iso.elo.e1) || 1000 },
     craft: { mined: (a.craft && a.craft.mined) || 0, mobs: (a.craft && a.craft.mobs) || 0, boss: !!(a.craft && a.craft.boss) },
+    juke: { wins: (a.juke && a.juke.stats && a.juke.stats.wins) || 0, escapes: (a.juke && a.juke.stats && a.juke.stats.escapes) || 0, tags: (a.juke && a.juke.stats && a.juke.stats.tags) || 0, lvl: (a.juke && a.juke.lvl) || 1, best: (a.juke && a.juke.best) || 0 },
     dash: { stars: (a.dash && a.dash.stars) || 0, coins: (a.dash && a.dash.coins) || 0, beaten: a.dash && a.dash.lv ? Object.values(a.dash.lv).filter(r => r.done).length : 0 },
     duels: { wins: (d && d.wins) || 0, losses: (d && d.losses) || 0, streak: (d && d.streak) || 0, bestStreak: (d && d.bestStreak) || 0, matches: (d && d.matches) || 0 },
   };
 }
 async function api(route, body, ip) {
-  if (route === 'status') return { ok: true, accounts: !!(bluu.accounts && bluu.accounts.col), online: { arena: bluu.arena ? bluu.arena.online() : 0, duels: bluu.duels ? bluu.duels.online() : 0, slap: bluu.slap ? bluu.slap.online() : 0, iso: bluu.iso ? bluu.iso.online() : 0, dash: bluu.dash ? bluu.dash.online() : 0, craft: bluu.craft ? bluu.craft.online() : 0 } };
+  if (route === 'status') return { ok: true, accounts: !!(bluu.accounts && bluu.accounts.col), online: { arena: bluu.arena ? bluu.arena.online() : 0, duels: bluu.duels ? bluu.duels.online() : 0, slap: bluu.slap ? bluu.slap.online() : 0, iso: bluu.iso ? bluu.iso.online() : 0, dash: bluu.dash ? bluu.dash.online() : 0, craft: bluu.craft ? bluu.craft.online() : 0, juke: bluu.juke ? bluu.juke.online() : 0 } };
   if (route.startsWith('dash/')) return bluu.dash.api(route.slice(5), body, ip);
   if (route.startsWith('craft/')) return bluu.craft.api(route.slice(6), body, ip);
   const A = bluu.accounts, col = A && A.col;
