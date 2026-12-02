@@ -43,6 +43,9 @@ module.exports = function bluucraft(wss, bluu) {
     for (const d of docs) for (const k in d.cells) r.edits[d.dim].set(k, d.cells[k]);
     const m = await db.collection('rooms').findOne({ _id: r.code });
     if (m) { r.flags = m.flags || {}; r.pdata = m.pdata || {}; for (let d = 0; d < 3; d++) for (const [k, v] of (m.meta && m.meta[d]) || []) r.meta[d].set(k, v); }
+    // chunks that were built in before structures existed stay exactly as they were (no village appearing in someone's base)
+    if (m && m.sv) r.legacy = m.legacy || {};
+    else { r.legacy = {}; for (let d = 0; d < 3; d++) r.legacy[d] = [...new Set([...r.edits[d].keys()].map(chunkOf))]; await db.collection('rooms').updateOne({ _id: r.code }, { $set: { sv: 1, legacy: r.legacy } }, { upsert: true }); }
   }
   // public worlds are written to the database every 20 seconds (only the chunks that changed)
   setInterval(async () => {
@@ -85,7 +88,7 @@ module.exports = function bluucraft(wss, bluu) {
     const pd = r.pdata[p.name] || null; if (pd && pd.dim != null) p.dim = pd.dim | 0;
     r.players.set(p.id, p);
     send(p, {
-      t: 'welcome', you: p.id, name: p.name, room: roomInfo(r), snap: r.snap, pdata: pd,
+      t: 'welcome', you: p.id, name: p.name, room: roomInfo(r), snap: r.snap, pdata: pd, legacy: r.legacy || null,
       edits: r.edits.map(m => [...m.entries()]), meta: r.meta.map(m => [...m.entries()]),
       players: [...r.players.values()].filter(o => o !== p).map(playerInfo), items: [...r.items.values()],
     });
