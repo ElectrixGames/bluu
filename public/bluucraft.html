@@ -2753,7 +2753,7 @@ function saveSet() { try { localStorage.setItem('bc.set', JSON.stringify(SET)); 
 const Bluu = {
   token: null,
   async api(route, body) { try { const r = await fetch('/api/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); return await r.json(); } catch (e) { return { ok: false }; } },
-  init() { try { this.token = localStorage.getItem('arenaclash.token'); } catch (e) {} this.ping(); setInterval(() => this.ping(), 30000); },
+  init() { try { this.token = (function () { var v = localStorage.getItem('arenaclash.token'); try { return v && v[0] === '"' ? JSON.parse(v) : v; } catch (e) { return v; } })(); } catch (e) {} this.ping(); setInterval(() => this.ping(), 30000); },
   ping() { if (!document.hidden) this.api('craft/ping', { s: PING }); },
   report() { if (!this.token) return; const all = JSON.parse(localStorage.getItem('bc.stats') || '{}'); this.api('craft/stats', { token: this.token, stats: all }); },
 };
@@ -3084,7 +3084,7 @@ const NET = {
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.host || 'localhost') + '/ws/craft';
     let ws; try { ws = this.ws = new WebSocket(url); } catch (e) { toast('Could not connect to Bluu.'); return; }
     this.pending = then;
-    ws.onopen = () => { let tok = null; try { tok = localStorage.getItem('arenaclash.token'); } catch (e) {} this.send({ t: 'hello', token: tok, name: localStorage.getItem('bc.name') || '' }); };
+    ws.onopen = () => { let tok = null; try { tok = (function () { var v = localStorage.getItem('arenaclash.token'); try { return v && v[0] === '"' ? JSON.parse(v) : v; } catch (e) { return v; } })(); } catch (e) {} this.send({ t: 'hello', token: tok, name: localStorage.getItem('bc.name') || '' }); };
     ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } try { this.handle(m); } catch (err) { console.error(err); } };
     ws.onclose = () => { const was = this.on; this.ws = null; if (was) this.lost(); };
     ws.onerror = () => { if (!this.on) $('mpStatus').textContent = 'Could not reach the Bluu server.'; };

@@ -687,7 +687,7 @@ const SFX = {
 /* ============================================================
    THE GAME IN YOUR BROWSER: connection, your runner, everyone else, camera, input
    ============================================================ */
-const TOKEN = (() => { try { return localStorage.getItem('arenaclash.token'); } catch (e) { return null; } })();
+const TOKEN = (() => { try { return (function () { var v = localStorage.getItem('arenaclash.token'); try { return v && v[0] === '"' ? JSON.parse(v) : v; } catch (e) { return v; } })(); } catch (e) { return null; } })();
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const G = {

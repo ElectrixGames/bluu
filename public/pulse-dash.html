@@ -2594,7 +2594,7 @@ const Bluu = {
     catch (e) { return { ok: false, error: 'Could not reach Bluu. Check your connection.' }; }
   },
   async init() {
-    try { this.token = localStorage.getItem('arenaclash.token'); } catch (e) {}
+    try { this.token = (function () { var v = localStorage.getItem('arenaclash.token'); try { return v && v[0] === '"' ? JSON.parse(v) : v; } catch (e) { return v; } })(); } catch (e) {}
     if (!this.token) return;
     const r = await this.api('me', { token: this.token });
     if (r.ok) { this.me = r.profile; UI.fillHome(); syncDown(); }
