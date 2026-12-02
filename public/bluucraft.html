@@ -394,6 +394,30 @@ blk(70, 'iron_block', 'Block of Iron', { hard: 5, tool: 'pick', tier: 2 });
 blk(71, 'gold_block', 'Block of Gold', { hard: 4, tool: 'pick', tier: 3 });
 blk(72, 'diamond_block', 'Block of Diamond', { hard: 6, tool: 'pick', tier: 3 });
 blk(73, 'snow_layer', 'Snow', { kind: 'cross', solid: false, opaque: false, hard: 0.1, drop: 0, replace: true, tex: 'snow' });
+// blocks added with structures and new recipes
+const LOOT_TEX = { top: 'chest_top', bottom: 'chest_top', side: 'chest_front' };
+blk(74, 'chest_loot', 'Chest', { tex: LOOT_TEX, hard: 2.5, tool: 'axe', use: 'chest', drop: 40, loot: 'common' });
+blk(75, 'mossy_cobble', 'Mossy Cobblestone', { hard: 2.6, tool: 'pick', tier: 1 });
+blk(76, 'cracked_bricks', 'Cracked Stone Bricks', { hard: 2.4, tool: 'pick', tier: 1 });
+blk(77, 'bookshelf', 'Bookshelf', { tex: { top: 'planks_oak', bottom: 'planks_oak', side: 'bookshelf' }, hard: 1.5, tool: 'axe' });
+blk(78, 'hay', 'Hay Bale', { tex: { top: 'hay_top', bottom: 'hay_top', side: 'hay_side' }, hard: 0.5 });
+blk(79, 'lantern', 'Lantern Block', { hard: 1.2, tool: 'pick', light: 15 });
+blk(80, 'smooth_stone', 'Smooth Stone', { hard: 2.4, tool: 'pick', tier: 1 });
+blk(81, 'cut_sandstone', 'Cut Sandstone', { tex: { top: 'sandstone_top', bottom: 'sandstone_top', side: 'cut_sandstone' }, hard: 1.6, tool: 'pick', tier: 1 });
+blk(82, 'wool_red', 'Red Wool', { hard: 0.8 });
+blk(83, 'wool_yellow', 'Yellow Wool', { hard: 0.8 });
+blk(84, 'wool_orange', 'Orange Wool', { hard: 0.8 });
+blk(85, 'wool_black', 'Black Wool', { hard: 0.8 });
+blk(86, 'wool_green', 'Green Wool', { hard: 0.8 });
+blk(87, 'wool_pink', 'Pink Wool', { hard: 0.8 });
+blk(88, 'cobweb', 'Cobweb', { kind: 'cross', solid: false, opaque: false, hard: 2, tool: 'sword', drop: 275 });
+blk(89, 'coal_block', 'Block of Coal', { hard: 3, tool: 'pick', tier: 1 });
+blk(90, 'ember_bricks', 'Ember Bricks', { hard: 2.5, tool: 'pick', tier: 1 });
+blk(91, 'void_bricks', 'Void Bricks', { hard: 3, tool: 'pick', tier: 1 });
+blk(92, 'mossy_bricks', 'Mossy Stone Bricks', { hard: 2.4, tool: 'pick', tier: 1 });
+blk(93, 'chest_loot_rare', 'Chest', { tex: LOOT_TEX, hard: 2.5, tool: 'axe', use: 'chest', drop: 40, loot: 'rare' });
+blk(94, 'chest_loot_epic', 'Chest', { tex: LOOT_TEX, hard: 2.5, tool: 'axe', use: 'chest', drop: 40, loot: 'epic' });
+blk(95, 'wheat_crop', 'Wheat Crops', { kind: 'cross', solid: false, opaque: false, hard: 0.01, drop: 287, count: [1, 3] });
 const isSolid = (id) => BLOCKS[id] ? BLOCKS[id].solid : false;
 const isOpaque = (id) => BLOCKS[id] ? BLOCKS[id].opaque : false;
 
@@ -419,6 +443,14 @@ item(271, 'void_eye', 'Void Eye', { stack: 16 });
 item(272, 'spark', 'Sparkdust', { place: 43 });
 item(273, 'apple', 'Apple', { food: 4 });
 item(274, 'powder', 'Blast Powder');
+item(275, 'string', 'String');
+item(276, 'bow', 'Bow', { stack: 1, dur: 240, bow: true });
+item(277, 'dye_red', 'Red Dye'); item(278, 'dye_yellow', 'Yellow Dye'); item(279, 'dye_black', 'Black Dye'); item(280, 'dye_green', 'Green Dye');
+item(281, 'bonemeal', 'Bone Meal'); item(282, 'dye_orange', 'Orange Dye'); item(283, 'dye_pink', 'Pink Dye');
+item(284, 'golden_apple', 'Golden Apple', { food: 10, heal: 8 });
+item(285, 'ember_brick', 'Ember Brick');
+item(286, 'bread', 'Bread', { food: 5 });
+item(287, 'wheat', 'Wheat');
 const MATS = ['wood', 'stone', 'iron', 'diamond'], MAT_NAMES = ['Wooden', 'Stone', 'Iron', 'Diamond'];
 const TOOLS = ['pick', 'axe', 'shovel', 'sword'], TOOL_NAMES = ['Pickaxe', 'Axe', 'Shovel', 'Sword'];
 const DUR = [60, 132, 251, 1562], SPEED = [2, 4, 6, 8], SWORD_DMG = [4, 5, 6, 7], AXE_DMG = [3, 4, 5, 6];
@@ -426,9 +458,9 @@ MATS.forEach((m, mi) => TOOLS.forEach((t, ti) => item(300 + mi * 4 + ti, m + '_'
 const isBlockItem = (id) => id > 0 && id < 256 && BLOCKS[id];
 const nameOf = (id) => id < 256 ? (BLOCKS[id] ? BLOCKS[id].name : '?') : (ITEMS[id] ? ITEMS[id].name : '?');
 const stackOf = (id) => id < 256 ? 64 : (ITEMS[id] ? ITEMS[id].stack : 64);
-const FUEL = { 257: 80, 20: 15, 21: 15, 22: 15, 17: 15, 18: 15, 19: 15, 256: 5, 37: 15, 40: 15, 49: 15 };
-const SMELT = { 29: 258, 30: 259, 6: 26, 4: 3, 263: 264, 265: 266, 17: 257, 18: 257, 19: 257, 65: 0, 7: 0 };
-delete SMELT[65]; delete SMELT[7];
+const FUEL = { 89: 800, 78: 20, 77: 15, 276: 15, 257: 80, 20: 15, 21: 15, 22: 15, 17: 15, 18: 15, 19: 15, 256: 5, 37: 15, 40: 15, 49: 15 };
+const SMELT = { 3: 80, 69: 76, 33: 285, 65: 280, 29: 258, 30: 259, 6: 26, 4: 3, 263: 264, 265: 266, 17: 257, 18: 257, 19: 257, 65: 0, 7: 0 };
+delete SMELT[7];
 
 /* ---------- recipes ----------
    shaped: pattern rows + key map. 'P' accepts any planks, 'L' any log. Shapeless: list. */
@@ -469,7 +501,26 @@ MATS.forEach((m, mi) => {
   shaped(['M', 'S', 'S'], { M, S: 256 }, base + 2);
   shaped(['M', 'M', 'S'], { M, S: 256 }, base + 3);
 });
-const matches = (want, id) => want === 'planks' ? PLANKS.includes(id) : want === 'logs' ? LOGS.includes(id) : want === id;
+// new recipes
+shaped(['SS', 'SS'], { S: 6 }, 7);                                   // sandstone from sand
+shaped(['SS', 'SS'], { S: 7 }, 81, 4);                               // cut sandstone
+shapeless([4, 'leaves'], 75); shapeless([69, 'leaves'], 92);         // mossy cobblestone and bricks
+shaped(['PPP', 'SSS', 'PPP'], { P: 'planks', S: 256 }, 77);          // bookshelf
+shaped([' I ', 'ITI', ' I '], { I: 258, T: 56 }, 79);                // lantern block
+shaped(['CCC', 'CCC', 'CCC'], { C: 257 }, 89); shapeless([89], 257, 9);   // coal block
+shaped(['BB', 'BB'], { B: 285 }, 90);                                // ember bricks
+shaped(['VV', 'VV'], { V: 36 }, 91, 4);                              // void bricks
+shaped(['WWW', 'WWW', 'WWW'], { W: 287 }, 78); shapeless([78], 287, 9);   // hay bale
+shaped(['WWW'], { W: 287 }, 286);                                    // bread
+shaped(['SS', 'SS'], { S: 275 }, 68);                                // wool from string
+shaped([' SX', 'S X', ' SX'], { S: 256, X: 275 }, 276);              // bow
+shaped(['F', 'S', 'X'], { F: 262, S: 256, X: 275 }, 268, 4);         // arrows
+shaped(['GGG', 'GAG', 'GGG'], { G: 259, A: 273 }, 284);              // golden apple
+shapeless([62], 277, 2); shapeless([63], 278, 2); shapeless([257], 279, 2); shapeless([267], 281, 3);   // dyes and bone meal
+shapeless([277, 278], 282, 2); shapeless([277, 281], 283, 2);
+[[277, 82], [278, 83], [282, 84], [279, 85], [280, 86], [283, 87], [281, 68]].forEach(([d, w]) => shapeless(['wool', d], w));   // dye any wool
+const WOOLS = [68, 82, 83, 84, 85, 86, 87], LEAVES = [23, 24, 25];
+const matches = (want, id) => want === 'planks' ? PLANKS.includes(id) : want === 'logs' ? LOGS.includes(id) : want === 'leaves' ? LEAVES.includes(id) : want === 'wool' ? WOOLS.includes(id) : want === id;
 // grid: array of ids (0 empty), w x h
 function findRecipe(grid, w, h) {
   let x0 = w, y0 = h, x1 = -1, y1 = -1; const items = [];
@@ -624,6 +675,25 @@ tex('flake', (P) => { P.clear(); P.rect(6, 6, 4, 4, [255, 255, 255]); P.rect(7, 
 tex('note', (P) => { P.clear(); P.rect(9, 2, 2, 9, [255, 255, 255]); P.rect(5, 9, 5, 4, [255, 255, 255]); P.rect(11, 2, 3, 2, [255, 255, 255]); });
 tex('beam', (P) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P.set(x, y, [255, 255, 255], (1 - Math.abs(x - 7.5) / 8) * 255); });
 
+// --- blocks added for structures and new recipes ---
+const mossy = (P) => { for (let i = 0; i < 40; i++) { const x = (P.r() * 16) | 0, y = (P.r() * 16) | 0; P.set(x, y, hex(['#4f7a2e', '#5f8f36', '#3f6a24'][(P.r() * 3) | 0])); if (P.r() < 0.5) P.set(x + 1, y, hex('#4f7a2e')); } };
+tex('mossy_cobble', (P) => { TEXDEF.cobble(P); mossy(P); });
+tex('mossy_bricks', (P) => { TEXDEF.stonebricks(P); mossy(P); });
+tex('cracked_bricks', (P) => { TEXDEF.stonebricks(P); let x = 3, y = 0; for (let i = 0; i < 16; i++) { P.set(x, y, hex('#3a3a3a')); y++; x += P.r() < 0.4 ? 1 : P.r() < 0.3 ? -1 : 0; } x = 12; y = 4; for (let i = 0; i < 9; i++) { P.set(x, y, hex('#3a3a3a')); y++; x += P.r() < 0.5 ? -1 : 0; } });
+tex('bookshelf', (P) => { planks('#a8844f')(P); const cols = ['#8c1f2f', '#2f5aa8', '#3f7f2a', '#c9a227', '#6a3a8a', '#d06a2a', '#2a2a2a']; for (const sy of [1, 9]) { P.rect(0, sy - 1, 16, 1, hex('#5a4329')); for (let x = 1; x < 15;) { const w = 1 + (P.r() < 0.3 ? 1 : 0), c = hex(cols[(P.r() * cols.length) | 0]), h = 5 + (P.r() * 2 | 0); P.rect(x, sy + 6 - h, w, h, c); P.set(x, sy + 7 - h, shade(c, 1.4)); x += w + (P.r() < 0.2 ? 1 : 0); } P.rect(0, sy + 6, 16, 1, hex('#5a4329')); } });
+tex('hay_side', (P) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P.set(x, y, shade(hex(['#c9a227', '#d8b23a', '#b8921e'][(P.r() * 3) | 0]), 1)); for (const y of [3, 12]) { P.rect(0, y, 16, 2, hex('#8a3a1e')); } for (let i = 0; i < 20; i++) P.set((P.r() * 16) | 0, (P.r() * 16) | 0, hex('#e8cc5a')); });
+tex('hay_top', (P) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); P.set(x, y, hex(d > 6.5 ? '#b8921e' : (Math.floor(d) % 2 ? '#d8b23a' : '#c9a227'))); } });
+tex('lantern', (P) => { P.fill(hex('#2a2a30')); P.rect(2, 2, 12, 12, hex('#ffd27a')); P.rect(4, 4, 8, 8, hex('#fff3c4')); P.rect(6, 6, 4, 4, hex('#ffffff')); for (let i = 0; i < 16; i += 5) { P.rect(i, 0, 1, 16, hex('#2a2a30')); P.rect(0, i, 16, 1, hex('#2a2a30')); } });
+tex('smooth_stone', (P) => { P.palette(['#a0a0a0', '#9a9a9a', '#a6a6a6']); P.frame(hex('#7a7a7a')); });
+tex('cut_sandstone', (P) => { P.palette(['#dccd93', '#d6c68b', '#e0d29b']); P.frame(hex('#c2b277')); P.rect(2, 7, 12, 2, hex('#cfbf84')); });
+const woolC = (c) => (P) => { const b = hex(c); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P.set(x, y, shade(b, 1 + (P.r() - 0.5) * 0.14)); for (let i = 0; i < 6; i++) { const x = (P.r() * 14) | 0, y = (P.r() * 14) | 0; P.set(x, y, shade(b, 0.85)); P.set(x + 1, y + 1, shade(b, 0.85)); } };
+tex('wool_red', woolC('#b8302c')); tex('wool_yellow', woolC('#f0c83a')); tex('wool_orange', woolC('#e8822a')); tex('wool_black', woolC('#1e1e22')); tex('wool_green', woolC('#4f7f2a')); tex('wool_pink', woolC('#f09ab8'));
+tex('cobweb', (P) => { P.clear(); const c = [235, 235, 240]; for (let i = 0; i < 16; i++) { P.set(i, i, c, 200); P.set(15 - i, i, c, 200); P.set(7, i, c, 170); P.set(i, 8, c, 170); } for (const r of [3, 6]) for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; P.set((7.5 + Math.cos(t) * r) | 0, (7.5 + Math.sin(t) * r) | 0, c, 150); } });
+tex('coal_block', (P) => { P.palette(['#1c1c1e', '#242426', '#161618', '#2c2c2e']); P.speck(hex('#3a3a3e'), 10, 1); });
+tex('ember_bricks', (P) => { P.fill(hex('#2a0e10')); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const row = y >> 2, off = row % 2 ? 4 : 0; if (y % 4 === 3 || (x + off) % 8 === 7) continue; P.set(x, y, shade(hex('#5a1a1e'), 1 + (P.r() - 0.5) * 0.25)); } });
+tex('void_bricks', (P) => { P.fill(hex('#a89ebd')); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const off = (y >> 3) % 2 ? 4 : 0; if (y % 8 === 7 || (x + off) % 8 === 7) continue; P.set(x, y, shade(hex('#d6cfe3'), 1 + (P.r() - 0.5) * 0.1)); } });
+tex('wheat_crop', (P) => { P.clear(); for (let i = 0; i < 6; i++) { const x = 1 + i * 2 + ((P.r() * 2) | 0); for (let y = 15; y > 4; y--) P.set(x, y, hex(y > 9 ? '#6a8a2a' : '#c9a227')); P.set(x - 1, 6, hex('#d8b23a')); P.set(x + 1, 7, hex('#d8b23a')); P.set(x, 4, hex('#e8cc5a')); } });
+
 /* ---------- item icons: small pixel drawings ---------- */
 const ICONDEF = {};
 function icon(name, fn) { ICONDEF[name] = fn; }
@@ -646,6 +716,15 @@ icon('void_eye', (P) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x
 icon('spark', (P) => { for (let i = 0; i < 14; i++) P.set(4 + ((P.r() * 8) | 0), 5 + ((P.r() * 7) | 0), hex(['#ff2b2b', '#c80f0f', '#ff7a7a'][(P.r() * 3) | 0])); P.rect(6, 8, 4, 3, hex('#d81a1a')); });
 icon('apple', (P) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, (y - 9) * 1.1); if (d < 5.2) P.set(x, y, d < 2 ? hex('#ff5a5a') : hex('#d4231f')); } P.rect(8, 2, 1, 3, hex('#6b5133')); P.rect(9, 3, 2, 1, hex('#4f8e2f')); P.set(6, 7, [255, 255, 255]); });
 icon('powder', (P) => { for (let i = 0; i < 40; i++) { const a = P.r() * Math.PI * 2, d = Math.sqrt(P.r()) * 5; P.set((7.5 + Math.cos(a) * d * 1.2) | 0, (10 + Math.sin(a) * d * 0.7) | 0, hex(['#5a5a5a', '#3a3a3a', '#7a7a7a'][(P.r() * 3) | 0])); } });
+icon('string', (P) => { let x = 3, y = 3; for (let i = 0; i < 22; i++) { P.set(x, y, hex('#f0f0f0')); x += i % 3 === 2 ? 0 : 1; y += i % 2 ? 1 : 0; if (x > 13) x = 13; if (y > 13) y = 13; } });
+icon('bow', (P) => pxs(P, ['', '.........www', '........w..bs', '.......w...bs', '......w....b.s', '.....w.....b.s', '....w.....b..s', '...w.....b...s', '..w.....b....s', '..w....b.....s', '..w...b....s', '..ww.b....s', '...wbbbsss', '..b.ww', '.b..'], { w: '#8a6a42', b: '#6b5133', s: '#e8e8e8' }));
+const dyeIcon = (c, d) => (P) => pxs(P, ['', '', '', '......dd', '.....dccd', '....dcccdd', '...dcccccd', '...dccccccd', '...dccccccd', '....dccccd', '.....dddd'], { c, d });
+icon('dye_red', dyeIcon('#d9262b', '#8a1414')); icon('dye_yellow', dyeIcon('#f2d22e', '#a88a12')); icon('dye_black', dyeIcon('#2a2a2e', '#0a0a0c')); icon('dye_green', dyeIcon('#4f8e2f', '#2a5a14'));
+icon('bonemeal', dyeIcon('#f4f0e4', '#b8b0a0')); icon('dye_orange', dyeIcon('#f0882a', '#a04a10')); icon('dye_pink', dyeIcon('#f4a0c0', '#b0587a'));
+icon('golden_apple', (P) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, (y - 9) * 1.1); if (d < 5.2) P.set(x, y, d < 2 ? hex('#fff3a0') : hex('#f5c62a')); } P.rect(8, 2, 1, 3, hex('#6b5133')); P.rect(9, 3, 2, 1, hex('#4f8e2f')); P.set(5, 7, [255, 255, 255]); });
+icon('ember_brick', (P) => pxs(P, ['', '', '', '', '', '....lllllll', '...lcccccccd', '..lcccccccdd', '..cccccccdd', '..ddddddddd'], { c: '#7a2a2a', d: '#3a1010', l: '#a04a3a' }));
+icon('bread', (P) => pxs(P, ['', '', '', '', '....lllllll', '...lcclcclcd', '..lccccccccd', '..cccccccccd', '..ddddddddd', '...ddddddd'], { c: '#c98a3a', d: '#8a5a1e', l: '#e8b05a' }));
+icon('wheat', (P) => { for (let i = 0; i < 3; i++) { const x = 5 + i * 2; for (let y = 6; y < 15; y++) P.set(x + (y > 11 ? 1 - i : 0), y, hex('#8a9a2a')); for (let y = 2; y < 7; y++) { P.set(x, y, hex('#d8b23a')); if (y % 2) P.set(x - 1, y, hex('#e8cc5a')); else P.set(x + 1, y, hex('#c9a227')); } } });
 const MATC = { wood: ['#a8844f', '#6b5133'], stone: ['#8a8a8a', '#5a5a5a'], iron: ['#e0e0e0', '#9a9a9a'], diamond: ['#5decf5', '#2fa8b0'] };
 const handle = (P) => { for (let i = 0; i < 9; i++) { P.set(3 + i, 13 - i, hex('#6b5133')); P.set(4 + i, 13 - i, hex('#8a6a42')); } };
 for (const m of MATS) {
@@ -719,6 +798,7 @@ class Gen {
   constructor(seed, dim) {
     this.seed = seed; this.dim = dim;
     this.n1 = new Noise(seed); this.n2 = new Noise(seed + 101); this.n3 = new Noise(seed + 202); this.n4 = new Noise(seed + 303); this.n5 = new Noise(seed + 404);
+    this.legacy = new Set();   // chunks saved before structures existed are generated without them
   }
   /* --- overworld biome + height for a column --- */
   column(x, z) {
@@ -752,6 +832,7 @@ class Gen {
   chunk(cx, cz) {
     const b = new Uint8Array(CS * CS * CH);
     if (this.dim === DIM_EMBER) this.ember(b, cx, cz); else if (this.dim === DIM_VOID) this.voidIsles(b, cx, cz); else this.over(b, cx, cz);
+    if (!this.legacy.has(ckey(cx, cz))) STRUCT.stamp(this, b, cx, cz);
     return b;
   }
   over(b, cx, cz) {
@@ -872,6 +953,7 @@ class Chunk {
 class Dim {
   constructor(world, d) {
     this.world = world; this.d = d; this.gen = new Gen(world.seed + d * 1000, d);
+    this.gen.legacy = new Set((world.legacy && world.legacy[d]) || []);
     this.chunks = new Map(); this.edits = new Map();   // edits: chunk key -> Uint8Array (player changes are kept here)
     this.meta = new Map();   // "x,y,z" -> extra block data (facing, lever on, chests, furnaces, note pitch ...)
     this.power = new Map();  // sparkdust power levels
@@ -969,6 +1051,303 @@ function attachBox(face, s) {
 }
 function headBox(f) { const t = 0.25; return f === 0 ? [1 - t, 0, 0, 1, 1, 1] : f === 1 ? [0, 0, 0, t, 1, 1] : f === 2 ? [0, 1 - t, 0, 1, 1, 1] : f === 3 ? [0, 0, 0, 1, t, 1] : f === 4 ? [0, 0, 1 - t, 1, 1, 1] : [0, 0, 0, 1, 1, t]; }
 const FACE_DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+/* ============================================================
+   STRUCTURES: villages, desert temples, igloos, ruined towers, ruined portals, wells,
+   dungeons and mineshafts underground, Ember fortresses and Void spires.
+   Every structure is planned from the world seed, so all chunks (and all players) agree on it.
+   Loot chests are filled the first time someone opens (or breaks) them.
+   ============================================================ */
+const STRUCT = {
+  CELL: 112, UCELL: 56, MCELL: 160, ECELL: 96, VCELL: 128,
+  // which structure (if any) lives in grid cell (rx, rz)
+  plan(gen, kind, rx, rz) {
+    const key = kind + rx + ',' + rz; gen._plans = gen._plans || new Map();
+    if (gen._plans.has(key)) return gen._plans.get(key);
+    const R = rng(hash3(rx, kind.length * 31, rz, gen.seed) * 4294967296 >>> 0);
+    let p = null;
+    if (kind === 'over') {
+      if (R() < 0.85) {
+        const C = this.CELL, x = rx * C + 20 + Math.floor(R() * (C - 40)), z = rz * C + 20 + Math.floor(R() * (C - 40)), col = gen.column(x, z), r = R();
+        if (col.h > SEA + 1) {
+          let type = null;
+          if (col.biome === 0 || col.biome === 1) type = r < 0.42 ? 'village' : r < 0.62 ? 'tower' : r < 0.78 ? 'portal' : r < 0.9 ? 'well' : null;
+          else if (col.biome === 2) type = r < 0.45 ? 'temple' : r < 0.7 ? 'well' : r < 0.85 ? 'portal' : null;
+          else if (col.biome === 3) type = r < 0.4 ? 'igloo' : r < 0.65 ? 'village' : r < 0.85 ? 'tower' : null;
+          else if (col.biome === 4) type = r < 0.45 ? 'tower' : r < 0.75 ? 'portal' : null;
+          if (type === 'well' && col.biome !== 2) type = 'tower';
+          if (type) p = { type, x, z, h: col.h, biome: col.biome, seed: (R() * 4294967296) >>> 0, r: { village: 36, temple: 12, igloo: 7, tower: 6, portal: 7, well: 4 }[type] };
+        }
+      }
+    } else if (kind === 'dungeon') {
+      if (R() < 0.55) { const C = this.UCELL, x = rx * C + 8 + Math.floor(R() * (C - 16)), z = rz * C + 8 + Math.floor(R() * (C - 16)), col = gen.column(x, z), y = 8 + Math.floor(R() * 20); if (col.h > y + 8) p = { type: 'dungeon', x, z, y, seed: (R() * 4294967296) >>> 0, r: 6 }; }
+    } else if (kind === 'mine') {
+      if (R() < 0.6) { const C = this.MCELL, x = rx * C + 40 + Math.floor(R() * (C - 80)), z = rz * C + 40 + Math.floor(R() * (C - 80)), col = gen.column(x, z), y = 12 + Math.floor(R() * 14); if (col.h > y + 10) p = { type: 'mine', x, z, y, seed: (R() * 4294967296) >>> 0, r: 58 }; }
+    } else if (kind === 'ember') {
+      if (R() < 0.7) { const C = this.ECELL, x = rx * C + 32 + Math.floor(R() * (C - 64)), z = rz * C + 32 + Math.floor(R() * (C - 64)); p = { type: 'fortress', x, z, y: 38 + Math.floor(R() * 10), axis: R() < 0.5 ? 0 : 1, seed: (R() * 4294967296) >>> 0, r: 40 }; }
+    } else if (kind === 'void') {
+      const C = this.VCELL, x = rx * C + 24 + Math.floor(R() * (C - 48)), z = rz * C + 24 + Math.floor(R() * (C - 48));
+      if (Math.hypot(x, z) > 140 && gen.n3.n2(x / 70, z / 70) > 0.58) p = { type: 'spire', x, z, y: 44 + Math.round(gen.n4.n2(x / 20, z / 20) * 4), seed: (R() * 4294967296) >>> 0, r: 6 };
+    }
+    gen._plans.set(key, p); return p;
+  },
+  // stamp every structure that touches this chunk
+  stamp(gen, b, cx, cz) {
+    const x0 = cx * 16, z0 = cz * 16;
+    const W = this.writer(gen, b, cx, cz);
+    const run = (kind, C) => {
+      for (let rx = Math.floor((x0 - 64) / C); rx <= Math.floor((x0 + 80) / C); rx++) for (let rz = Math.floor((z0 - 64) / C); rz <= Math.floor((z0 + 80) / C); rz++) {
+        const p = this.plan(gen, kind, rx, rz); if (!p) continue;
+        if (p.x + p.r < x0 || p.x - p.r > x0 + 15 || p.z + p.r < z0 || p.z - p.r > z0 + 15) continue;
+        this[p.type](W, p, rng(p.seed));
+      }
+    };
+    if (gen.dim === DIM_OVER) { run('mine', this.MCELL); run('dungeon', this.UCELL); run('over', this.CELL); }
+    else if (gen.dim === DIM_EMBER) run('ember', this.ECELL);
+    else run('void', this.VCELL);
+  },
+  writer(gen, b, cx, cz) {
+    const inC = (x, y, z) => { const ax = x - cx * 16, az = z - cz * 16; return ax >= 0 && ax < 16 && az >= 0 && az < 16 && y > 0 && y < CH ? cidx(ax, y, az) : -1; };
+    gen._h = gen._h || new Map();
+    return {
+      set(x, y, z, id) { const i = inC(x, y, z); if (i >= 0 && b[i] !== B.bedrock) b[i] = id; },
+      soft(x, y, z, id) { const i = inC(x, y, z); if (i >= 0 && (b[i] === 0 || BLOCKS[b[i]].replace)) b[i] = id; },
+      get(x, y, z) { const i = inC(x, y, z); return i >= 0 ? b[i] : null; },
+      fill(x0, y0, z0, x1, y1, z1, id) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.set(x, y, z, id); },
+      h(x, z) { const k = x + ',' + z; let v = gen._h.get(k); if (v == null) { v = gen.column(x, z).h; if (gen._h.size > 20000) gen._h.clear(); gen._h.set(k, v); } return v; },
+    };
+  },
+
+  /* ---------- overworld structures ---------- */
+  village(W, p, R) {
+    const snowy = p.biome === 3, wood = snowy ? B.planks_spruce : B.planks_oak, log = snowy ? B.log_spruce : B.log_oak;
+    const cy = W.h(p.x, p.z);
+    // the well in the middle
+    W.fill(p.x - 2, cy - 4, p.z - 2, p.x + 1, cy, p.z + 1, B.cobble); W.fill(p.x - 1, cy - 3, p.z - 1, p.x, cy, p.z, B.water);
+    W.fill(p.x - 2, cy + 1, p.z - 2, p.x + 1, cy + 4, p.z + 1, 0);
+    for (const [dx, dz] of [[-2, -2], [1, -2], [-2, 1], [1, 1]]) W.fill(p.x + dx, cy + 1, p.z + dz, p.x + dx, cy + 2, p.z + dz, log);
+    W.fill(p.x - 2, cy + 3, p.z - 2, p.x + 1, cy + 3, p.z + 1, wood); W.set(p.x, cy + 4, p.z, B.lantern);
+    // houses in a ring, with gravel paths to the well
+    const n = 4 + Math.floor(R() * 3), a0 = R() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const ang = a0 + i / n * Math.PI * 2 + (R() - 0.5) * 0.4, d = (i % 2 ? 22 : 14) + R() * 4;
+      const hx = Math.round(p.x + Math.cos(ang) * d), hz = Math.round(p.z + Math.sin(ang) * d);
+      const w = R() < 0.5 ? 5 : 7, dp = R() < 0.5 ? 5 : 7, kind = R();
+      // door faces the well
+      const dx = p.x - hx, dz = p.z - hz, side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 1) : (dz > 0 ? 4 : 5);
+      this.path(W, p.x, p.z, hx + Math.sign(dx) * ((w >> 1) + 1) * (side < 2 ? 1 : 0), hz + Math.sign(dz) * ((dp >> 1) + 1) * (side >= 4 ? 1 : 0));
+      if (kind < 0.18) this.farm(W, hx, hz, R); else this.house(W, hx, hz, w, dp, side, wood, log, R, snowy);
+    }
+    // lamp posts
+    for (let i = 0; i < 3; i++) { const ang = R() * 6.28, d = 8 + R() * 6, lx = Math.round(p.x + Math.cos(ang) * d), lz = Math.round(p.z + Math.sin(ang) * d), ly = W.h(lx, lz); if (ly <= SEA) continue; W.fill(lx, ly + 1, lz, lx, ly + 3, lz, log); W.set(lx, ly + 4, lz, B.lantern); }
+  },
+  path(W, x0, z0, x1, z1) {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+    for (let i = 3; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), z = Math.round(z0 + (z1 - z0) * i / n), y = W.h(x, z); if (y <= SEA) continue; W.set(x, y, z, B.gravel); W.set(x, y + 1, z, 0); }
+  },
+  house(W, cx, cz, w, d, side, wood, log, R, snowy) {
+    const h = W.h(cx, cz); if (h <= SEA) return;
+    const x0 = cx - (w >> 1), x1 = cx + (w >> 1), z0 = cz - (d >> 1), z1 = cz + (d >> 1);
+    W.fill(x0, h - 4, z0, x1, h, z1, B.cobble);                     // foundation and floor
+    W.fill(x0 + 1, h, z0 + 1, x1 - 1, h, z1 - 1, wood);
+    W.fill(x0 - 1, h + 1, z0 - 1, x1 + 1, h + 9, z1 + 1, 0);       // clear the space (trees, hills)
+    for (let y = h + 1; y <= h + 3; y++) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+      const edgeX = x === x0 || x === x1, edgeZ = z === z0 || z === z1; if (!edgeX && !edgeZ) continue;
+      let id = edgeX && edgeZ ? log : wood;
+      if (y === h + 2 && !(edgeX && edgeZ) && ((edgeX && Math.abs(z - cz) === 1) || (edgeZ && Math.abs(x - cx) === 1))) id = B.glass;
+      W.set(x, y, z, id);
+    }
+    // the door
+    const [ddx, ddz] = side === 0 ? [x1, cz] : side === 1 ? [x0, cz] : side === 4 ? [cx, z1] : [cx, z0];
+    W.set(ddx, h + 1, ddz, 0); W.set(ddx, h + 2, ddz, 0);
+    // roof: two steps and a ridge
+    W.fill(x0 - 1, h + 4, z0 - 1, x1 + 1, h + 4, z1 + 1, wood);
+    W.fill(x0, h + 5, z0, x1, h + 5, z1, wood);
+    if (w >= d) W.fill(x0 + 1, h + 6, cz, x1 - 1, h + 6, cz, log); else W.fill(cx, h + 6, z0 + 1, cx, h + 6, z1 - 1, log);
+    // furniture
+    const ins = [[x0 + 1, z0 + 1], [x1 - 1, z0 + 1], [x0 + 1, z1 - 1], [x1 - 1, z1 - 1]].filter(([x, z]) => Math.abs(x - ddx) + Math.abs(z - ddz) > 2);
+    const pick = () => ins.splice(Math.floor(R() * ins.length), 1)[0];
+    let s = pick(); if (s) W.set(s[0], h + 1, s[1], B.chest_loot);
+    s = pick(); if (s) W.set(s[0], h + 1, s[1], R() < 0.5 ? B.craft_table : B.furnace);
+    s = pick(); if (s) { W.set(s[0], h + 1, s[1], R() < 0.5 ? B.bookshelf : B.hay); }
+    W.set(cx, h + 3, cz, B.lantern);
+    if (R() < 0.6) W.set(cx + (ddx === x0 || ddx === x1 ? 0 : 1), h + 1, cz + (ddx === x0 || ddx === x1 ? 1 : 0), [B.wool_red, B.wool_yellow, B.wool_green, B.wool_pink][Math.floor(R() * 4)]);
+  },
+  farm(W, cx, cz, R) {
+    const h = W.h(cx, cz); if (h <= SEA) return;
+    W.fill(cx - 4, h + 1, cz - 3, cx + 4, h + 4, cz + 3, 0);
+    for (let x = cx - 4; x <= cx + 4; x++) for (let z = cz - 3; z <= cz + 3; z++) {
+      const edge = x === cx - 4 || x === cx + 4 || z === cz - 3 || z === cz + 3;
+      W.fill(x, h - 2, z, x, h - 1, z, B.dirt);
+      if (edge) W.set(x, h, z, B.log_oak);
+      else if (z === cz) W.set(x, h, z, B.water);
+      else { W.set(x, h, z, B.dirt); W.set(x, h + 1, z, B.wheat_crop); }
+    }
+    W.set(cx + 5, h + 1, cz - 3, B.hay); W.set(cx + 5, h + 1, cz - 2, B.hay); W.set(cx + 5, h + 2, cz - 3, B.hay);
+  },
+  temple(W, p, R) {
+    const h = W.h(p.x, p.z), cx = p.x, cz = p.z;
+    W.fill(cx - 11, h - 3, cz - 11, cx + 11, h, cz + 11, B.sandstone);
+    for (let k = 1; k <= 10; k++) for (let dx = -10; dx <= 10; dx++) for (let dz = -10; dz <= 10; dz++) {
+      const m = Math.max(Math.abs(dx), Math.abs(dz)), x = cx + dx, z = cz + dz, y = h + k;
+      if (m > 10 - k + 1) { W.set(x, y, z, 0); continue; }
+      if (m > 10 - k) { W.set(x, y, z, k % 3 === 0 ? B.cut_sandstone : B.sandstone); continue; }
+      if (m <= 4 && k <= 5) W.set(x, y, z, 0);                       // the hall inside
+      else W.set(x, y, z, B.sandstone);
+    }
+    for (const k of [2, 5, 8]) for (let dx = -10; dx <= 10; dx++) for (let dz = -10; dz <= 10; dz++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 11 - k) W.set(cx + dx, h + k, cz + dz, B.terra_orange);
+    // entrance on the south side
+    W.fill(cx - 1, h + 1, cz + 4, cx + 1, h + 3, cz + 11, 0);
+    W.fill(cx - 2, h + 1, cz + 11, cx + 2, h + 4, cz + 11, 0);
+    // floor pattern
+    for (let d = -4; d <= 4; d++) { W.set(cx + d, h, cz, B.terra_orange); W.set(cx, h, cz + d, B.terra_orange); }
+    W.set(cx, h, cz, B.terra_white); W.set(cx, h + 5, cz, B.lantern);
+    // the hidden chamber below, reached through a hole in the middle of the floor
+    W.fill(cx - 4, h - 9, cz - 4, cx + 4, h - 1, cz + 4, B.sandstone);
+    W.fill(cx - 3, h - 8, cz - 3, cx + 3, h - 4, cz + 3, 0);
+    W.fill(cx, h - 3, cz, cx, h, cz, 0);
+    W.fill(cx - 3, h - 9, cz - 3, cx + 3, h - 9, cz + 3, B.cut_sandstone);
+    for (const [dx, dz] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) W.set(cx + dx, h - 8, cz + dz, B.chest_loot_rare);
+    W.set(cx, h - 9, cz, B.hay);   // something soft to land on
+    for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) W.set(cx + dx, h - 5, cz + dz, B.cobweb);
+  },
+  well(W, p) {
+    const h = W.h(p.x, p.z), x = p.x, z = p.z;
+    W.fill(x - 2, h - 3, z - 2, x + 2, h, z + 2, B.sandstone); W.fill(x, h - 2, z, x, h, z, B.water);
+    W.fill(x - 2, h + 1, z - 2, x + 2, h + 4, z + 2, 0);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) W.fill(x + dx, h + 1, z + dz, x + dx, h + 2, z + dz, B.cut_sandstone);
+    W.fill(x - 1, h + 3, z - 1, x + 1, h + 3, z + 1, B.cut_sandstone);
+  },
+  igloo(W, p, R) {
+    const h = W.h(p.x, p.z), cx = p.x, cz = p.z;
+    for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) for (let dy = 0; dy <= 5; dy++) {
+      const d = Math.hypot(dx, dy * 1.2, dz), x = cx + dx, z = cz + dz, y = h + 1 + dy;
+      if (d <= 2.7) W.set(x, y, z, 0); else if (d <= 3.7) W.set(x, y, z, B.snow);
+    }
+    W.fill(cx - 3, h, cz - 3, cx + 3, h, cz + 3, B.wool);
+    W.fill(cx, h + 1, cz + 2, cx, h + 2, cz + 5, 0);
+    for (const s of [-1, 1]) W.fill(cx + s, h + 1, cz + 3, cx + s, h + 3, cz + 4, B.snow); W.fill(cx, h + 3, cz + 3, cx, h + 3, cz + 4, B.snow);
+    W.set(cx - 2, h + 1, cz - 1, B.chest_loot); W.set(cx + 2, h + 1, cz - 1, B.furnace); W.set(cx + 1, h + 1, cz - 2, B.craft_table);
+    W.set(cx - 1, h + 1, cz - 2, B.wool_red); W.set(cx, h + 4, cz, B.lantern);
+  },
+  tower(W, p, R) {
+    const h = W.h(p.x, p.z), cx = p.x, cz = p.z, H = 12 + Math.floor(R() * 5);
+    const brick = () => { const r = R(); return r < 0.25 ? B.mossy_bricks : r < 0.45 ? B.cracked_bricks : r < 0.55 ? B.mossy_cobble : B.stonebricks; };
+    W.fill(cx - 3, h - 2, cz - 3, cx + 3, h, cz + 3, B.cobble);
+    for (let y = h + 1; y <= h + H; y++) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+      const d = Math.hypot(dx, dz), x = cx + dx, z = cz + dz;
+      if (d <= 2.4) W.set(x, y, z, 0);
+      else if (d <= 3.4) { if (y > h + H - 3 && R() < 0.4) W.set(x, y, z, 0); else W.set(x, y, z, (y - h) % 4 === 2 && (dx === 0 || dz === 0) ? 0 : brick()); }
+    }
+    W.fill(cx, h + 1, cz + 3, cx, h + 2, cz + 3, 0);   // doorway
+    // spiral steps up the inside
+    for (let y = h + 1; y < h + H - 1; y++) { const a = (y - h) * 0.95; W.set(cx + Math.round(Math.cos(a) * 2), y, cz + Math.round(Math.sin(a) * 2), brick()); }
+    // a broken floor at the top with the chest
+    const ty = h + H - 1, ea = (ty - h) * 0.95, ex = Math.round(Math.cos(ea) * 2), ez = Math.round(Math.sin(ea) * 2);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.hypot(dx, dz) <= 2.4 && !(Math.abs(dx - ex) <= 1 && Math.abs(dz - ez) <= 1) && R() < 0.85) W.set(cx + dx, ty, cz + dz, brick());
+    W.set(cx - ex, ty + 1, cz - ez, B.chest_loot); W.set(cx - ex, ty, cz - ez, B.stonebricks);
+    for (let i = 0; i < 4; i++) W.soft(cx + Math.round((R() - 0.5) * 4), h + 2 + Math.floor(R() * (H - 4)), cz + Math.round((R() - 0.5) * 4), B.cobweb);
+  },
+  portal(W, p, R) {
+    const h = W.h(p.x, p.z), cx = p.x, cz = p.z, ax = R() < 0.5;
+    for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) { const d = Math.hypot(dx, dz); if (d < 5 - R() * 1.5) { const x = cx + dx, z = cz + dz, y = W.h(x, z); if (Math.abs(y - h) < 3) W.set(x, y, z, R() < 0.6 ? B.cinderrock : R() < 0.5 ? B.ashsand : B.obsidian); } }
+    W.fill(cx - 2, h + 1, cz - 2, cx + 2, h + 6, cz + 2, 0);
+    // a 4x5 frame with some pieces missing
+    const put = (i, y) => { if (R() < 0.78) W.set(cx + (ax ? i : 0), y, cz + (ax ? 0 : i), B.obsidian); else if (y === h + 1) W.set(cx + (ax ? i : 0), y, cz + (ax ? 0 : i), B.cinderrock); };
+    for (let i = -1; i <= 2; i++) { put(i, h + 1); put(i, h + 5); }
+    for (let y = h + 2; y <= h + 4; y++) { put(-1, y); put(2, y); }
+    W.set(cx + (ax ? 0 : 3), h + 1, cz + (ax ? 3 : 0), B.chest_loot_rare);
+    if (R() < 0.5) W.set(cx + (ax ? 2 : -3), h + 1, cz + (ax ? -3 : 2), B.gold_block);
+  },
+
+  /* ---------- underground ---------- */
+  dungeon(W, p, R) {
+    const { x: cx, y: fy, z: cz } = p, hx = 3 + (R() < 0.5 ? 1 : 0), hz = 3;
+    for (let x = cx - hx - 1; x <= cx + hx + 1; x++) for (let z = cz - hz - 1; z <= cz + hz + 1; z++) for (let y = fy - 1; y <= fy + 4; y++) {
+      const wall = x === cx - hx - 1 || x === cx + hx + 1 || z === cz - hz - 1 || z === cz + hz + 1 || y === fy - 1 || y === fy + 4;
+      W.set(x, y, z, wall ? (R() < 0.45 ? B.mossy_cobble : B.cobble) : 0);
+    }
+    W.set(cx - hx, fy, cz, B.chest_loot_rare); if (R() < 0.6) W.set(cx + hx, fy, cz + 1, B.chest_loot_rare);
+    for (const [dx, dz] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) if (R() < 0.6) W.set(cx + dx, fy + 3, cz + dz, B.cobweb);
+    W.set(cx, fy + 3, cz, B.lantern);
+    // a short tunnel out so caves and mineshafts can find it
+    const dir = R() < 0.5 ? 1 : -1; for (let k = hz + 1; k <= hz + 8; k++) { W.set(cx, fy, cz + dir * k, 0); W.set(cx, fy + 1, cz + dir * k, 0); }
+  },
+  mine(W, p, R) {
+    const y = p.y;
+    const corridor = (x, z, dx, dz, len) => {
+      for (let i = 0; i < len; i++) {
+        const cx = x + dx * i, cz = z + dz * i;
+        if (W.h(cx, cz) < y + 6) return;   // don't break out into the sky or the sea
+        for (let s = -1; s <= 1; s++) {
+          const px = cx + (dz ? s : 0), pz = cz + (dx ? s : 0);
+          for (let k = 0; k < 3; k++) W.set(px, y + k, pz, 0);
+          const below = W.get(px, y - 1, pz); if (below === 0 || below === B.water || below === B.lava) W.set(px, y - 1, pz, B.planks_oak);
+          const hr = hash3(px, y, pz, p.seed);
+          if (s !== 0 && hr < 0.03) W.set(px, y + 2, pz, B.cobweb);
+          if (s !== 0 && hr > 0.996 && i % 4 !== 0) W.set(px, y, pz, B.chest_loot_rare);
+        }
+        if (i % 4 === 0) {   // wooden supports
+          for (const s of [-1, 1]) { const px = cx + (dz ? s : 0), pz = cz + (dx ? s : 0); W.set(px, y, pz, B.log_oak); W.set(px, y + 1, pz, B.log_oak); }
+          for (let s = -1; s <= 1; s++) W.set(cx + (dz ? s : 0), y + 2, cz + (dx ? s : 0), B.planks_oak);
+          if (hash3(cx, y + 7, cz, p.seed) < 0.35) W.set(cx, y, cz, B.torch);
+        }
+      }
+    };
+    const L = 26 + Math.floor(R() * 24);
+    corridor(p.x - L, p.z, 1, 0, L * 2);
+    for (let i = -L + 6; i < L - 4; i += 10 + Math.floor(R() * 6)) { const len = 10 + Math.floor(R() * 18); if (R() < 0.75) corridor(p.x + i, p.z + 2, 0, 1, len); if (R() < 0.75) corridor(p.x + i, p.z - 2, 0, -1, len); }
+  },
+
+  /* ---------- other dimensions ---------- */
+  fortress(W, p, R) {
+    const { x: cx, y, z: cz } = p, L = 34, along = (i, s, yy, id) => p.axis ? W.set(cx + s, yy, cz + i, id) : W.set(cx + i, yy, cz + s, id);
+    for (let i = -L; i <= L; i++) {
+      for (let s = -2; s <= 2; s++) { along(i, s, y, B.ember_bricks); for (let k = 1; k <= 4; k++) along(i, s, y + k, Math.abs(s) === 2 && k === 1 ? B.ember_bricks : 0); }
+      if (i % 6 === 0) { along(i, -2, y + 2, B.glowshard); along(i, 2, y + 2, B.glowshard); }
+      if (i % 10 === 0) for (let yy = 20; yy < y; yy++) for (let s = -1; s <= 1; s++) for (let t = -1; t <= 1; t++) along(i + t, s, yy, B.ember_bricks);
+    }
+    // a tower at each end with a chest inside
+    for (const e of [-L, L]) {
+      for (let yy = y; yy <= y + 7; yy++) for (let a = -3; a <= 3; a++) for (let s = -3; s <= 3; s++) { const wall = Math.abs(a) === 3 || Math.abs(s) === 3 || yy === y || yy === y + 7; along(e + a, s, yy, wall ? B.ember_bricks : 0); }
+      for (let k = 1; k <= 3; k++) for (let s = -1; s <= 1; s++) along(e - Math.sign(e) * 3, s, y + k, 0);
+      along(e + Math.sign(e) * 2, 0, y + 1, B.chest_loot_epic); along(e, 0, y + 6, B.glowshard);
+      for (let yy = 20; yy < y; yy++) for (let a = -2; a <= 2; a++) for (let s = -2; s <= 2; s++) along(e + a, s, yy, B.ember_bricks);
+    }
+  },
+  spire(W, p, R) {
+    const { x: cx, y: base, z: cz } = p, H = 16 + Math.floor(R() * 6);
+    for (let y = base - 3; y <= base + H; y++) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+      const d = Math.hypot(dx, dz), x = cx + dx, z = cz + dz;
+      if (y <= base) { if (d <= 3.4) W.set(x, y, z, B.void_bricks); continue; }
+      if (d <= 2.3) W.set(x, y, z, 0); else if (d <= 3.4) W.set(x, y, z, (y - base) % 5 === 3 && (dx === 0 || dz === 0) ? B.glass : B.void_bricks);
+    }
+    W.fill(cx, base + 1, cz + 3, cx, base + 2, cz + 3, 0);
+    for (let y = base + 1; y < base + H - 1; y++) { const a = (y - base) * 0.95; W.set(cx + Math.round(Math.cos(a) * 2), y, cz + Math.round(Math.sin(a) * 2), B.void_bricks); }
+    const ty = base + H, ea = (ty - 1 - base) * 0.95, ex = Math.round(Math.cos(ea) * 2), ez = Math.round(Math.sin(ea) * 2);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.hypot(dx, dz) <= 2.4 && !(Math.abs(dx - ex) <= 1 && Math.abs(dz - ez) <= 1)) W.set(cx + dx, ty, cz + dz, B.void_bricks);
+    W.set(cx - ex, ty + 1, cz - ez, B.chest_loot_epic); W.set(cx, ty + 4, cz, B.lantern);
+    for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) W.fill(cx + dx, ty, cz + dz, cx + dx, ty + 3, cz + dz, B.void_bricks);
+  },
+
+  /* ---------- loot ---------- */
+  // [item, min, max, weight, extra data]
+  LOOT: {
+    common: { n: [4, 7], t: [[286, 1, 3, 8], [273, 1, 3, 6], [287, 2, 7, 6], [257, 2, 8, 8], [258, 1, 4, 6], [56, 4, 12, 6], [275, 1, 4, 5], [262, 1, 3, 4], [264, 1, 3, 5], [259, 1, 2, 3], [268, 2, 8, 4], [20, 4, 12, 4], [281, 1, 4, 4], [277, 1, 3, 2], [278, 1, 3, 2], [304, 1, 1, 2], [276, 1, 1, 1]] },
+    rare: { n: [5, 8], t: [[258, 2, 6, 8], [259, 1, 4, 6], [260, 1, 2, 3], [284, 1, 1, 2], [276, 1, 1, 3], [268, 4, 12, 5], [32, 1, 4, 3], [272, 3, 9, 5], [42, 1, 3, 3], [267, 2, 6, 5], [286, 1, 3, 5], [257, 3, 10, 6], [308, 1, 1, 2], [310, 1, 1, 1], [270, 1, 2, 2], [275, 2, 6, 4]] },
+    epic: { n: [6, 9], t: [[260, 2, 5, 8], [284, 1, 2, 5], [259, 3, 8, 6], [258, 4, 10, 6], [271, 1, 2, 4], [270, 2, 4, 5], [315, 1, 1, 2, { ench: { sharp: 2 } }], [312, 1, 1, 2, { ench: { eff: 2 } }], [72, 1, 1, 1], [276, 1, 1, 3], [268, 8, 16, 4], [32, 2, 6, 3]] },
+  },
+  lootFor(kind, x, y, z, seed) {
+    const T = this.LOOT[kind] || this.LOOT.common, R = rng((hash3(x, y, z, seed) * 4294967296) >>> 0), items = new Array(27).fill(null);
+    const total = T.t.reduce((s, e) => s + e[3], 0), n = T.n[0] + Math.floor(R() * (T.n[1] - T.n[0] + 1));
+    for (let k = 0; k < n; k++) {
+      let r = R() * total, e = T.t[0]; for (const c of T.t) { r -= c[3]; if (r <= 0) { e = c; break; } }
+      let slot = Math.floor(R() * 27), tries = 0; while (items[slot] && tries++ < 30) slot = Math.floor(R() * 27);
+      if (items[slot]) continue;
+      items[slot] = { id: e[0], n: Math.min(stackOf(e[0]), e[1] + Math.floor(R() * (e[2] - e[1] + 1))), data: e[4] ? JSON.parse(JSON.stringify(e[4])) : null };
+    }
+    return items;
+  },
+};
 /* ============================================================
    LIGHT + MESHING: sky light and block light spread with a flood fill, then faces with ambient occlusion
    ============================================================ */
@@ -1511,7 +1890,7 @@ const MOB = {
   hog: { name: 'Hog', hp: 10, speed: 1.3, passive: true, drops: [[263, 1, 3]], xp: 2, sound: 'hog' },
   woolly: { name: 'Woolly', hp: 8, speed: 1.2, passive: true, drops: [[68, 1, 1], [265, 1, 2]], xp: 2, sound: 'woolly' },
   shambler: { name: 'Shambler', hp: 20, speed: 2.4, hostile: true, dmg: 3, burns: true, drops: [[269, 0, 2]], xp: 5, sound: 'shambler' },
-  bonehunter: { name: 'Bonehunter', hp: 20, speed: 2.6, hostile: true, ranged: true, burns: true, drops: [[267, 0, 2]], xp: 5, sound: 'bone' },
+  bonehunter: { name: 'Bonehunter', hp: 20, speed: 2.6, hostile: true, ranged: true, burns: true, drops: [[267, 0, 2], [268, 0, 2], [275, 0, 1]], xp: 5, sound: 'bone' },
   fizzler: { name: 'Fizzler', hp: 20, speed: 2.2, hostile: true, fizz: true, drops: [[274, 0, 2]], xp: 5, sound: 'fizz' },
   brute: { name: 'Cinder Brute', hp: 24, speed: 2.4, neutral: true, dmg: 5, drops: [[259, 0, 1], [269, 0, 1]], xp: 5, sound: 'brute' },
   wisp: { name: 'Ember Wisp', hp: 10, speed: 1.6, hostile: true, flying: true, drops: [[270, 0, 1], [274, 0, 1]], xp: 5, sound: 'wisp' },
@@ -1598,6 +1977,7 @@ function explode(dim, x, y, z, power, breaks, src) {
 // clean up block data (chest contents fall out, furnaces drop their items)
 function breakBlockData(dim, x, y, z, id) {
   const m = dim.metaAt(x, y, z);
+  if (BLOCKS[id] && BLOCKS[id].loot && !m && !G.creative) for (const s of STRUCT.lootFor(BLOCKS[id].loot, x, y, z, dim.gen.seed)) if (s) ENTS.dropItem(x + 0.5, y + 0.5, z + 0.5, s.id, s.n, s.data);
   if (m && m.items) for (const s of m.items) if (s && s.id) ENTS.dropItem(x + 0.5, y + 0.5, z + 0.5, s.id, s.n, s.data);
   if (m && m.slots) for (const s of m.slots) if (s && s.id) ENTS.dropItem(x + 0.5, y + 0.5, z + 0.5, s.id, s.n, s.data);
   if (m) dim.setMeta(x, y, z, null);
@@ -1660,6 +2040,9 @@ function stepProjectile(e, i, dt, dim, P) {
       // hit a mob (deflected fireballs)?
       let hitMob = null;
       for (const m of ENTS.list) if (m.kind === 'mob' && !m.dead && m !== e.ownerEnt && Math.abs(nx - m.x) < m.w / 2 + 0.3 && ny > m.y && ny < m.y + m.h && Math.abs(nz - m.z) < m.w / 2 + 0.3) { hitMob = m; break; }
+      if (!hitMob && e.owner === 'player' && e.kind === 'arrow' && NET.on) for (const m of NET.rmobs.values()) if (!m.dead && Math.abs(nx - m.x) < (m.w || 0.8) / 2 + 0.3 && ny > m.y && ny < m.y + (m.h || 1.8) && Math.abs(nz - m.z) < (m.w || 0.8) / 2 + 0.3) { ENTS.list.splice(ENTS.list.indexOf(e), 1); const sp = Math.hypot(e.vx, e.vz) || 1; NET.send({ t: 'hitMob', to: m.owner, nid: m.nid, dmg: e.dmg || 4, kx: e.vx / sp, kz: e.vz / sp, kb: 0.6 }); AUD.thunk(); return true; }
+      if (hitMob && e.owner === 'player' && e.kind === 'arrow') { ENTS.list.splice(ENTS.list.indexOf(e), 1); const sp = Math.hypot(e.vx, e.vz) || 1; hurtMob(hitMob, e.dmg || 4, e.vx / sp, e.vz / sp, 0.6, true); AUD.thunk(); return true; }
+      if (BOSS.wyrm && e.owner === 'player' && e.kind === 'arrow' && BOSS.hitTest(nx, ny, nz)) { ENTS.list.splice(ENTS.list.indexOf(e), 1); bossHurt(e.dmg || 4); return true; }
       if (hitMob && e.owner === 'player') { ENTS.list.splice(ENTS.list.indexOf(e), 1); explode(dim, e.x, e.y, e.z, 1.5, false, 'player'); hurtMob(hitMob, 8, e.vx * 0.05, e.vz * 0.05, 1, true); return true; }
       if (BOSS.wyrm && e.owner === 'player' && BOSS.hitTest(nx, ny, nz)) { ENTS.list.splice(ENTS.list.indexOf(e), 1); explode(dim, nx, ny, nz, 1.5, false, 'player'); bossHurt(10); return true; }
       if (isSolid(dim.get(Math.floor(nx), Math.floor(ny), Math.floor(nz)))) {
@@ -1817,7 +2200,7 @@ function drawMob(bt, e) {
    ============================================================ */
 const CIRC_IDS = new Set([B.sparkdust, B.lever, B.button, B.plate, B.spark_torch, B.lamp, B.lamp_on, B.piston, B.piston_sticky, B.noteblock, B.tnt]);
 const ACTUATORS = new Set([B.lamp, B.lamp_on, B.piston, B.piston_sticky, B.noteblock, B.tnt]);
-const IMMOVABLE = new Set([B.bedrock, B.obsidian, B.portal_ember, B.portal_void, B.rift_frame, B.rift_frame_eye, B.chest, B.furnace, B.furnace_lit, B.enchant, B.piston_head, B.lava, B.craft_table]);
+const IMMOVABLE = new Set([B.bedrock, B.obsidian, B.portal_ember, B.portal_void, B.rift_frame, B.rift_frame_eye, B.chest, B.furnace, B.furnace_lit, B.enchant, B.piston_head, B.lava, B.craft_table, B.chest_loot, B.chest_loot_rare, B.chest_loot_epic]);
 const CIRCUIT = {
   dirty: true, t: 0,
   note(dim, x, y, z, id, old) { if (CIRC_IDS.has(id) || CIRC_IDS.has(old)) { dim.circ = dim.circ || new Set(); const k = x + ',' + y + ',' + z; if (CIRC_IDS.has(id)) dim.circ.add(k); else dim.circ.delete(k); this.dirty = true; } },
@@ -2141,6 +2524,8 @@ const P_ = {
     const onAsh = dim.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z)) === B.ashsand;
     let speed = p.fly ? (p.sprint ? 21 : 10.9) : p.sprint ? 5.6 : 4.3;
     if (liq) speed *= liq === B.lava ? 0.35 : 0.5; if (onAsh && !p.fly) speed *= 0.45;
+    const web = dim.get(Math.floor(p.x), Math.floor(p.y + 0.4), Math.floor(p.z)) === B.cobweb || dim.get(Math.floor(p.x), Math.floor(p.y + 1.4), Math.floor(p.z)) === B.cobweb;
+    if (web && !p.fly) { speed *= 0.18; p.vy = Math.max(-1.2, Math.min(1.5, p.vy)); }
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
     const wx = (-sy * f + cy * s) * speed, wz = (-cy * f - sy * s) * speed;
     const acc = p.fly ? 6 : p.onGround ? 14 : liq ? 6 : 2.5;
@@ -2178,7 +2563,23 @@ const P_ = {
     if ((atFeet === B.portal_void || at === B.portal_void) && p.portalCd <= 0) G.travelVoid();
     if (p.y < -40) { G.damage(4, 'void'); p.vy = Math.max(p.vy, -20); if (creative && p.y < -60) { p.y = CH; } }
     // using items over time (eating)
-    if (INPUT.right && !UI.open) { const it = INV.held(); if (it && ITEMS[it.id] && ITEMS[it.id].food && (p.food < 20 || creative)) { p.eat += dt; if (Math.random() < dt * 8) AUD.eat(); if (p.eat > 1.6) { p.eat = 0; p.food = Math.min(20, p.food + ITEMS[it.id].food); p.sat = Math.min(p.food, p.sat + ITEMS[it.id].food * 0.6); if (!creative) INV.useHeld(1); AUD.burp(); } } else p.eat = 0; } else p.eat = 0;
+    if (INPUT.right && !UI.open) { const it = INV.held(); if (it && ITEMS[it.id] && ITEMS[it.id].food && (p.food < 20 || creative)) { p.eat += dt; if (Math.random() < dt * 8) AUD.eat(); if (p.eat > 1.6) { p.eat = 0; p.food = Math.min(20, p.food + ITEMS[it.id].food); if (ITEMS[it.id].heal) { p.hp = Math.min(20, p.hp + ITEMS[it.id].heal); FX.spark(p.x, p.y + 1.2, p.z, [1, 0.9, 0.3, 1], 14, 3, 0.1); } p.sat = Math.min(p.food, p.sat + ITEMS[it.id].food * 0.6); if (!creative) INV.useHeld(1); AUD.burp(); } } else p.eat = 0; } else p.eat = 0;
+    // drawing a bow: hold right click (or hold the screen), let go to shoot
+    { const it = INV.held(), bow = it && ITEMS[it.id] && ITEMS[it.id].bow;
+      if (bow && INPUT.right && !UI.open && p.alive) { p.bowT = (p.bowT || 0) + dt; if (p.bowT > 0.1 && !p.bowSnd) { p.bowSnd = 1; AUD.thunk(); } }
+      else if (p.bowT > 0) {
+        const pw = Math.min(1, p.bowT / 0.9); p.bowT = 0; p.bowSnd = 0;
+        if (bow && pw > 0.12) {
+          const ai = INV.s.findIndex(s => s && s.id === I.arrow);
+          if (ai >= 0 || creative) {
+            const [dx, dy, dz] = lookDir(), [ex, ey, ez] = eye(), sp = 12 + 30 * pw;
+            const a = ENTS.shoot('arrow', ex + dx * 0.5, ey + dy * 0.5 - 0.1, ez + dz * 0.5, dx * sp, dy * sp, dz * sp, 'player'); a.dmg = Math.round(2 + 7 * pw) + (pw >= 1 ? 2 : 0);
+            if (!creative) { INV.s[ai].n--; if (!INV.s[ai].n) INV.s[ai] = null; INV.ver++; INV.wear(1); }
+            AUD.swoosh(); p.swing = 0.2;
+          } else toast('You need arrows to shoot the bow.');
+        }
+      }
+    }
   },
   survival(dt, dim, p, liq, hs) {
     // hunger
@@ -2277,6 +2678,7 @@ function breakBlock(x, y, z, id, held) {
     let drop = b.drop, n = 1;
     if (id === B.gravel && Math.random() < 0.15) drop = I.flint;
     if (b.count) n = b.count[0] + Math.floor(Math.random() * (b.count[1] - b.count[0] + 1));
+    if (id === B.tallgrass && Math.random() < 0.12) ENTS.dropItem(x + 0.5, y + 0.3, z + 0.5, I.wheat, 1);
     if ((id === B.leaves_oak) && Math.random() < 0.06) ENTS.dropItem(x + 0.5, y + 0.5, z + 0.5, I.apple, 1);
     if ((id === B.leaves_oak || id === B.leaves_birch || id === B.leaves_spruce) && Math.random() < 0.08) ENTS.dropItem(x + 0.5, y + 0.5, z + 0.5, I.stick, 1);
     if (drop) ENTS.dropItem(x + 0.5, y + 0.3, z + 0.5, drop, n);
@@ -2305,6 +2707,10 @@ function useOrPlace(held) {
       if (id === B.tnt) { G.setBlock(dim, h.x, h.y, h.z, 0); ENTS.tnt(h.x, h.y, h.z); return; }
       if (id === B.obsidian || dim.get(h.px, h.py, h.pz) === 0) { if (PORTAL.light(dim, h.px, h.py, h.pz)) return; }
       FX.spark(h.px + 0.5, h.py + 0.2, h.pz + 0.5, [1, 0.8, 0.3, 1], 8, 3, 0.1); return;
+    }
+    if (held && held.id === I.bonemeal && (id === B.grass || id === B.wheat_crop)) {
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const gx = h.x + dx, gz = h.z + dz; for (let gy = h.y - 1; gy <= h.y + 1; gy++) if (dim.get(gx, gy, gz) === B.grass && dim.get(gx, gy + 1, gz) === 0 && Math.random() < 0.45) G.setBlock(dim, gx, gy + 1, gz, Math.random() < 0.15 ? (Math.random() < 0.5 ? B.flower_red : B.flower_yellow) : Math.random() < 0.12 ? B.wheat_crop : B.tallgrass); }
+      FX.spark(h.x + 0.5, h.y + 1.2, h.z + 0.5, [0.5, 1, 0.4, 1], 14, 3, 0.1); AUD.place(B.grass); if (!G.creative) INV.useHeld(1); return;
     }
     if (held && held.id === I.void_eye && id === B.rift_frame) { G.setBlock(dim, h.x, h.y, h.z, B.rift_frame_eye); if (!G.creative) INV.useHeld(1); AUD.portalOpen(); FX.spark(h.x + 0.5, h.y + 1.1, h.z + 0.5, [0.4, 1, 0.8, 1], 14, 3, 0.15); PORTAL.checkRift(dim, h.x, h.y, h.z); return; }
   }
@@ -2405,11 +2811,11 @@ const INV = {
 const ENCH_NAMES = { eff: 'Efficiency', sharp: 'Sharpness', kb: 'Knockback' };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 const CREATIVE_TABS = {
-  Building: [3, 4, 69, 27, 20, 21, 22, 17, 18, 19, 7, 26, 68, 2, 1, 6, 66, 10, 9, 32, 70, 71, 72, 11, 12, 13, 14, 15, 16, 8],
-  Nature: [23, 24, 25, 61, 62, 63, 64, 65, 73, 33, 34, 35, 36, 5, 54, 55, 273],
-  Ores: [28, 29, 30, 31, 67, 257, 258, 259, 260, 262, 256, 267, 269, 274, 270, 271],
+  Building: [3, 4, 69, 27, 20, 21, 22, 17, 18, 19, 7, 26, 68, 2, 1, 6, 66, 10, 9, 32, 70, 71, 72, 11, 12, 13, 14, 15, 16, 8, 75, 92, 76, 80, 81, 77, 78, 79, 89, 90, 91, 82, 83, 84, 85, 86, 87],
+  Nature: [23, 24, 25, 61, 62, 63, 64, 65, 73, 95, 88, 33, 34, 35, 36, 5, 54, 55, 273, 287],
+  Ores: [28, 29, 30, 31, 67, 257, 258, 259, 260, 262, 256, 267, 269, 274, 270, 271, 275, 281, 277, 278, 282, 283, 279, 280, 285],
   Circuits: [272, 57, 58, 59, 60, 44, 46, 47, 49, 42, 56],
-  Utility: [37, 38, 40, 41, 52, 261, 263, 264, 265, 266, 273, ...Array.from({ length: 16 }, (_, i) => 300 + i)],
+  Utility: [37, 38, 40, 41, 52, 261, 276, 268, 284, 286, 263, 264, 265, 266, 273, ...Array.from({ length: 16 }, (_, i) => 300 + i)],
 };
 const UI = {
   open: null, grid: [], gw: 2, tab: 'Building', at: null, book: false,
@@ -2422,7 +2828,9 @@ const UI = {
   openInventory() { this.gw = 2; this.grid = new Array(4).fill(null); this.show(G.creative ? 'creative' : 'inv'); },
   openCraft(n) { this.gw = 3; this.grid = new Array(9).fill(null); this.show('craft'); },
   openFurnace(x, y, z) { this.at = [x, y, z]; const m = G.dim.metaAt(x, y, z) || {}; m.slots = m.slots || [null, null, null]; m.by = NET.on ? NET.me : 0; G.dim.setMeta(x, y, z, m); this.show('furnace'); },
-  openChest(x, y, z) { this.at = [x, y, z]; const m = G.dim.metaAt(x, y, z) || {}; m.items = m.items || new Array(27).fill(null); G.dim.setMeta(x, y, z, m); AUD.chest(true); this.show('chest'); },
+  openChest(x, y, z) {
+    const lid = G.dim.get(x, y, z); if (BLOCKS[lid].loot) { const items = STRUCT.lootFor(BLOCKS[lid].loot, x, y, z, G.dim.gen.seed); G.setBlock(G.dim, x, y, z, B.chest); G.dim.setMeta(x, y, z, { f: G.p ? (Math.abs(Math.sin(G.p.yaw)) > Math.abs(Math.cos(G.p.yaw)) ? (Math.sin(G.p.yaw) > 0 ? 0 : 1) : (Math.cos(G.p.yaw) > 0 ? 4 : 5)) : 4, items }); G.dim.touch(x, y, z); }
+    this.at = [x, y, z]; const m = G.dim.metaAt(x, y, z) || {}; m.items = m.items || new Array(27).fill(null); G.dim.setMeta(x, y, z, m); AUD.chest(true); this.show('chest'); },
   openEnchant() { this.ench = null; this.show('enchant'); },
   close() {
     if (!this.open) return;
@@ -2584,7 +2992,7 @@ document.addEventListener('mousemove', (e) => {
   if (item.data && item.data.ench) for (const k in item.data.ench) t += '<div style="color:#c69cff">' + ENCH_NAMES[k] + ' ' + ROMAN[item.data.ench[k]] + '</div>';
   if (it && it.dur) t += '<div class="dim">Durability ' + (it.dur - ((item.data && item.data.dmg) || 0)) + ' / ' + it.dur + '</div>';
   if (it && it.food) t += '<div class="dim">Restores ' + it.food / 2 + ' 🍗</div>';
-  if (item.recipe) t += '<div class="dim">Needs: ' + UI.needOf(item.recipe).map(([w, n]) => n + '× ' + (w === 'planks' ? 'Planks' : nameOf(w))).join(', ') + '</div>';
+  if (item.recipe) t += '<div class="dim">Needs: ' + UI.needOf(item.recipe).map(([w, n]) => n + '× ' + ({ planks: 'Planks', leaves: 'Leaves', wool: 'Wool' }[w] || nameOf(w))).join(', ') + '</div>';
   tip.innerHTML = t; tip.style.display = 'block'; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 10) + 'px';
 });
 
@@ -2769,7 +3177,7 @@ const G = {
   newWorld(o) {
     const id = 'w' + Date.now().toString(36);
     let seed = 0; const s = String(o.seed || '').trim(); if (!s) seed = (Math.random() * 2147483647) | 0; else if (/^-?\d+$/.test(s)) seed = (+s) | 0; else { for (const ch of s) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0; }
-    this.world = { id, name: o.name || 'New World', seed, mode: o.mode || 'survival', difficulty: o.difficulty == null ? 2 : o.difficulty, portals: {}, created: Date.now() };
+    this.world = { id, name: o.name || 'New World', seed, mode: o.mode || 'survival', difficulty: o.difficulty == null ? 2 : o.difficulty, portals: {}, created: Date.now(), sv: 1, legacy: {} };
     this.dims = []; this.time = 60; this.weather = { rain: false, storm: false, level: 0, t: 240, flash: 0, bolt: null };
     INV.s = new Array(36).fill(null); INV.sel = 0;
     if (this.world.mode === 'creative') { [3, 4, 69, 20, 17, 26, 56, 37, 38].forEach((id, i) => INV.s[i] = { id, n: 64, data: null }); }
@@ -2879,7 +3287,9 @@ const G = {
   load(id) {
     let d; try { d = JSON.parse(localStorage.getItem('bc.w.' + id)); } catch (e) { d = null; }
     if (!d) { toast('That world could not be loaded.'); return false; }
-    this.world = d.world; this.world.portals = this.world.portals || {}; this.dims = []; this.time = d.time || 0;
+    this.world = d.world; this.world.portals = this.world.portals || {};
+    // worlds saved before structures existed keep their explored chunks exactly as they were
+    if (!this.world.sv) { this.world.legacy = {}; for (const k in d.dims) if (d.dims[k]) this.world.legacy[k] = Object.keys(d.dims[k].edits || {}); this.world.sv = 1; } this.dims = []; this.time = d.time || 0;
     this.weather = { rain: !!d.weather.rain, storm: !!d.weather.storm, level: d.weather.rain ? 1 : 0, t: d.weather.t || 200, flash: 0, bolt: null };
     for (const k in d.dims) {
       const dim = this.dimension(+k), dd = d.dims[k];
@@ -3102,7 +3512,7 @@ const NET = {
     this.connect(() => {
       // share the world as it is: only the changes from the generated world
       G.save();
-      let snap = null; try { const d = JSON.parse(localStorage.getItem('bc.w.' + G.world.id)); snap = { dims: d.dims }; } catch (e) {}
+      let snap = null; try { const d = JSON.parse(localStorage.getItem('bc.w.' + G.world.id)); snap = { dims: d.dims, legacy: (G.world && G.world.legacy) || (d.world.sv ? d.world.legacy : Object.fromEntries(Object.keys(d.dims).map(k => [k, Object.keys(d.dims[k].edits || {})]))) }; } catch (e) {}
       const w = G.world;
       this.send({ t: 'host', name: w.name, seed: w.seed, mode: w.mode, diff: w.difficulty, pvp: !!pvp, snap, flags: { wyrmDead: !!w.wyrmDead, crystals: w.crystals || null, portals: w.portals || {} }, pdata: w.players || {} });
     });
@@ -3144,7 +3554,7 @@ const NET = {
     if (this.isHost) return;   // the host already has the world open
     // build the shared world from the seed + everybody's changes
     TITLE.stop();
-    G.world = { id: 'mp:' + m.room.code, name: m.room.name, seed: m.room.seed, mode: m.room.mode, difficulty: m.room.diff, portals: (m.room.flags && m.room.flags.portals) || {}, wyrmDead: !!(m.room.flags && m.room.flags.wyrmDead), crystals: m.room.flags && m.room.flags.crystals, mp: true };
+    G.world = { id: 'mp:' + m.room.code, name: m.room.name, seed: m.room.seed, mode: m.room.mode, difficulty: m.room.diff, portals: (m.room.flags && m.room.flags.portals) || {}, wyrmDead: !!(m.room.flags && m.room.flags.wyrmDead), crystals: m.room.flags && m.room.flags.crystals, mp: true, legacy: m.legacy || (m.snap && m.snap.legacy) || {} };
     G.dims = []; G.dim = null; G.p = null; G.time = 300;
     if (m.snap && m.snap.dims) for (const k in m.snap.dims) { const dim = G.dimension(+k), dd = m.snap.dims[k]; for (const ck in dd.edits) dim.snap.set(ck, dd.edits[ck]); for (const [mk, mv] of dd.meta || []) dim.meta.set(mk, mv); dim.circ = new Set(dd.circ || []); }
     for (let d = 0; d < 3; d++) {
@@ -3492,7 +3902,7 @@ const joy = $('joy');
 joy.addEventListener('touchstart', (e) => { e.preventDefault(); TOUCH.joy = e.changedTouches[0].identifier; }, { passive: false });
 glc.addEventListener('touchstart', (e) => {
   e.preventDefault(); AUD.init(); if (!G.running || UI.open || G.paused) return;
-  for (const t of e.changedTouches) if (TOUCH.look == null) { TOUCH.look = { id: t.identifier, x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t: performance.now(), moved: false }; TOUCH.hold = setTimeout(() => { if (TOUCH.look && !TOUCH.look.moved) { INPUT.left = true; INPUT.leftPressed = true; TOUCH.look.mining = true; } }, 280); }
+  for (const t of e.changedTouches) if (TOUCH.look == null) { TOUCH.look = { id: t.identifier, x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, t: performance.now(), moved: false }; { const hi = INV.held(); if (hi && ITEMS[hi.id] && ITEMS[hi.id].bow) { TOUCH.look.bow = true; INPUT.right = true; continue; } } TOUCH.hold = setTimeout(() => { if (TOUCH.look && !TOUCH.look.moved) { INPUT.left = true; INPUT.leftPressed = true; TOUCH.look.mining = true; } }, 280); }
 }, { passive: false });
 addEventListener('touchmove', (e) => {
   for (const t of e.changedTouches) {
@@ -3503,7 +3913,7 @@ addEventListener('touchmove', (e) => {
 const touchEnd = (e) => {
   for (const t of e.changedTouches) {
     if (t.identifier === TOUCH.joy) { TOUCH.joy = null; INPUT.touch.jx = INPUT.touch.jy = 0; joy.firstElementChild.style.transform = ''; }
-    if (TOUCH.look && t.identifier === TOUCH.look.id) { clearTimeout(TOUCH.hold); const L = TOUCH.look; if (!L.moved && !L.mining && performance.now() - L.t < 280) { if (MINE.mob || MINE.special) INPUT.leftPressed = true; else { INPUT.rightPressed = true; INPUT.right = true; setTimeout(() => INPUT.right = false, 60); } } INPUT.left = false; TOUCH.look = null; }
+    if (TOUCH.look && t.identifier === TOUCH.look.id) { clearTimeout(TOUCH.hold); const L = TOUCH.look; if (L.bow) { INPUT.right = false; TOUCH.look = null; continue; } if (!L.moved && !L.mining && performance.now() - L.t < 280) { if (MINE.mob || MINE.special) INPUT.leftPressed = true; else { INPUT.rightPressed = true; INPUT.right = true; setTimeout(() => INPUT.right = false, 60); } } INPUT.left = false; TOUCH.look = null; }
   }
 };
 addEventListener('touchend', touchEnd); addEventListener('touchcancel', touchEnd);
