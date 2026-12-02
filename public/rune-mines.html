@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Rune Mines · Bluu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--glass:rgba(18,16,34,.78);--line:rgba(255,255,255,.14);--dim:#b4b0cf;--gold:#ffd24a;--blue:#4aa3ff;--green:#3ddc84;--red:#ff4d6d;--purple:#b45cff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a14;color:#fff;font-family:Montserrat,'Builder Sans','Gotham',system-ui,sans-serif;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#cut{position:fixed;inset:0;width:100%;height:100%;z-index:40}
+.hide{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+.btn{background:linear-gradient(180deg,#4aa3ff,#2672d9);border-radius:10px;padding:10px 16px;font-weight:900;font-size:15px;box-shadow:0 4px 0 #17489a,0 6px 14px rgba(0,0,0,.35);transition:transform .07s,filter .15s;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #17489a}
+.btn.green{background:linear-gradient(180deg,#4fe08a,#22a85a);box-shadow:0 4px 0 #157a3f,0 6px 14px rgba(0,0,0,.35)}
+.btn.gold{background:linear-gradient(180deg,#ffe066,#f5a623);box-shadow:0 4px 0 #b8741a,0 6px 14px rgba(0,0,0,.35);color:#3b2300;text-shadow:none}
+.btn.red{background:linear-gradient(180deg,#ff6b81,#d9304f);box-shadow:0 4px 0 #94203a,0 6px 14px rgba(0,0,0,.35)}
+.btn.purple{background:linear-gradient(180deg,#c78bff,#8a3ee0);box-shadow:0 4px 0 #5a2499,0 6px 14px rgba(0,0,0,.35)}
+.btn.ghost{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px var(--line)}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px}
+/* splash */
+#splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:radial-gradient(800px 500px at 50% 30%,rgba(180,92,255,.35),transparent 70%),radial-gradient(700px 500px at 50% 100%,rgba(74,163,255,.25),transparent 70%),#0b0a14;text-align:center;padding:20px}
+#splash h1{margin:0;font-size:clamp(52px,10vw,104px);font-weight:900;letter-spacing:-2px;line-height:.9;background:linear-gradient(180deg,#fff,#d8b8ff 50%,#8a3ee0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #2a1060) drop-shadow(0 0 30px rgba(180,92,255,.5))}
+#splash .sub{color:var(--dim);max-width:520px;font-size:15px;line-height:1.5}
+#splash .ring{width:170px;height:170px;border-radius:50%;border:3px solid rgba(216,184,255,.6);position:absolute;top:calc(50% - 230px);animation:spin 12s linear infinite;box-shadow:0 0 40px rgba(180,92,255,.4),inset 0 0 40px rgba(180,92,255,.3)}
+#splash .ring::before,#splash .ring::after{content:"";position:absolute;inset:16px;border:2px dashed rgba(216,184,255,.5);border-radius:50%}
+#splash .ring::after{inset:40px;border-style:solid;transform:rotate(45deg);border-radius:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+#playBtn{font-size:26px;padding:16px 50px}
+#splashStatus{color:var(--dim);font-size:13px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud .pe{pointer-events:auto}
+#topLeft{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px}
+.stat{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:17px;font-weight:900;min-width:150px}
+.stat small{font-size:11px;color:var(--dim);font-weight:700;display:block;line-height:1}
+.coinI{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc300 45%,#d08700);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);flex:none}
+#sideBtns{position:absolute;left:10px;top:50%;transform:translateY(-50%);display:grid;gap:8px}
+.sb{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;font-size:24px;position:relative;pointer-events:auto;background:var(--glass);border:1px solid var(--line);transition:transform .1s}
+.sb:hover{transform:scale(1.07)}
+.sb span{position:absolute;bottom:2px;font-size:9px;font-weight:800;color:var(--dim)}
+.sb i{position:absolute;top:-4px;right:-4px;background:var(--red);border-radius:99px;font-size:10px;font-style:normal;padding:1px 5px}
+#plist{position:absolute;top:10px;right:10px;min-width:280px;font-size:13px;overflow:hidden}
+#plist table{width:100%;border-collapse:collapse}
+#plist th{font-size:10px;color:var(--dim);text-align:right;padding:6px 10px 4px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+#plist th:first-child,#plist td:first-child{text-align:left}
+#plist td{padding:5px 10px;text-align:right;border-top:1px solid rgba(255,255,255,.06)}
+#plist tr.me td{background:rgba(74,163,255,.15)}
+#evBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
+.evChip{padding:7px 16px;border-radius:99px;font-size:14px;font-weight:900;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap}
+#depth{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px}
+#depthBar{width:12px;height:min(46vh,380px);border-radius:99px;background:linear-gradient(180deg,#62c063,#8a5a36 4%,#4a4d55 15%,#7a1f2a 30%,#7fb8f0 42%,#3a2a5e 55%,#6b5a44 70%,#1c1440 80%,#050508);border:2px solid rgba(255,255,255,.25);position:relative}
+#depthMe{position:absolute;left:50%;width:22px;height:22px;margin:-11px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-shadow:0 0 10px rgba(74,163,255,.8);transition:top .15s}
+#depthLbl{position:absolute;right:30px;white-space:nowrap;text-align:right;font-size:13px;font-weight:900;text-shadow:0 2px 4px #000;transform:translateY(-50%)}
+#depthLbl small{display:block;color:var(--dim);font-size:11px}
+#hotbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
+.slot{width:68px;height:68px;border-radius:12px;background:var(--glass);border:2px solid var(--line);display:grid;place-items:center;position:relative;font-size:28px;pointer-events:auto}
+.slot.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+.slot .k{position:absolute;top:3px;left:6px;font-size:11px;color:var(--dim)}
+.slot .n{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:10px;font-weight:900}
+.slot.full .n{color:var(--red)}
+#autoBtn{height:44px;padding:0 14px;border-radius:12px;font-size:13px;font-weight:900;pointer-events:auto;background:var(--glass);border:2px solid var(--line)}
+#autoBtn.on{background:linear-gradient(180deg,#4fe08a,#22a85a);border-color:#9ff5c2}
+#luck{position:absolute;bottom:14px;left:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#luck .glass{padding:6px 11px;font-size:13px;display:flex;gap:10px}
+#pots{display:flex;gap:6px;flex-wrap:wrap;max-width:330px}
+.pot{padding:5px 9px;border-radius:10px;font-size:12px;font-weight:900;border:1px solid rgba(255,255,255,.25);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#prompt{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;font-size:15px;cursor:pointer}
+#prompt b{background:#fff;color:#111;border-radius:7px;width:30px;height:30px;display:grid;place-items:center;font-size:15px}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+#labels{position:absolute;inset:0;overflow:hidden}
+.rv{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;transform-origin:50% 100%;text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 2px #000;line-height:1.15}
+.rv .tier{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.rv .nm{font-size:17px;font-weight:900}
+.rv .od{font-size:13px;color:#e8e4ff}
+.rv .by{font-size:10px;color:var(--dim)}
+.ntag{position:absolute;left:0;top:0;font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 2px #000;text-align:center}
+.ntag small{display:block;font-size:10px;color:#d8b8ff}
+.hits{position:absolute;left:0;top:0;font-size:22px;font-weight:900;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}
+.board{position:absolute;left:0;top:0;transform-origin:0 0;width:400px;padding:14px 18px;color:#fff;font-size:17px}
+.board h3{margin:0 0 8px;text-align:center;font-size:24px;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #000}
+.board div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.board div span:first-child{color:var(--dim);width:26px}
+.board div b{flex:1;text-align:left;font-weight:800}
+.board .empty{justify-content:center;color:var(--dim);border:0}
+#banner{position:absolute;top:24%;left:50%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+#banner.on{opacity:1;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+#banner b{display:block;font-size:clamp(28px,5vw,52px);font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px currentColor;white-space:nowrap}
+#banner small{display:block;font-size:clamp(13px,2vw,18px);color:#fff;margin-top:6px;text-shadow:0 2px 6px #000}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.4)}}
+#flex{position:absolute;top:64px;left:0;right:0;height:46px;overflow:hidden;pointer-events:none}
+.flexMsg{position:absolute;top:0;left:100%;white-space:nowrap;padding:10px 22px;border-radius:99px;font-size:17px;font-weight:900;background:linear-gradient(90deg,rgba(0,0,0,.85),rgba(40,10,70,.9));border:2px solid #fff;box-shadow:0 0 30px rgba(255,255,255,.4);animation:slide 11s linear forwards}
+@keyframes slide{to{transform:translateX(calc(-100vw - 100%))}}
+#pops{position:absolute;inset:0;overflow:hidden}
+.bigPop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;white-space:nowrap;animation:rise 1.5s ease-out forwards;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.popAt{position:absolute;font-size:16px;font-weight:900;white-space:nowrap;animation:rise 1.2s ease-out forwards;text-shadow:0 2px 0 #000}
+@keyframes rise{from{opacity:1}to{transform:translate(-50%,-180%);opacity:0}}
+#chat{position:absolute;left:10px;bottom:120px;width:min(380px,60vw);font-size:13px}
+#chatLog div{background:rgba(0,0,0,.45);border-radius:8px;padding:4px 9px;margin-top:4px;width:fit-content;max-width:100%;word-wrap:break-word;transition:opacity .6s}
+#chatLog b{color:#9fe0ff}
+#chatIn{width:100%;margin-top:6px;background:rgba(0,0,0,.65);border:2px solid var(--blue);border-radius:10px;color:#fff;font:inherit;padding:8px 10px;outline:none;pointer-events:auto}
+#toast{position:fixed;top:120px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);padding:9px 16px;border-radius:12px;z-index:50;font-size:14px;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+#flash{position:fixed;inset:0;background:#fff;pointer-events:none;z-index:39;opacity:0}
+/* panels */
+#panel{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(5,4,12,.45);padding:12px}
+#panelBox{width:min(860px,100%);max-height:min(88vh,720px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#panelHead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#panelHead h2{margin:0;font-size:22px;font-weight:900;flex:1}
+#panelHead .x{width:36px;height:36px;border-radius:10px;background:var(--red);font-size:18px;font-weight:900;box-shadow:0 3px 0 #94203a}
+#panelBody{padding:14px 16px;overflow:auto;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:rgba(255,255,255,.06);border:2px solid transparent;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;position:relative}
+.card.eq{border-color:var(--green)}
+.card .nm{font-size:13px;font-weight:900;line-height:1.2}
+.card .od{font-size:12px;color:var(--dim)}
+.card .tier{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.card .row{display:flex;gap:5px}
+.card .row button{font-size:14px;width:32px;height:28px;border-radius:8px;background:rgba(255,255,255,.1)}
+.card .row button.on{background:var(--gold);color:#000}
+.card .lk{position:absolute;top:6px;left:8px;font-size:13px}
+.card .tro{position:absolute;top:6px;right:8px;font-size:13px}
+.big{display:flex;gap:16px;align-items:center;background:rgba(255,255,255,.06);border-radius:14px;padding:14px;margin-bottom:12px;flex-wrap:wrap}
+.big .ic{font-size:44px;width:70px;text-align:center}
+.big .info{flex:1;min-width:180px}
+.big .info b{font-size:18px;display:block}
+.big .info span{color:var(--dim);font-size:13px}
+.sec{font-size:15px;font-weight:900;color:var(--gold);margin:14px 0 8px}
+.layers{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.layers button{padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.08);font-size:12px;font-weight:800}
+.layers button.on{background:#fff;color:#111}
+.layers button.done{box-shadow:inset 0 0 0 2px var(--gold)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:9px;border-radius:10px;background:rgba(255,255,255,.08);font-weight:900;font-size:13px}
+.tabs button.on{background:#fff;color:#111}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.opt select,.opt input[type=range]{background:#221f3a;color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
+.tg{width:52px;height:28px;border-radius:99px;background:rgba(255,255,255,.15);position:relative}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--green)}.tg.on::after{left:27px}
+.elev{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.06);margin-bottom:6px}
+.elev .sw{width:28px;height:28px;border-radius:7px;flex:none}
+.elev b{flex:1;font-size:14px}
+.elev span{font-size:12px;color:var(--dim)}
+/* touch */
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#stick{position:absolute;left:20px;bottom:24px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);pointer-events:auto}
+#nub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.35)}
+.tb{position:absolute;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);pointer-events:auto;font-size:13px;font-weight:900;display:grid;place-items:center}
+.tb.on{background:rgba(255,255,255,.35)}
+#tJump{right:20px;bottom:30px}#tMine{right:110px;bottom:70px;background:rgba(255,210,74,.35);width:86px;height:86px}
+@media (max-width:760px){#plist{display:none}#hotbar{bottom:auto;top:10px;left:auto;right:10px;transform:none;flex-direction:column;align-items:flex-end}.slot{width:54px;height:54px;font-size:22px}#autoBtn{height:36px;font-size:12px}#sideBtns{top:auto;bottom:160px;transform:none;grid-template-columns:repeat(2,50px)}.sb{width:50px;height:50px;font-size:20px}#depth{top:44%}#depthBar{height:30vh}#luck{bottom:auto;top:96px}#chat{bottom:auto;top:150px;width:58vw}#chatLog div:nth-last-child(n+5){display:none}#prompt{bottom:180px}.stat{font-size:15px;min-width:120px;padding:5px 10px}#evBar{top:auto;bottom:6px}#flex{top:110px}.board{display:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="splash"><div class="ring"></div><div style="height:120px"></div><h1>RUNE<br>MINES</h1><div class="sub">Dig through 30 layers of the earth, break blocks to reveal gems and chase impossible odds. Everyone in your server shares the same mine.</div><button class="btn purple" id="playBtn" disabled>▶ PLAY</button><div id="splashStatus">Connecting…</div><a href="/" style="color:var(--dim);font-size:13px">← Back to Bluu</a></div>
+<div id="hud" class="hide">
+  <div id="labels"></div>
+  <div id="topLeft"><div class="glass stat"><i class="coinI"></i><div><small>COINS</small><span id="hCoins">0</span></div></div><div class="glass stat">💎<div><small>GEMS MINED</small><span id="hMined">0</span></div></div></div>
+  <div id="sideBtns">
+    <button class="sb" data-p="pouch">🎒<span>Pouch</span></button>
+    <button class="sb" data-p="index">📖<span>Index</span></button>
+    <button class="sb" data-p="elevator">🛗<span>Elevator</span></button>
+    <button class="sb" data-p="shop">🛒<span>Shop</span></button>
+    <button class="sb" data-p="settings">⚙️<span>Settings</span></button>
+  </div>
+  <div id="plist" class="glass pe"><table><thead><tr><th>Player</th><th>Coins</th><th>Gems</th><th>Rarest</th></tr></thead><tbody id="plBody"></tbody></table></div>
+  <div id="evBar"></div>
+  <div id="flex"></div>
+  <div id="depth"><div id="depthLbl"></div><div id="depthBar"><div id="depthMe"></div></div></div>
+  <div id="luck"><div id="pots"></div><div class="glass"><span id="lLuck">🍀 x1</span><span id="lMut">✨ x1</span></div></div>
+  <div id="hotbar"><button id="autoBtn">⛏ AUTO MINE (R)</button><div class="slot on" id="slot1"><span class="k">1</span>⛏️<span class="n" id="pickName">Wooden</span></div><div class="slot" id="slot2"><span class="k">2</span>🎒<span class="n" id="pouchN">0/5</span></div></div>
+  <div id="prompt" class="glass hide"><b>E</b><span id="promptTxt"></span></div>
+  <div id="cross" class="hide"></div>
+  <div id="banner"></div>
+  <div id="pops"></div>
+  <div id="chat"><div id="chatLog"></div><input id="chatIn" class="hide" maxlength="100" placeholder="Chat… (Enter to send)"></div>
+</div>
+<div id="touch" class="hide"><div id="stick"><div id="nub"></div></div><button class="tb" id="tJump">JUMP</button><button class="tb" id="tMine">⛏ MINE</button></div>
+<div id="panel" class="hide"><div id="panelBox" class="glass"><div id="panelHead"><h2 id="panelTitle"></h2><button class="x" id="panelX">✕</button></div><div id="panelBody"></div></div></div>
+<canvas id="cut" class="hide"></canvas>
+<div id="flash"></div>
+<div id="toast" style="opacity:0"></div>
+<script src="/mine-core.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   RENDERER: WebGL2, everything is lit, colored boxes (static map mesh + instanced boxes for characters and effects)
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const hex = (h) => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const M4 = {
+  persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
+  look(e, c, u) {
+    let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2], l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
+    let xx = u[1] * zz - u[2] * zy, xy = u[2] * zx - u[0] * zz, xz = u[0] * zy - u[1] * zx; l = Math.hypot(xx, xy, xz); xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
+  },
+  mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+};
+const R3 = {
+  // a 3x4 transform kept as 12 numbers: rows of [rotation*scale | translation]
+  id() { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; },
+  mul(a, b) { const o = new Array(12); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[r * 4 + c] = a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c]; o[r * 4 + 3] = a[r * 4] * b[3] + a[r * 4 + 1] * b[7] + a[r * 4 + 2] * b[11] + a[r * 4 + 3]; } return o; },
+  t(x, y, z) { return [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z]; },
+  ry(a) { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]; },
+  rx(a) { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]; },
+  rz(a) { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]; },
+  s(x, y, z) { return [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0]; },
+};
+const GL = {
+  gl: null, cv: null, prog: null, w: 1, h: 1, inst: null, instN: 0, instCap: 0, instData: null,
+  init(cv) {
+    this.cv = cv; const gl = this.gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    this.prog = this.mk(`#version 300 es
+      layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aCol;
+      layout(location=3) in vec4 iR0; layout(location=4) in vec4 iR1; layout(location=5) in vec4 iR2; layout(location=6) in vec4 iCol; layout(location=7) in float iA;
+      uniform mat4 uVP; uniform vec3 uCam;
+      out vec3 vN; out vec4 vC; out float vE; out float vD; out vec3 vW; out float vA; out float vP;
+      void main(){ vec4 p = vec4(aPos,1.0); vec3 w = vec3(dot(iR0,p), dot(iR1,p), dot(iR2,p));
+        vec3 n = vec3(dot(iR0.xyz,aNor), dot(iR1.xyz,aNor), dot(iR2.xyz,aNor));
+        float pat = step(1.5, aCol.a); vP = pat;
+        vN = normalize(n); vC = vec4(aCol.rgb*iCol.rgb, 1.0); vE = max(aCol.a - pat*2.0, iCol.a); vW = w; vD = length(w-uCam); vA = iA;
+        gl_Position = uVP*vec4(w,1.0); }`,
+      `#version 300 es
+      precision highp float;
+      in vec3 vN; in vec4 vC; in float vE; in float vD; in vec3 vW; in float vA; in float vP;
+      uniform vec3 uLight; uniform float uTorch; uniform float uAmb; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uGnd; uniform vec3 uSunC; uniform vec3 uFog; uniform vec2 uFogR; uniform float uTime;
+      out vec4 o;
+      void main(){
+        vec3 n = normalize(vN);
+        vec3 base = vC.rgb;
+        if (vP > 0.5) {
+          // blocky texture: darker bevels at block edges and little pixel speckles
+          vec2 uv = abs(n.x) > 0.5 ? vW.zy : abs(n.y) > 0.5 ? vW.xz : vW.xy;
+          vec2 f = fract(uv + 0.0001);
+          float e = min(min(f.x, 1.0-f.x), min(f.y, 1.0-f.y));
+          base *= mix(0.62, 1.0, smoothstep(0.0, 0.07, e));
+          vec2 px = floor(uv*8.0) + floor(vW.y*0.0);
+          float h = fract(sin(dot(px + floor(vW.xz*0.999)*vec2(3.1,7.7) + n.xy*13.0, vec2(12.9898,78.233)))*43758.5453);
+          base *= 0.9 + 0.16*h;
+          if (h > 0.975) base = mix(base, vec3(1.0), 0.18);
+        }
+        float sunK = clamp((vW.y + 4.0)/4.0, 0.0, 1.0);
+        float d = max(dot(n, uSun), 0.0) * sunK;
+        vec3 amb = mix(uGnd, uSky, n.y*0.5+0.5) * uAmb;
+        vec3 c = base * (amb + uSunC*d);
+        // torch light that follows you underground
+        vec3 tl = uLight - vW; float tdist = length(tl);
+        float tk = uTorch * (0.35 + 0.65*max(dot(n, tl/max(tdist,0.001)), 0.0)) / (1.0 + tdist*tdist*0.035);
+        c += base * vec3(1.0, 0.82, 0.6) * tk;
+        c = mix(c, vC.rgb*1.6, clamp(vE,0.0,1.0));
+        float f = clamp((vD-uFogR.x)/(uFogR.y-uFogR.x), 0.0, 1.0);
+        c = mix(c, uFog, f*f*(3.0-2.0*f)*(1.0-clamp(vE-0.5,0.0,0.5)));
+        o = vec4(c, vA);
+      }`);
+    this.sky = this.mk(`#version 300 es
+      const vec2 P[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+      out vec2 vP; void main(){ vP = P[gl_VertexID]; gl_Position = vec4(vP,0.9999,1.0); }`,
+      `#version 300 es
+      precision highp float; in vec2 vP; uniform mat4 uInv; uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSun; uniform float uStars; uniform float uTime; out vec4 o;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      void main(){ vec4 a = uInv*vec4(vP,1.0,1.0), b = uInv*vec4(vP,-1.0,1.0); vec3 d = normalize(a.xyz/a.w-b.xyz/b.w);
+        vec3 c = mix(uHor, uTop, pow(clamp(d.y,0.0,1.0),0.6));
+        float s = max(dot(d,uSun),0.0); c += vec3(1.0,0.9,0.7)*pow(s,300.0)*1.5 + vec3(1.0,0.7,0.4)*pow(s,8.0)*0.25*(1.0-uStars);
+        if (uStars > 0.0 && d.y > 0.0) { vec2 g = floor(vec2(atan(d.z,d.x)*80.0, d.y*90.0)); float r = h(g); if (r > 0.985) c += vec3(0.8,0.9,1.0)*uStars*(0.5+0.5*sin(uTime*2.0+r*90.0)); }
+        o = vec4(c,1.0); }`);
+    // unit cube (pos, normal, white)
+    const v = []; const F = [[[1, 0, 0], [[.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5], [.5, -.5, .5]]], [[-1, 0, 0], [[-.5, -.5, .5], [-.5, .5, .5], [-.5, .5, -.5], [-.5, -.5, -.5]]], [[0, 1, 0], [[-.5, .5, -.5], [-.5, .5, .5], [.5, .5, .5], [.5, .5, -.5]]], [[0, -1, 0], [[-.5, -.5, .5], [-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5]]], [[0, 0, 1], [[.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5], [-.5, -.5, .5]]], [[0, 0, -1], [[-.5, -.5, -.5], [-.5, .5, -.5], [.5, .5, -.5], [.5, -.5, -.5]]]];
+    this.CUBE = F;
+    for (const [n, q] of F) for (const i of [0, 1, 2, 0, 2, 3]) v.push(...q[i], ...n, 1, 1, 1, 0);
+    this.cube = this.vao(new Float32Array(v));
+    this.instBuf = gl.createBuffer(); this.ident = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.ident); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1]), gl.STATIC_DRAW);
+    this.instCap = 4096; this.instData = new Float32Array(this.instCap * 17);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+    return true;
+  },
+  mk(vs, fs) {
+    const gl = this.gl, p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(p, sh); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    p.u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); p.u[a.name] = gl.getUniformLocation(p, a.name); }
+    return p;
+  },
+  vao(data) {
+    const gl = this.gl, vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
+    gl.bindVertexArray(null); return { vao, buf: b, n: data.length / 10 };
+  },
+  bindInst(buf, divisor) {
+    const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    for (let i = 0; i < 5; i++) { const loc = 3 + i; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, i < 4 ? 4 : 1, gl.FLOAT, false, 68, i * 16); gl.vertexAttribDivisor(loc, divisor); }
+  },
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, QUALITY.dpr), w = Math.floor(innerWidth * dpr), h = Math.floor(innerHeight * dpr);
+    if (w !== this.w || h !== this.h) { this.w = this.cv.width = w; this.h = this.cv.height = h; }
+  },
+  // ---- per-frame instance list ----
+  begin() { this.instN = 0; this.alphaStart = -1; },
+  push(m, col, emit, alpha) {
+    if (this.instN >= this.instCap) { const old = this.instData; this.instCap *= 2; this.instData = new Float32Array(this.instCap * 17); this.instData.set(old); }
+    const d = this.instData, o = this.instN++ * 17;
+    for (let i = 0; i < 12; i++) d[o + i] = m[i];
+    d[o + 12] = col[0]; d[o + 13] = col[1]; d[o + 14] = col[2]; d[o + 15] = emit || 0; d[o + 16] = alpha == null ? 1 : alpha;
+  },
+  frame(cam, env, statics, t) {
+    const gl = this.gl; this.resize(); gl.viewport(0, 0, this.w, this.h);
+    gl.clearColor(env.fog[0], env.fog[1], env.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const P = M4.persp(cam.fov * Math.PI / 180, this.w / this.h, 0.08, 600), V = M4.look(cam.eye, cam.at, cam.up || [0, 1, 0]), VP = M4.mul(P, V);
+    this.VP = VP;
+    // sky
+    gl.useProgram(this.sky); gl.depthMask(false);
+    const inv = invert(VP); gl.uniformMatrix4fv(this.sky.u.uInv, false, inv); gl.uniform3fv(this.sky.u.uTop, env.top); gl.uniform3fv(this.sky.u.uHor, env.hor); gl.uniform3fv(this.sky.u.uSun, env.sun); gl.uniform1f(this.sky.u.uStars, env.stars || 0); gl.uniform1f(this.sky.u.uTime, t);
+    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
+    const p = this.prog; gl.useProgram(p);
+    gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform3fv(p.u.uCam, cam.eye); gl.uniform3fv(p.u.uSun, env.sun); gl.uniform3fv(p.u.uSky, env.sky); gl.uniform3fv(p.u.uGnd, env.gnd); gl.uniform3fv(p.u.uSunC, env.sunC); gl.uniform3fv(p.u.uFog, env.fog); gl.uniform2fv(p.u.uFogR, env.fogR); gl.uniform1f(p.u.uTime, t); gl.uniform3fv(p.u.uLight, env.light || [0, 0, 0]); gl.uniform1f(p.u.uTorch, env.torch || 0); gl.uniform1f(p.u.uAmb, env.amb == null ? 1 : env.amb);
+    // static meshes
+    for (const s of statics) { if (!s || !s.n) continue; gl.bindVertexArray(s.vao); this.bindInst(this.ident, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, s.n, 1); }
+    // instanced boxes: solid first, then see-through
+    gl.bindVertexArray(this.cube.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf); gl.bufferData(gl.ARRAY_BUFFER, this.instData.subarray(0, this.instN * 17), gl.STREAM_DRAW);
+    this.bindInst(this.instBuf, 1);
+    const solidN = this.alphaStart < 0 ? this.instN : this.alphaStart;
+    if (solidN) gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, solidN);
+    if (this.alphaStart >= 0 && this.instN > this.alphaStart) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      // draw the see-through part by offsetting the attribute pointers
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
+      for (let i = 0; i < 5; i++) gl.vertexAttribPointer(3 + i, i < 4 ? 4 : 1, gl.FLOAT, false, 68, this.alphaStart * 68 + i * 16);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.instN - this.alphaStart);
+      gl.disable(gl.BLEND); gl.depthMask(true);
+    }
+    gl.bindVertexArray(null);
+  },
+  // project a world point to the screen (css pixels); null if behind the camera
+  proj(x, y, z) { const m = this.VP; if (!m) return null; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 0.1) return null; return [(cx / cw * 0.5 + 0.5) * innerWidth, (1 - (cy / cw * 0.5 + 0.5)) * innerHeight, cw]; },
+};
+function invert(m) {
+  const inv = new Float32Array(16), a = m;
+  inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+  inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+  inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+  inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+  inv[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
+  inv[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
+  inv[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
+  inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+  inv[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
+  inv[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
+  inv[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
+  inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[2] * a[14] - a[4] * a[3] * a[13] - a[12] * a[2] * a[6] + a[12] * a[3] * a[5];
+  inv[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
+  inv[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
+  inv[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
+  inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
+  let det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12]; det = 1 / det; for (let i = 0; i < 16; i++) inv[i] *= det; return inv;
+}
+const QUALITY = { dpr: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 1.5 : 2 };
+
+/* ---------- building static meshes out of boxes ---------- */
+class MeshB {
+  constructor() { this.v = []; }
+  // axis-aligned box with optional per-face shading and emission
+  box(x0, y0, z0, x1, y1, z1, col, emit, rot) {
+    const c = typeof col === 'string' ? hex(col) : col, e = emit || 0;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
+    const cs = Math.cos(rot || 0), sn = Math.sin(rot || 0);
+    for (const [n, q] of GL.CUBE) {
+      const shade = n[1] > 0 ? 1 : n[1] < 0 ? 0.6 : n[0] ? 0.9 : 0.95;
+      const nx = n[0] * cs + n[2] * sn, nz = -n[0] * sn + n[2] * cs;
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const lx = q[i][0] * sx, lz = q[i][2] * sz;
+        this.v.push(cx + lx * cs + lz * sn, cy + q[i][1] * sy, cz - lx * sn + lz * cs, nx, n[1], nz, c[0] * shade, c[1] * shade, c[2] * shade, e);
+      }
+    }
+  }
+  // flat quad on the ground (y), for road lines and decals
+  flat(x0, z0, x1, z1, y, col, emit) { this.box(x0, y - 0.02, z0, x1, y, z1, col, emit); }
+  build() { return GL.vao(new Float32Array(this.v)); }
+}
+
+/* ============================================================
+   THE WORLD: the shared voxel mine (one mesh per layer) and the surface hub
+   ============================================================ */
+const W = RM.W, X0 = RM.X0, Z0 = RM.Z0, ROWS = RM.ROWS, CELLS = W * W * ROWS;
+const MINE = {
+  broken: new Uint8Array(CELLS), dmg: new Map(), meshes: [], dirty: new Set(), ice: null, maxLayer: RM.HIDDEN,
+  load(b64, dmg) {
+    const bin = atob(b64); this.broken.fill(0);
+    for (let i = 0; i < CELLS; i++) if (bin.charCodeAt(i >> 3) & (1 << (i & 7))) this.broken[i] = 1;
+    this.dmg = new Map(dmg || []); for (const l of RM.LAYERS) this.dirty.add(l.i);
+  },
+  solid(x, z, y) {   // cell coords; outside the shaft is bedrock (or open sky above ground)
+    if (y < 0) return false;
+    if (x < 0 || z < 0 || x >= W || z >= W || y >= ROWS) return true;
+    const k = RM.cellKind(x, z, y); return k === 2 || (k === 1 && !this.broken[RM.idx(x, z, y)]);
+  },
+  breakCell(i) { if (this.broken[i]) return; this.broken[i] = 1; this.dmg.delete(i); this.touch(i); },
+  touch(i) { const c = RM.cellOf(i), li = RM.rowLayer[c.y]; this.dirty.add(li); if (c.y > 0 && RM.rowLayer[c.y - 1] !== li) this.dirty.add(RM.rowLayer[c.y - 1]); if (c.y < ROWS - 1 && RM.rowLayer[c.y + 1] !== li) this.dirty.add(RM.rowLayer[c.y + 1]); },
+  regen(li) { const l = RM.LAYERS[li]; for (let y = l.r0; y < l.r1; y++) for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const i = RM.idx(x, z, y); this.broken[i] = 0; this.dmg.delete(i); } this.dirty.add(li); if (li > 0) this.dirty.add(li - 1); if (li < RM.LAYERS.length - 1) this.dirty.add(li + 1); },
+  // rebuild a few dirty layer meshes per frame
+  update() {
+    let n = 0;
+    for (const li of this.dirty) { if (n++ > 3) break; this.dirty.delete(li); if (this.meshes[li]) GL.gl.deleteVertexArray(this.meshes[li].vao); this.meshes[li] = buildLayerMesh(li); }
+  },
+  allDirty() { for (const l of RM.LAYERS) this.dirty.add(l.i); },
+};
+const cellHash = (i) => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// faces: normal, 4 corners (unit cube 0..1)
+const FACES = [
+  [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [[-1, 0, 0], [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]],
+  [[0, 1, 0], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]], [[0, -1, 0], [[0, 0, 1], [0, 0, 0], [1, 0, 0], [1, 0, 1]]],
+  [[0, 0, 1], [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]]], [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
+];
+function buildLayerMesh(li) {
+  const l = RM.LAYERS[li], v = [], col = hex(l.col), col2 = hex(l.col2), bed = hex(l.col).map(c => c * 0.45);
+  const locked = li > MINE.maxLayer, iceOn = MINE.ice != null;
+  const face = (fx, fy, fz, fi, c, emit) => {   // world corner of the cell + face index
+    const [n, q] = FACES[fi], sh = n[1] > 0 ? 1 : n[1] < 0 ? 0.55 : n[0] ? 0.82 : 0.9;
+    for (const k of [0, 1, 2, 0, 2, 3]) v.push(fx + q[k][0], fy + q[k][1], fz + q[k][2], n[0], n[1], n[2], c[0] * sh, c[1] * sh, c[2] * sh, 2 + (emit || 0));
+  };
+  for (let y = l.r0; y < l.r1; y++) for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
+    const wx = X0 + x, wy = -y - 1, wz = Z0 + z, s = MINE.solid(x, z, y);
+    if (s) {
+      const kind = RM.cellKind(x, z, y), i = RM.idx(x, z, y), h = cellHash(i);
+      let c, e = 0;
+      if (kind === 2) c = hex('#4a4038');
+      else {
+        c = h < 0.18 ? col.map((v, k) => lerp(v, col2[k], 0.6)) : col.map(v => v * (0.9 + h * 0.2));
+        if (l.abyssal && h > 0.93) { c = col2; e = 0.6; }
+        if (h > 0.985) { c = hex(l.glow); e = 0.5; }   // glinting ore
+        if (iceOn && RM.iceCell(i, MINE.ice)) { c = hex('#bfefff'); e = 0.35; }
+        if (locked) c = c.map((v, k) => v * 0.35 + (k === 0 ? 0.12 : 0.02));
+      }
+      for (let fi = 0; fi < 6; fi++) {
+        const n = FACES[fi][0], nx = x + n[0], ny = y - n[1], nz = z + n[2];   // rows grow downward
+        if (nx < 0 || nz < 0 || nx >= W || nz >= W || ny >= ROWS) continue;
+        if (ny < 0 || !MINE.solid(nx, nz, ny)) face(wx, wy, wz, fi, c, e);
+      }
+    } else {
+      // open cells next to the edge of the shaft show the bedrock wall
+      if (x === 0) face(wx - 1, wy, wz, 0, bed); if (x === W - 1) face(wx + 1, wy, wz, 1, bed);
+      if (z === 0) face(wx, wy, wz - 1, 4, bed); if (z === W - 1) face(wx, wy, wz + 1, 5, bed);
+      if (y === ROWS - 1) face(wx, wy - 1, wz, 2, bed);
+    }
+  }
+  return GL.vao(new Float32Array(v));
+}
+
+/* ---------- the surface hub ---------- */
+const HUB = { boxes: [], stalls: [], boards: [] };
+function buildHub() {
+  const mb = new MeshB(), B = HUB.boxes;
+  const solidBox = (x0, y0, z0, x1, y1, z1, col, emit) => { mb.box(x0, y0, z0, x1, y1, z1, col, emit); B.push({ x0, y0, z0, x1, y1, z1 }); };
+  // grass ground around the shaft, in checker tiles
+  for (let x = -64; x < 64; x += 8) for (let z = -64; z < 64; z += 8) {
+    if (x >= X0 - 8 && x < X0 + W && z >= Z0 - 8 && z < Z0 + W) continue;
+    mb.box(x, -1, z, x + 8, 0, z + 8, ((x + z) / 8 & 1) ? '#4a9a4a' : '#52a552');
+  }
+  // the ground right around the hole (to the exact edge)
+  mb.box(X0 - 8, -1, Z0 - 8, X0, 0, Z0 + W + 8, '#4a9a4a'); mb.box(X0 + W, -1, Z0 - 8, X0 + W + 8, 0, Z0 + W + 8, '#4a9a4a');
+  mb.box(X0, -1, Z0 - 8, X0 + W, 0, Z0, '#52a552'); mb.box(X0, -1, Z0 + W, X0 + W, 0, Z0 + W + 8, '#52a552');
+  // stone rim and wooden posts around the mine
+  for (let i = -1; i <= W; i++) for (const [x, z] of [[X0 + i, Z0 - 1], [X0 + i, Z0 + W], [X0 - 1, Z0 + i], [X0 + W, Z0 + i]]) mb.box(x, 0, z, x + 1, 0.25, z + 1, ((i & 1) ? '#9a9a9a' : '#8a8a8a'));
+  for (const [x, z] of [[X0 - 1, Z0 - 1], [X0 + W, Z0 - 1], [X0 - 1, Z0 + W], [X0 + W, Z0 + W]]) { solidBox(x + 0.2, 0, z + 0.2, x + 0.8, 4, z + 0.8, '#7a5230'); mb.box(x, 4, z, x + 1, 4.4, z + 1, '#ffd24a', 0.8); }
+  // a big headframe arch over the shaft
+  mb.box(X0 - 1, 7, Z0 + W / 2 - 0.4, X0 + W + 1, 7.8, Z0 + W / 2 + 0.4, '#7a5230'); for (const x of [X0 - 1, X0 + W]) solidBox(x, 0, Z0 + W / 2 - 0.4, x + 0.8, 7, Z0 + W / 2 + 0.4, '#7a5230');
+  mb.box(X0 + W / 2 - 3, 7.8, Z0 + W / 2 - 0.2, X0 + W / 2 + 3, 9.6, Z0 + W / 2 + 0.2, '#2a1f55'); for (let i = 0; i < 4; i++) mb.box(X0 + W / 2 - 2.5 + i * 1.4, 8.2, Z0 + W / 2 - 0.25, X0 + W / 2 - 1.7 + i * 1.4, 9.2, Z0 + W / 2 - 0.21, ['#ff4d6d', '#ffd24a', '#5ad1ff', '#7cf27c'][i], 1);
+  // the elevator cage in the corner of the shaft
+  for (const [x, z] of [[X0, Z0], [X0 + 3, Z0], [X0, Z0 + 3], [X0 + 3, Z0 + 3]]) mb.box(x - 0.1, 0, z - 0.1, x + 0.1, 5, z + 0.1, '#c9a227');
+  mb.box(X0 - 0.1, 5, Z0 - 0.1, X0 + 3.1, 5.3, Z0 + 3.1, '#c9a227');
+  // stalls: a counter, a roof, a sign
+  const stall = (id, label, icon, x, z, col, roof, yaw) => {
+    const s = { id, label, icon, x, z, col };
+    solidBox(x - 3, 0, z - 1, x + 3, 1.1, z + 1, '#8a5a36'); mb.box(x - 3.1, 1.1, z - 1.1, x + 3.1, 1.25, z + 1.1, col);
+    for (const px of [x - 3, x + 2.6]) solidBox(px, 0, z + 1.4, px + 0.4, 3.6, z + 1.8, '#6b4528');
+    for (let i = 0; i < 6; i++) mb.box(x - 3.4 + i * 1.15, 3.6, z - 1.4, x - 2.25 + i * 1.15, 3.9, z + 2.2, i % 2 ? roof : '#ffffff');
+    mb.box(x - 2.4, 4, z + 1.7, x + 2.4, 5.4, z + 1.9, '#2a1f55'); mb.box(x - 2.1, 4.3, z + 1.65, x + 2.1, 5.1, z + 1.7, col, 0.8);
+    HUB.stalls.push(s); return s;
+  };
+  stall('sell', 'Sell Stall', '💰', -20, 6, '#ffd24a', '#ff4d6d');
+  stall('forge', 'Pickaxe & Pouch Forge', '⚒️', 20, 6, '#ff7a2a', '#3a3a44');
+  stall('potion', 'Potion Altar', '🧪', -20, -12, '#b45cff', '#5a2a8a');
+  stall('gauntlet', 'Relic Gauntlet Altar', '🧤', 20, -12, '#5ad1ff', '#1d5fa8');
+  stall('shop', 'Bluu Shop', '🛒', -30, -3, '#7cf27c', '#2fbf5a');
+  stall('elevator', 'Elevator', '🛗', 11, -3, '#c9a227', '#6b4528');
+  // rebirth shrine
+  solidBox(-3, 0, -30, 3, 1, -24, '#2a1f55'); solidBox(-1.2, 1, -28.2, 1.2, 5, -25.8, '#3b1d63');
+  mb.box(-1.5, 5, -28.5, 1.5, 5.6, -25.5, '#b07cff', 0.9); mb.box(-0.6, 5.6, -27.6, 0.6, 7.4, -26.4, '#ff3df0', 1);
+  HUB.stalls.push({ id: 'rebirth', label: 'Rebirth Shrine', icon: '🌌', x: 0, z: -23, col: '#b07cff' });
+  // leaderboards
+  [['coins', 'Top Coins', -16], ['mined', 'Most Gems Mined', 0], ['rarest', 'Rarest Pull', 16]].forEach(([id, label, x]) => {
+    solidBox(x - 5, 0, -40, x + 5, 9, -39, '#1a1530'); mb.box(x - 5.2, 9, -40.2, x + 5.2, 9.5, -38.8, '#ffd24a', 0.6);
+    for (const px of [x - 5, x + 4.6]) mb.box(px, 0, -39, px + 0.4, 9, -38.6, '#ffd24a', 0.3);
+    HUB.boards.push({ id, label, x, y: 4.7, z: -38.9 });
+  });
+  // trees and rocks around the edge
+  const rnd = mulberry(7);
+  for (let i = 0; i < 46; i++) {
+    const a = rnd() * Math.PI * 2, d = 44 + rnd() * 16, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.8 + rnd() * 0.7;
+    if (rnd() < 0.7) { solidBox(x - 0.5 * s, 0, z - 0.5 * s, x + 0.5 * s, 3 * s, z + 0.5 * s, '#7a5230'); mb.box(x - 2 * s, 3 * s, z - 2 * s, x + 2 * s, 6 * s, z + 2 * s, rnd() < 0.5 ? '#3f9a4a' : '#4caf50'); mb.box(x - 1.2 * s, 6 * s, z - 1.2 * s, x + 1.2 * s, 7.4 * s, z + 1.2 * s, '#5cc05c'); }
+    else solidBox(x - 1.5 * s, 0, z - 1.2 * s, x + 1.5 * s, 1.6 * s, z + 1.2 * s, '#8d8f95');
+  }
+  // fence at the world edge
+  for (let i = -64; i < 64; i += 2) for (const [x, z] of [[i, -64], [i, 63.6], [-64, i], [63.6, i]]) mb.box(x, 0, z, x + 0.4, 1.4, z + 0.4, '#e8dcc0');
+  B.push({ x0: -70, y0: 0, z0: -70, x1: 70, y1: 5, z1: -64 }, { x0: -70, y0: 0, z0: 64, x1: 70, y1: 5, z1: 70 }, { x0: -70, y0: 0, z0: -70, x1: -64, y1: 5, z1: 70 }, { x0: 64, y0: 0, z0: -70, x1: 70, y1: 5, z1: 70 });
+  return mb.build();
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- collisions: is this spot inside something solid? ---------- */
+const PW = 0.3, PH = 1.8;
+function solidsNear(x0, y0, z0, x1, y1, z1, out) {
+  out.length = 0;
+  for (let cy = Math.floor(-y1); cy <= Math.floor(-y0 - 1e-6); cy++) for (let cz = Math.floor(z0 - Z0); cz <= Math.floor(z1 - Z0 - 1e-6); cz++) for (let cx = Math.floor(x0 - X0); cx <= Math.floor(x1 - X0 - 1e-6); cx++) {
+    if (cy < 0) continue;
+    const inShaft = cx >= 0 && cz >= 0 && cx < W && cz < W;
+    if (!inShaft && cy >= 0) { out.push({ x0: X0 + cx, y0: -cy - 1, z0: Z0 + cz, x1: X0 + cx + 1, y1: -cy, z1: Z0 + cz + 1 }); continue; }
+    if (MINE.solid(cx, cz, cy)) out.push({ x0: X0 + cx, y0: -cy - 1, z0: Z0 + cz, x1: X0 + cx + 1, y1: -cy, z1: Z0 + cz + 1 });
+  }
+  if (y1 > 0) for (const b of HUB.boxes) if (x1 > b.x0 && x0 < b.x1 && y1 > b.y0 && y0 < b.y1 && z1 > b.z0 && z0 < b.z1) out.push(b);
+  return out;
+}
+const _sol = [];
+// move a body (x,y,z = feet center) by its velocity, sliding along walls
+function moveBody(b, dt) {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.vx), Math.abs(b.vy), Math.abs(b.vz)) * dt / 0.4));
+  const h = dt / steps; b.ground = false; b.hitWall = false;
+  for (let s = 0; s < steps; s++) {
+    // y
+    let ny = b.y + b.vy * h;
+    solidsNear(b.x - PW, Math.min(b.y, ny), b.z - PW, b.x + PW, Math.max(b.y, ny) + PH, b.z + PW, _sol);
+    for (const o of _sol) { if (b.x + PW <= o.x0 || b.x - PW >= o.x1 || b.z + PW <= o.z0 || b.z - PW >= o.z1) continue; if (b.vy <= 0 && b.y >= o.y1 - 1e-4 && ny < o.y1) { ny = o.y1; b.vy = 0; b.ground = true; } else if (b.vy > 0 && b.y + PH <= o.y0 + 1e-4 && ny + PH > o.y0) { ny = o.y0 - PH; b.vy = 0; } }
+    b.y = ny;
+    // x
+    let nx = b.x + b.vx * h;
+    solidsNear(Math.min(b.x, nx) - PW, b.y + 0.001, b.z - PW, Math.max(b.x, nx) + PW, b.y + PH - 0.001, b.z + PW, _sol);
+    for (const o of _sol) { if (b.z + PW <= o.z0 || b.z - PW >= o.z1 || b.y + PH <= o.y0 || b.y >= o.y1) continue; if (b.vx > 0 && b.x + PW <= o.x0 + 1e-4 && nx + PW > o.x0) { nx = o.x0 - PW - 1e-4; b.hitWall = true; } else if (b.vx < 0 && b.x - PW >= o.x1 - 1e-4 && nx - PW < o.x1) { nx = o.x1 + PW + 1e-4; b.hitWall = true; } }
+    b.x = nx;
+    // z
+    let nz = b.z + b.vz * h;
+    solidsNear(b.x - PW, b.y + 0.001, Math.min(b.z, nz) - PW, b.x + PW, b.y + PH - 0.001, Math.max(b.z, nz) + PW, _sol);
+    for (const o of _sol) { if (b.x + PW <= o.x0 || b.x - PW >= o.x1 || b.y + PH <= o.y0 || b.y >= o.y1) continue; if (b.vz > 0 && b.z + PW <= o.z0 + 1e-4 && nz + PW > o.z0) { nz = o.z0 - PW - 1e-4; b.hitWall = true; } else if (b.vz < 0 && b.z - PW >= o.z1 - 1e-4 && nz - PW < o.z1) { nz = o.z1 + PW + 1e-4; b.hitWall = true; } }
+    b.z = nz;
+  }
+  // stuck inside a block (it grew back)? pop up to the nearest open space
+  if (solidsNear(b.x - PW + 0.05, b.y + 0.05, b.z - PW + 0.05, b.x + PW - 0.05, b.y + PH - 0.05, b.z + PW - 0.05, _sol).length) { b.y = Math.ceil(b.y + 0.01); b.vy = 0; }
+}
+// walk a ray through the mine's blocks; returns the first solid ore/ledge cell
+function rayVoxel(o, d, maxT) {
+  let x = Math.floor(o[0] - X0), y = Math.floor(o[1]), z = Math.floor(o[2] - Z0);
+  const sx = Math.sign(d[0]), sy = Math.sign(d[1]), sz = Math.sign(d[2]);
+  const tdx = Math.abs(1 / d[0]), tdy = Math.abs(1 / d[1]), tdz = Math.abs(1 / d[2]);
+  const fr = (v, s) => s > 0 ? 1 - (v - Math.floor(v)) : v - Math.floor(v);
+  let tx = d[0] ? fr(o[0] - X0, sx) * tdx : 1e9, ty = d[1] ? fr(o[1], sy) * tdy : 1e9, tz = d[2] ? fr(o[2] - Z0, sz) * tdz : 1e9, t = 0, n = [0, 0, 0];
+  for (let k = 0; k < 200 && t <= maxT; k++) {
+    const row = -y - 1;   // world y cell -> mine row
+    if (row >= 0 && x >= 0 && z >= 0 && x < W && z < W && row < ROWS) { if (MINE.solid(x, z, row)) return { x, z, row, i: RM.idx(x, z, row), t, n, kind: RM.cellKind(x, z, row) }; }
+    else if (row >= 0 && (x < -1 || z < -1 || x > W || z > W)) { if (row >= 0) return { wall: true, t, n }; }
+    else if (row >= 0) return { wall: true, t, n };
+    if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; n = [-sx, 0, 0]; } else if (ty < tz) { y += sy; t = ty; ty += tdy; n = [0, -sy, 0]; } else { z += sz; t = tz; tz += tdz; n = [0, 0, -sz]; }
+  }
+  return null;
+}
+// for the camera: how far back can it go before hitting rock or a hub building
+function rayBlock(o, d, maxT) {
+  const h = rayVoxel(o, d, maxT); let best = h ? h.t : maxT;
+  if (o[1] > -0.5) for (const b of HUB.boxes) { const t = rayBox(o, d, b); if (t != null && t < best) best = t; }
+  return best;
+}
+function rayBox(o, d, b) {
+  let t0 = 0, t1 = 1e9;
+  for (let a = 0; a < 3; a++) { const lo = [b.x0, b.y0, b.z0][a], hi = [b.x1, b.y1, b.z1][a]; if (Math.abs(d[a]) < 1e-9) { if (o[a] < lo || o[a] > hi) return null; continue; } let ta = (lo - o[a]) / d[a], tb = (hi - o[a]) / d[a]; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return null; }
+  return t0;
+}
+/* ============================================================
+   CHARACTERS, GEMS, PARTICLES
+   ============================================================ */
+const COL = {}; const C = (h) => COL[h] || (COL[h] = hex(h));
+const hashId = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+let ALPHA_PASS = false;
+function P(m, col, emit, a) { if (a != null && a < 0.99) { DEFER.push([m, col, emit, a]); return; } GL.push(m, col, emit, 1); }
+const DEFER = [];
+function flushAlpha() { GL.alphaStart = GL.instN; for (const d of DEFER) GL.push(d[0], d[1], d[2], d[3]); DEFER.length = 0; }
+// a box centered at local (ox,oy,oz) under the transform "base"
+function part(base, ox, oy, oz, sx, sy, sz, col, emit, a) { P(R3.mul(base, R3.mul(R3.t(ox, oy, oz), R3.s(sx, sy, sz))), C(col), emit, a); }
+// a limb hanging from a pivot, swung forward/back by "ang"
+function limb(base, px, py, pz, sx, sy, sz, ang, col, emit, a, side) { P(R3.mul(base, R3.mul(R3.t(px, py, pz), R3.mul(R3.rx(ang), R3.mul(R3.rz(side || 0), R3.mul(R3.t(0, -sy / 2, 0), R3.s(sx, sy, sz)))))), C(col), emit, a); }
+
+/* ---------- particles ---------- */
+const PARTS = [];
+function puff(x, y, z, n, col, o) {
+  o = o || {};
+  for (let i = 0; i < n; i++) {
+    if (PARTS.length > 900) PARTS.shift();
+    const sp = o.sp == null ? 6 : o.sp;
+    PARTS.push({ x: x + (Math.random() - 0.5) * (o.spread || 1), y: y + (Math.random() - 0.5) * (o.spread || 1), z: z + (Math.random() - 0.5) * (o.spread || 1), vx: (Math.random() - 0.5) * sp + (o.vx || 0), vy: Math.random() * sp * (o.up == null ? 1 : o.up) + (o.vy || 0), vz: (Math.random() - 0.5) * sp + (o.vz || 0), life: 0, max: (o.life || 0.7) * (0.6 + Math.random() * 0.6), s: (o.size || 0.35) * (0.6 + Math.random() * 0.7), col: Array.isArray(col) ? col[(Math.random() * col.length) | 0] : col, e: o.emit || 0, g: o.grav == null ? 14 : o.grav, spin: Math.random() * 6 });
+  }
+}
+function drawParts(dt) {
+  for (let i = PARTS.length - 1; i >= 0; i--) {
+    const p = PARTS[i]; p.life += dt; if (p.life >= p.max) { PARTS.splice(i, 1); continue; }
+    p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; 
+    const k = 1 - p.life / p.max, s = p.s * (0.4 + k * 0.6);
+    P(R3.mul(R3.t(p.x, p.y, p.z), R3.mul(R3.ry(p.spin + p.life * 4), R3.s(s, s, s))), C(p.col), p.e, k < 0.35 ? k / 0.35 : 1);
+  }
+}
+// a blocky miner (about 1.75 tall)
+const SHIRTS = ['#0d69ac', '#c4281c', '#4b974b', '#6b327c', '#da8541', '#1b2a35', '#e8bac8', '#00a2ff', '#ffb000', '#4a4a4a'];
+function drawMiner(o) {
+  const h = hashId(o.id), shirt = SHIRTS[h % SHIRTS.length], skin = '#f5cd30', pants = ['#a2c84a', '#27467d', '#3a3a3a', '#7b5a3a'][(h >> 5) % 4];
+  let base = R3.mul(R3.t(o.x, o.y, o.z), R3.ry(o.yaw));
+  const sw = o.run, ph = o.phase, leg = Math.sin(ph) * 0.8 * sw, arm = -Math.sin(ph) * 0.7 * sw, a = o.alpha == null ? 1 : o.alpha;
+  base = R3.mul(base, R3.t(0, Math.abs(Math.cos(ph)) * 0.06 * sw, 0));
+  limb(base, -0.16, 0.74, 0, 0.3, 0.74, 0.3, leg, pants, 0, a); limb(base, 0.16, 0.74, 0, 0.3, 0.74, 0.3, -leg, pants, 0, a);
+  part(base, 0, 1.06, 0, 0.64, 0.64, 0.32, shirt, 0, a);
+  // left arm (the gauntlet goes here)
+  limb(base, -0.45, 1.36, 0, 0.26, 0.64, 0.26, arm, skin, 0, a, 0.06);
+  if (o.gaunt) { const G = RM.GAUNTLETS.find(g => g.id === o.gaunt); if (G) P(R3.mul(base, R3.mul(R3.t(-0.45, 1.36, 0), R3.mul(R3.rx(arm), R3.mul(R3.rz(0.06), R3.mul(R3.t(0, -0.48, 0), R3.s(0.34, 0.3, 0.34)))))), C(G.col), 0.5, a); }
+  // right arm swings the pickaxe
+  const swing = o.swingK != null ? (o.swingK < 0.35 ? -2.6 * (o.swingK / 0.35) : -2.6 + (o.swingK - 0.35) / 0.65 * 2.9) : -arm * 0.5 - 0.3;
+  const am = R3.mul(base, R3.mul(R3.t(0.45, 1.36, 0), R3.rx(swing)));
+  P(R3.mul(am, R3.mul(R3.t(0, -0.32, 0), R3.s(0.26, 0.64, 0.26))), C(skin), 0, a);
+  if (o.tool !== false) {
+    const pk = RM.PICKAXES[o.pick || 0];
+    P(R3.mul(am, R3.mul(R3.t(0, -0.62, -0.32), R3.mul(R3.rx(Math.PI / 2), R3.s(0.08, 0.8, 0.08)))), C('#7a5230'), 0, a);
+    P(R3.mul(am, R3.mul(R3.t(0, -0.62, -0.72), R3.s(0.1, 0.12, 0.12))), C(pk.col), 0.15, a);
+    P(R3.mul(am, R3.mul(R3.t(0, -0.4, -0.72), R3.mul(R3.rx(0.35), R3.s(0.08, 0.5, 0.1)))), C(pk.col), o.pick >= 7 ? 0.6 : 0.1, a);
+    P(R3.mul(am, R3.mul(R3.t(0, -0.84, -0.72), R3.mul(R3.rx(-0.35), R3.s(0.08, 0.5, 0.1)))), C(pk.col), o.pick >= 7 ? 0.6 : 0.1, a);
+  }
+  part(base, 0, 1.58, 0, 0.42, 0.42, 0.42, skin, 0, a);
+  part(base, -0.09, 1.62, -0.212, 0.06, 0.1, 0.02, '#111', 0, a); part(base, 0.09, 1.62, -0.212, 0.06, 0.1, 0.02, '#111', 0, a);
+  part(base, 0, 1.5, -0.212, 0.16, 0.035, 0.02, '#111', 0, a);
+  // a mining helmet with a lamp
+  part(base, 0, 1.83, 0.01, 0.48, 0.14, 0.48, '#ffcc00', 0, a); part(base, 0, 1.8, -0.26, 0.12, 0.1, 0.06, '#fff6c8', 1, a);
+  // trophies float in a ring above your head
+  const tro = o.tro || [];
+  tro.forEach(([g, b], i) => { const an = o.t * 1.4 + i * Math.PI * 2 / tro.length; drawGem(o.x + Math.cos(an) * 0.9, o.y + 2.35 + Math.sin(o.t * 2 + i) * 0.08, o.z + Math.sin(an) * 0.9, g, b, 0.32, o.t); });
+}
+// a little 3D gem: two crossed, tilted boxes that glow
+function drawGem(x, y, z, g, b, s, t) {
+  const G = RM.GEMS[g], d = RM.describe(g, b || 0), col = C(G.col), m = R3.mul(R3.t(x, y, z), R3.ry(t * 1.6 + x));
+  P(R3.mul(m, R3.mul(R3.rz(Math.PI / 4), R3.mul(R3.rx(Math.PI / 4), R3.s(s, s, s)))), col, 0.6);
+  P(R3.mul(m, R3.mul(R3.ry(Math.PI / 4), R3.mul(R3.rz(Math.PI / 4), R3.s(s * 0.8, s * 0.8, s * 0.8)))), col.map(v => Math.min(1, v * 1.3)), 0.8);
+  if (d.muts.length && Math.random() < 0.15) puff(x, y, z, 1, RM.MUTS.find(mm => mm.k === d.muts[0]).col, { sp: 0.6, up: 0.6, life: 0.6, size: 0.08, emit: 1, grav: -1 });
+}
+// thin outline around the block you're aiming at
+function drawSelection(cx, cy, cz, col) {
+  const e = 0.03, c = C(col || '#ffffff');
+  for (const [x0, y0, z0, x1, y1, z1] of [[0, 0, 0, 1, e, e], [0, 1 - e, 0, 1, 1, e], [0, 0, 1 - e, 1, e, 1], [0, 1 - e, 1 - e, 1, 1, 1], [0, 0, 0, e, 1, e], [1 - e, 0, 0, 1, 1, e], [0, 0, 1 - e, e, 1, 1], [1 - e, 0, 1 - e, 1, 1, 1], [0, 0, 0, e, e, 1], [1 - e, 0, 0, 1, e, 1], [0, 1 - e, 0, e, 1, 1], [1 - e, 1 - e, 0, 1, 1, 1]])
+    P(R3.mul(R3.t(cx + (x0 + x1) / 2 - 0.0, cy + (y0 + y1) / 2, cz + (z0 + z1) / 2), R3.s(x1 - x0 + 0.004, y1 - y0 + 0.004, z1 - z0 + 0.004)), c, 0.9);
+}
+/* ============================================================
+   SOUND: everything is synthesized (no files to load)
+   ============================================================ */
+const SFX = {
+  ac: null, master: null, vol: 0.8, noiseBuf: null, beatT: 0, drumT: 0, step: 0, windG: null,
+  init() {
+    if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+    try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    this.master = this.ac.createGain(); this.master.gain.value = this.vol; this.master.connect(this.ac.destination);
+    const n = this.ac.sampleRate, b = this.noiseBuf = this.ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  },
+  t() { return this.ac.currentTime; },
+  tone(f, dur, o) {
+    if (!this.ac) return; o = o || {}; const t = this.t() + (o.at || 0), g = this.ac.createGain(), os = this.ac.createOscillator();
+    os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v || 0.3, t + (o.a || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    os.connect(g); g.connect(o.dest || this.master); os.start(t); os.stop(t + dur + 0.05);
+  },
+  noise(dur, o) {
+    if (!this.ac) return; o = o || {}; const t = this.t() + (o.at || 0), s = this.ac.createBufferSource(), f = this.ac.createBiquadFilter(), g = this.ac.createGain();
+    s.buffer = this.noiseBuf; s.loop = true; f.type = o.ft || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.fto) f.frequency.exponentialRampToValueAtTime(o.fto, t + dur); f.Q.value = o.q || 1;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v || 0.3, t + (o.a || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  },
+  play(k, v) {
+    if (!this.ac) return; v = v == null ? 1 : v;
+    switch (k) {
+      case 'hit': this.noise(0.09, { ft: 'lowpass', f: 1400 + Math.random() * 600, v: 0.35 * v }); this.tone(140 + Math.random() * 40, 0.08, { to: 70, type: 'triangle', v: 0.25 * v }); break;
+      case 'break': this.noise(0.22, { ft: 'lowpass', f: 2200, fto: 300, v: 0.45 * v }); this.tone(110, 0.15, { to: 50, type: 'square', v: 0.08 * v }); break;
+      case 'gem0': this.tone(880, 0.12, { type: 'triangle', v: 0.12 * v }); break;
+      case 'gem1': [784, 1047].forEach((f, i) => this.tone(f, 0.18, { type: 'triangle', v: 0.13 * v, at: i * 0.07 })); break;
+      case 'gem2': [659, 880, 1175].forEach((f, i) => this.tone(f, 0.25, { type: 'triangle', v: 0.14 * v, at: i * 0.08 })); break;
+      case 'gem3': [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, 0.35, { type: 'sine', v: 0.18 * v, at: i * 0.09 })); this.noise(0.6, { f: 6000, q: 0.6, v: 0.05 * v, a: 0.1 }); break;
+      case 'coins': for (let i = 0; i < 6; i++) this.tone(1200 + Math.random() * 900, 0.08, { type: 'square', v: 0.05 * v, at: i * 0.05 }); break;
+      case 'deny': this.tone(200, 0.18, { type: 'square', v: 0.07 * v }); this.tone(150, 0.2, { type: 'square', v: 0.07 * v, at: 0.1 }); break;
+      case 'click': this.tone(900, 0.05, { type: 'square', v: 0.05 * v }); break;
+      case 'open': this.tone(520, 0.08, { type: 'triangle', v: 0.08 * v }); this.tone(780, 0.1, { type: 'triangle', v: 0.08 * v, at: 0.05 }); break;
+      case 'upgrade': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.2, { type: 'square', v: 0.07 * v, at: i * 0.07 })); break;
+      case 'drink': this.noise(0.4, { f: 600, fto: 2400, q: 4, v: 0.15 * v }); [660, 990].forEach((f, i) => this.tone(f, 0.3, { type: 'sine', v: 0.12 * v, at: 0.3 + i * 0.1 })); break;
+      case 'rebirth': [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.6, { type: 'sawtooth', v: 0.05 * v, at: i * 0.09 })); this.tone(55, 1.5, { to: 30, v: 0.4 * v }); break;
+      case 'event': this.tone(220, 0.9, { to: 440, type: 'sawtooth', v: 0.08 * v, a: 0.1 }); this.tone(330, 0.9, { to: 660, type: 'sawtooth', v: 0.06 * v, a: 0.1 }); break;
+      case 'jump': this.tone(300, 0.1, { to: 500, type: 'triangle', v: 0.06 * v }); break;
+      case 'land': this.noise(0.06, { ft: 'lowpass', f: 600, v: 0.12 * v }); break;
+      case 'tp': this.tone(200, 0.4, { to: 1200, type: 'sine', v: 0.12 * v }); this.noise(0.4, { f: 2000, fto: 5000, v: 0.08 * v }); break;
+      case 'flex': [880, 1109, 1319, 1760].forEach((f, i) => this.tone(f, 0.3, { type: 'square', v: 0.05 * v, at: i * 0.06 })); break;
+      // cutscene sounds
+      case 'hum': { const t = this.t(), g = this.ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * v, t + 0.8); g.gain.setValueAtTime(0.16 * v, t + (this.humLen || 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + (this.humLen || 3) + 0.3); g.connect(this.master);
+        for (const f of [55, 55.6, 110.4, 165]) { const o = this.ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2, t + (this.humLen || 3)); const lp = this.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(2400, t + (this.humLen || 3)); o.connect(lp); lp.connect(g); o.start(t); o.stop(t + (this.humLen || 3) + 0.4); } break; }
+      case 'drop': this.tone(120, 1.4, { to: 28, type: 'sine', v: 0.9 * v }); this.tone(60, 1.2, { to: 30, type: 'square', v: 0.1 * v }); this.noise(0.8, { ft: 'lowpass', f: 3000, fto: 80, v: 0.5 * v }); [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.9, { type: 'triangle', v: 0.09 * v, at: 0.05 + i * 0.04 })); break;
+      case 'rune': this.tone(1400 + Math.random() * 800, 0.15, { type: 'sine', v: 0.05 * v }); break;
+      case 'flash': this.noise(0.25, { f: 3000, fto: 800, q: 0.5, v: 0.3 * v }); this.tone(90, 0.3, { to: 40, v: 0.4 * v }); break;
+      case 'glitch': for (let i = 0; i < 5; i++) { this.noise(0.04, { f: 400 + Math.random() * 6000, q: 6, v: 0.3 * v, at: i * 0.05 }); this.tone(60 + Math.random() * 1200, 0.04, { type: 'square', v: 0.06 * v, at: i * 0.05 + 0.02 }); } break;
+      case 'type': this.tone(1800 + Math.random() * 300, 0.03, { type: 'square', v: 0.03 * v }); break;
+    }
+  },
+  // gentle cave ambience: drips and a low hum, louder deeper down
+  cave(dt, depth) {
+    if (!this.ac) return; this.dripT = (this.dripT || 2) - dt;
+    if (depth > 0.02 && this.dripT <= 0) { this.dripT = 1.5 + Math.random() * 4; this.tone(1600 + Math.random() * 1400, 0.12, { to: 700, type: 'sine', v: 0.03 * Math.min(1, depth * 3) }); }
+  },
+};
+/* ============================================================
+   MAGIC CIRCLE CUTSCENE for rare pulls
+   ============================================================ */
+const Cut = {
+  cv: null, ctx: null, on: false, t: 0, d: null, cb: null, runes: null, cam: { fov: 0, shake: 0 },
+  init() { this.cv = $('cut'); this.ctx = this.cv.getContext('2d'); this.cv.addEventListener('pointerdown', () => { if (this.on && this.t > this.revealAt + 0.6) this.t = Math.max(this.t, this.dur - 0.35); }); },
+  // procedural rune glyphs: a few strokes each, the same every time
+  glyphs() {
+    if (this.runes) return this.runes; const r = mulberry(99), out = [];
+    for (let i = 0; i < 32; i++) { const g = []; const n = 2 + ((r() * 3) | 0); for (let k = 0; k < n; k++) g.push([r() * 2 - 1, r() * 2 - 1, r() * 2 - 1, r() * 2 - 1]); g.push([0, -1, 0, 1]); out.push(g); }
+    return this.runes = out;
+  },
+  play(d, done) {
+    this.d = d; this.cb = done; this.on = true; this.t = 0;
+    this.secret = d.tier === 'Secret'; this.typed = RM.secretText(d);
+    this.revealAt = this.secret ? (this.typed ? 5.6 : 3.8) : 3.4; this.dur = this.revealAt + 2.4;
+    this.col = d.tier === 'Secret' ? '#ffffff' : RM.TIERS[d.tier] === '#cfd6e0' ? d.layer.glow : RM.TIERS[d.tier];
+    this.path = new Path2D(RM.SHAPES[d.gem.shape]);
+    this.flashes = d.muts.slice(); this.lastRune = 0; this.typedN = 0; this.dropped = false;
+    this.cv.classList.remove('hide'); this.resize();
+    SFX.humLen = this.revealAt; SFX.play('hum');
+    if (this.secret) SFX.play('glitch');
+  },
+  resize() { const dpr = Math.min(2, devicePixelRatio || 1); this.cv.width = innerWidth * dpr; this.cv.height = innerHeight * dpr; this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); },
+  update(dt) {
+    if (!this.on) { this.cam.fov *= 0.9; this.cam.shake *= 0.9; return; }
+    this.t += dt; const t = this.t, w = innerWidth, h = innerHeight, x = this.ctx, d = this.d, R = Math.min(w * 0.4, h * 0.31), cx = w / 2, cy = h * 0.5;
+    const pre = t < this.revealAt, k = Math.min(1, t / 0.6);
+    // the 3D camera zooms in and shakes as it builds
+    this.cam.fov = pre ? -18 * Math.min(1, t / this.revealAt) : -18 + Math.min(1, (t - this.revealAt) * 3) * 26;
+    this.cam.shake = pre ? 0.04 + 0.18 * Math.pow(t / this.revealAt, 2) * (this.secret ? 2.5 : 1) : Math.max(0, 0.5 - (t - this.revealAt));
+    if (pre && t - this.lastRune > 0.18) { this.lastRune = t; SFX.play('rune', 0.6); }
+    x.save(); x.clearRect(0, 0, w, h);
+    const shake = pre ? (this.secret ? 9 : 4) * Math.pow(t / this.revealAt, 2) : Math.max(0, 14 - (t - this.revealAt) * 30);
+    x.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    const inverted = this.secret && pre;
+    // backdrop
+    const g = x.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.max(w, h) * 0.75);
+    if (inverted) { const b = Math.min(1, t / 1.2); g.addColorStop(0, `rgba(255,255,255,${b})`); g.addColorStop(1, `rgba(220,220,230,${b})`); }
+    else { g.addColorStop(0, hexA(this.col, 0.25 * k)); g.addColorStop(0.5, `rgba(8,6,20,${0.82 * k})`); g.addColorStop(1, `rgba(0,0,0,${0.95 * k})`); }
+    x.fillStyle = g; x.fillRect(-20, -20, w + 40, h + 40);
+    // light beams
+    x.globalAlpha = 0.18 * k; x.fillStyle = inverted ? '#000' : this.col;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * 0.25; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, Math.max(w, h), a, a + 0.06); x.closePath(); x.fill(); }
+    x.globalAlpha = 1;
+    // the spinning circles
+    const ringK = easeOut(Math.min(1, Math.max(0, (t - 0.15) / 0.9)));
+    const rings = () => this.rings(x, cx, cy, R * ringK, t, inverted ? '#000' : this.col);
+    if (inverted) {   // chromatic split
+      x.globalAlpha = 0.65; x.save(); x.translate(5 + Math.sin(t * 40) * 3, 0); this.rings(x, cx, cy, R * ringK, t, '#ff0040'); x.restore();
+      x.save(); x.translate(-5 - Math.sin(t * 37) * 3, 0); this.rings(x, cx, cy, R * ringK, t, '#00d8ff'); x.restore(); x.globalAlpha = 1; rings();
+    } else rings();
+    // the gem: a dark silhouette until the reveal
+    const S = R * 0.62 * (pre ? 0.7 + 0.3 * easeOut(Math.min(1, Math.max(0, t - 0.6))) + Math.sin(t * 8) * 0.015 : 1 + 0.08 * Math.max(0, 1 - (t - this.revealAt) * 2));
+    x.save(); x.translate(cx - S / 2, cy - S / 2); x.scale(S / 100, S / 100);
+    if (pre) { x.shadowColor = inverted ? '#000' : this.col; x.shadowBlur = 30 + Math.sin(t * 6) * 10; x.fillStyle = inverted ? '#000' : '#05040a'; x.fill(this.path, 'evenodd'); }
+    else {
+      const gg = x.createLinearGradient(0, 0, 100, 100); gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.35, d.gem.col); gg.addColorStop(1, shade(d.gem.col, 0.45));
+      x.shadowColor = this.secret ? '#ffffff' : d.gem.col; x.shadowBlur = 50; x.fillStyle = gg; x.fill(this.path, 'evenodd');
+      x.shadowBlur = 0; x.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4); x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(this.path); x.globalAlpha = 1;
+      // a shine sweeping across
+      x.save(); x.clip(this.path, 'evenodd'); const sx = ((t - this.revealAt) * 140) % 260 - 80; x.fillStyle = 'rgba(255,255,255,.45)'; x.beginPath(); x.moveTo(sx, 0); x.lineTo(sx + 18, 0); x.lineTo(sx - 12, 100); x.lineTo(sx - 30, 100); x.fill(); x.restore();
+    }
+    x.restore();
+    // words
+    const font = (sz, wt) => `${wt || 900} ${sz}px Montserrat, 'Builder Sans', system-ui, sans-serif`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ink = inverted ? '#000' : '#fff';
+    const oddsY = cy + R + Math.min(44, R * 0.2), lblY = oddsY + Math.min(36, R * 0.17);
+    if (t > 0.7) {
+      x.globalAlpha = Math.min(1, (t - 0.7) * 3);
+      x.font = font(Math.min(64, R * 0.3)); x.fillStyle = ink; x.shadowColor = inverted ? 'transparent' : this.col; x.shadowBlur = 20;
+      const oddsTxt = d.layer.hidden && pre ? '1 in ???' : RM.odds(d.total); x.fillText(oddsTxt, cx, oddsY);
+      x.shadowBlur = 0; x.font = font(Math.min(22, R * 0.1), 800); x.fillStyle = inverted ? '#333' : hexA(this.col, 0.95);
+      x.fillText(d.layer.hidden ? 'LAYER ??? • ???' : 'LAYER ' + d.layer.n + ' • ' + d.layer.name.toUpperCase(), cx, lblY); x.globalAlpha = 1;
+    }
+    // mutation flashes
+    const fs = this.typed ? 1.4 : 1.7;
+    if (pre && this.flashes.length) {
+      const per = Math.min(0.45, (this.revealAt - fs - 0.3) / this.flashes.length), i = Math.floor((t - fs) / per);
+      if (t > fs && i >= 0 && i < this.flashes.length) {
+        const m = RM.MUTS.find(mm => mm.k === this.flashes[i]), lt = (t - fs - i * per) / per;
+        x.save(); x.translate(cx, cy); x.scale(1.4 - 0.4 * easeOut(Math.min(1, lt * 3)), 1); x.globalAlpha = lt < 0.8 ? 1 : (1 - lt) * 5;
+        x.font = font(Math.min(110, w * 0.14)); x.fillStyle = m.col; x.shadowColor = m.col; x.shadowBlur = 40; x.fillText(m.k.toUpperCase(), 0, 0);
+        x.lineWidth = 3; x.strokeStyle = inverted ? '#000' : '#fff'; x.strokeText(m.k.toUpperCase(), 0, 0); x.restore();
+        if (Math.floor((t - dt - fs) / per) !== i) SFX.play('flash', 0.6);
+      }
+    }
+    // "Nobody was ever supposed to find this."
+    if (this.typed && pre && t > 1.4) {
+      const msg = 'Nobody was ever supposed to find this.', n = Math.min(msg.length, Math.floor((t - 1.4) / 0.075));
+      if (n > this.typedN) { this.typedN = n; SFX.play('type'); }
+      x.font = `700 ${Math.min(30, w * 0.045)}px 'Courier New', monospace`; x.fillStyle = '#000';
+      const jitter = Math.random() < 0.15 ? (Math.random() - 0.5) * 8 : 0;
+      x.fillText(msg.slice(0, n) + (Math.floor(t * 3) % 2 ? '▌' : ''), cx + jitter, Math.max(30, cy - R - 40));
+    }
+    // glitch slices on secret pulls
+    if (this.secret && pre && Math.random() < 0.6) {
+      for (let i = 0; i < 4; i++) { const sy = Math.random() * h, sh = 4 + Math.random() * 30, off = (Math.random() - 0.5) * 60; x.drawImage(this.cv, 0, sy * (this.cv.height / h), this.cv.width, sh * (this.cv.height / h), off, sy, w, sh); }
+      if (Math.random() < 0.08) SFX.play('glitch', 0.5);
+    }
+    // the drop
+    if (!pre && !this.dropped) { this.dropped = true; SFX.play('drop'); }
+    if (!pre) {
+      const rt = t - this.revealAt, fl = Math.max(0, 1 - rt * 2.2);
+      x.fillStyle = `rgba(255,255,255,${fl})`; x.fillRect(-20, -20, w + 40, h + 40);
+      x.globalAlpha = Math.min(1, rt * 3);
+      x.font = font(Math.min(56, w * 0.07)); x.fillStyle = '#fff'; x.shadowColor = d.gem.col; x.shadowBlur = 24;
+      x.fillText(d.name, cx, cy - R - Math.min(34, w * 0.045));
+      x.font = font(Math.min(26, w * 0.045), 900); x.fillStyle = RM.TIERS[d.tier]; x.shadowColor = RM.TIERS[d.tier];
+      x.fillText(d.tier.toUpperCase() + (this.secret ? ' ✦' : ''), cx, cy - R - Math.min(34, w * 0.045) - Math.min(44, w * 0.065));
+      x.shadowBlur = 0; x.globalAlpha = 1;
+      if (rt > 0.8) { x.font = font(14, 700); x.fillStyle = 'rgba(255,255,255,.6)'; x.fillText('Tap to continue', cx, h - 26); }
+    }
+    // fade out at the end
+    if (t > this.dur - 0.35) { this.cv.style.opacity = Math.max(0, (this.dur - t) / 0.35); } else this.cv.style.opacity = 1;
+    x.restore();
+    if (t >= this.dur) { this.on = false; this.cv.classList.add('hide'); this.cv.style.opacity = 1; const cb = this.cb; this.cb = null; if (cb) cb(); }
+  },
+  rings(x, cx, cy, R, t, col) {
+    if (R < 2) return; const G = this.glyphs();
+    x.save(); x.strokeStyle = col; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 14; x.lineCap = 'round';
+    const ring = (r, lw) => { x.lineWidth = lw; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke(); };
+    const runeRing = (r, n, sz, spin) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; x.save(); x.rotate(a); x.translate(0, -r); x.lineWidth = 1.6; x.beginPath(); for (const [a1, b1, a2, b2] of G[(i * 7 + n) % G.length]) { x.moveTo(a1 * sz * 0.5, b1 * sz); x.lineTo(a2 * sz * 0.5, b2 * sz); } x.stroke(); x.restore(); } };
+    const star = (r, n, skip) => { x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= n; i++) { const a = (i * skip) / n * Math.PI * 2 - Math.PI / 2; const px = Math.cos(a) * r, py = Math.sin(a) * r; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); };
+    x.translate(cx, cy);
+    // outer ring with runes
+    x.save(); x.rotate(t * 0.35); ring(R, 2.5); ring(R * 0.9, 1.2); runeRing(R * 0.95, 28, R * 0.035); x.restore();
+    // hexagram
+    x.save(); x.rotate(-t * 0.5); star(R * 0.86, 6, 2); x.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; x.moveTo(Math.cos(a) * R * 0.86 + 6, Math.sin(a) * R * 0.86); x.arc(Math.cos(a) * R * 0.86, Math.sin(a) * R * 0.86, 6, 0, Math.PI * 2); } x.stroke(); x.restore();
+    // middle dashed ring with runes going the other way
+    x.save(); x.rotate(t * 0.9); x.setLineDash([R * 0.04, R * 0.03]); ring(R * 0.68, 2); x.setLineDash([]); runeRing(R * 0.6, 18, R * 0.04); ring(R * 0.53, 1); x.restore();
+    // inner pentagram
+    x.save(); x.rotate(-t * 1.4); star(R * 0.48, 5, 2); ring(R * 0.48, 1.5); x.restore();
+    // orbiting sparks
+    for (let i = 0; i < 8; i++) { const a = t * 1.8 + i / 8 * Math.PI * 2, r = R * (0.75 + 0.05 * Math.sin(t * 3 + i)); x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 2.5, 0, Math.PI * 2); x.fill(); }
+    x.restore();
+  },
+};
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+function hexA(h, a) { const c = hex(h); return `rgba(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0},${a})`; }
+function shade(h, k) { const c = hex(h); return `rgb(${(c[0] * 255 * k) | 0},${(c[1] * 255 * k) | 0},${(c[2] * 255 * k) | 0})`; }
+// an SVG picture of a gem silhouette (for the index, pouch and reveal labels)
+function gemSVG(g, known, size, glow) {
+  const G = RM.GEMS[g], s = size || 44, id = 'g' + g + (known ? 'k' : 'u') + Math.random().toString(36).slice(2, 6);
+  if (!known) return `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="${RM.SHAPES[G.shape]}" fill="#0b0a14" fill-rule="evenodd" stroke="rgba(255,255,255,.18)" stroke-width="2"/></svg>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" style="filter:drop-shadow(0 0 ${glow ? 8 : 4}px ${G.col})"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${G.col}"/><stop offset="1" stop-color="${shade(G.col, 0.5)}"/></linearGradient></defs><path d="${RM.SHAPES[G.shape]}" fill="url(#${id})" fill-rule="evenodd" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/></svg>`;
+}
+/* ============================================================
+   THE GAME: connection, your miner, mining, everyone else, camera, events
+   ============================================================ */
+const TOKEN = (() => { try { return localStorage.getItem('arenaclash.token'); } catch (e) { return null; } })();
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const G = {
+  net: null, myId: null, name: 'Guest', dev: false, guest: true, prof: null, ready: false, started: false,
+  others: new Map(), me: { x: 0, y: 0.05, z: 14, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, anim: 0 },
+  camYaw: 0, camPitch: 0.42, camDist: 9, shiftLock: false, target: null, swingT: 9, swingCd: 0, reveals: [], ev: null, evAt: 0, boost: 0, boostAt: 0,
+  regenSoon: new Map(), top: null, autoMine: false, panel: null, ls: new Map(), sendT: 0, mouse: { x: innerWidth / 2, y: innerHeight / 2, down: false }, queue: [], settings: store.get('runemines.settings', { sfx: 0.8, sens: 1, autoJump: true }),
+};
+SFX.vol = G.settings.sfx;
+
+/* ---------- connecting ---------- */
+class Net {
+  constructor() {
+    const ws = this.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.host || 'localhost') + '/ws/mine');
+    this.open = false; this.q = [];
+    ws.onopen = () => { this.open = true; ws.send(JSON.stringify({ t: 'hello', token: TOKEN, name: store.get('runemines.name', null), guest: store.get('runemines.guest', null) })); for (const m of this.q) ws.send(JSON.stringify(m)); this.q = []; };
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onMsg(m); };
+    ws.onclose = () => { this.open = false; G.ready = false; toast('Disconnected. Reconnecting…'); setTimeout(() => { G.net = new Net(); }, 2500); };
+  }
+  send(m) { if (this.open) this.ws.send(JSON.stringify(m)); else this.q.push(m); }
+}
+const send = (m) => G.net && G.net.send(m);
+
+/* ---------- messages ---------- */
+function onMsg(m) {
+  switch (m.k) {
+    case 'hi': G.name = m.name; G.dev = m.dev; G.guest = m.guest; setProf(m.prof); break;
+    case 'welcome': {
+      G.myId = m.id; G.ready = true; MINE.load(m.broken, m.dmg); G.others.clear();
+      for (const p of m.players) addOther(p);
+      $('chatLog').innerHTML = ''; for (const c of m.chat) addChat(c);
+      setEvent(m.ev); G.boost = m.boost; G.boostAt = performance.now(); if (m.top) G.top = m.top;
+      G.regenSoon.clear(); for (const [li, t] of m.regen) G.regenSoon.set(li, performance.now() + t * 1000);
+      $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
+      break;
+    }
+    case 'prof': setProf(m.prof); break;
+    case 's': {
+      const nowT = performance.now() / 1000;
+      for (const [id, x, y, z, yaw, sw, mv] of m.p) { if (id === G.myId) continue; const o = G.others.get(id); if (!o) continue; o.buf.push({ t: nowT, x, y, z, yaw }); if (o.buf.length > 8) o.buf.shift(); o.sw = sw; o.mv = mv; }
+      if (m.ls) { G.ls.clear(); for (const [id, coins, mined, rarest, reb] of m.ls) G.ls.set(id, { coins, mined, rarest, reb }); renderPlayerList(); }
+      break;
+    }
+    case 'pinfo': addOther(m.p); break;
+    case 'gone': G.others.delete(m.id); G.ls.delete(m.id); renderPlayerList(); break;
+    case 'chat': addChat(m); break;
+    case 'hp': MINE.dmg.set(m.i, m.hp); break;
+    case 'gem': onMyGem(m); break;
+    case 'brk': { MINE.breakCell(m.i); const d = RM.describe(m.g, m.b), c = cellCenter(m.i); blockBurst(m.i); if (RM.TIER_ORDER.indexOf(d.tier) >= 1 && dist3(c, G.me) < 40) addReveal(m.i, m.g, m.b, false, m.by); break; }
+    case 'deny': SFX.play('deny'); if (m.why === 'full') { toast('🎒 Your pouch is full! Sell gems at the Sell Stall or upgrade it at the Forge.'); G.autoMine = false; updateAutoBtn(); } else if (m.why === 'locked') toast('🔒 Layer ' + RM.LAYERS[m.li].n + ' needs Rebirth ' + (RM.LAYERS[m.li].n - 22) + '.'); break;
+    case 'err': SFX.play('deny'); toast(m.m); break;
+    case 'sold': SFX.play('coins'); bigPop('+' + RM.fmt(m.coins) + ' coins', '#ffd24a'); toast('Sold ' + m.n + ' gem' + (m.n === 1 ? '' : 's') + ' for ' + RM.fmt(m.coins) + ' coins.'); break;
+    case 'fx': SFX.play(m.f === 'drink' ? 'drink' : m.f === 'rebirth' ? 'rebirth' : 'upgrade'); bigPop(m.text, m.f === 'rebirth' ? '#b07cff' : '#7cf27c'); if (m.f === 'rebirth') { G.flash = 1; } break;
+    case 'tp': G.me.x = m.x; G.me.y = m.y; G.me.z = m.z; G.me.vx = G.me.vy = G.me.vz = 0; SFX.play('tp'); break;
+    case 'regenSoon': G.regenSoon.set(m.li, performance.now() + m.t * 1000); break;
+    case 'regen': G.regenSoon.delete(m.li); MINE.regen(m.li); break;
+    case 'event': setEvent(m.ev); break;
+    case 'boost': G.boost = m.t; G.boostAt = performance.now(); showBanner('🍀 ' + m.by + ' boosted the server!', '2x luck for everyone for 30 minutes. Thank you, ' + m.by + '!', '#7cf27c', 6000); SFX.play('upgrade'); break;
+    case 'flex': flexBanner(m); break;
+    case 'top': G.top = m.top; break;
+  }
+}
+function addOther(p) { let o = G.others.get(p.id); if (!o) { o = { buf: [], x: 0, y: 0, z: 0, yaw: 0, phase: 0 }; G.others.set(p.id, o); } Object.assign(o, p); if (p.id === G.myId) G.others.delete(p.id); renderPlayerList(); }
+function setEvent(ev) {
+  const was = G.ev; G.ev = ev; G.evAt = performance.now();
+  MINE.ice = ev && ev.k === 'zero' ? ev.seed : null; if ((was && was.k === 'zero') !== (ev && ev.k === 'zero')) MINE.allDirty();
+  if (ev && (!was || was.k !== ev.k)) { const E = RM.EVENTS[ev.k]; showBanner('⚡ ' + E.name.toUpperCase() + '!', E.desc, E.col, 5000); SFX.play('event'); }
+  if (!ev && was) toast(RM.EVENTS[was.k].name + ' is over.');
+}
+function setProf(p) {
+  const old = G.prof; G.prof = p; if (G.guest) store.set('runemines.guest', p);
+  const ml = RM.maxLayerFor(p.reb); if (ml !== MINE.maxLayer) { MINE.maxLayer = ml; MINE.allDirty(); }
+  G.swingCd = swingCd(); refreshPanel(); renderHUD();
+}
+function swingCd() { const P = G.prof; if (!P) return 0.4; const g = RM.GAUNTLETS.find(x => x.id === P.gaunt.eq); return 1 / (RM.PICKAXES[P.pick].spd * (1 + (g ? g.speed : 0)) * (P.passes.speed ? 2 : 1)); }
+function luckNow(ice) {
+  const P = G.prof; if (!P) return 1; const g = RM.GAUNTLETS.find(x => x.id === P.gaunt.eq);
+  let pot = 1; for (const k in P.pot) if (RM.POTIONS[k].luck) pot = Math.max(pot, RM.POTIONS[k].luck);
+  let l = (1 + 0.5 * P.reb) * (1 + 0.1 * P.done.length) * pot * (1 + (g ? g.luck : 0)) * (P.passes.vip ? 1.5 : 1);
+  if (G.ev && G.ev.k === 'surge') l *= 2; if (boostLeft() > 0) l *= 2; return l;
+}
+function mutNow() { const P = G.prof; if (!P) return 1; const g = RM.GAUNTLETS.find(x => x.id === P.gaunt.eq); return (1 + (g ? g.mut : 0)) * (P.pot.mut > 0 ? 2 : 1); }
+const boostLeft = () => G.boost - (performance.now() - G.boostAt) / 1000;
+const cellCenter = (i) => { const c = RM.cellOf(i); return { x: X0 + c.x + 0.5, y: -c.y - 0.5, z: Z0 + c.z + 0.5 }; };
+const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/* ---------- mining ---------- */
+function onMyGem(m) {
+  MINE.breakCell(m.i); blockBurst(m.i); SFX.play('break');
+  const d = RM.describe(m.g, m.b), tn = RM.TIER_ORDER.indexOf(d.tier), P = G.prof;
+  // keep our copy of your save in step with the server (it does the same math)
+  if (P) {
+    P.mined++; const li = d.gem.layer; if (li > P.deepest) P.deepest = li;
+    const prev = P.index[m.g]; if (prev == null || RM.describe(m.g, prev).total < d.total) P.index[m.g] = m.b;
+    if (m.layerDone != null && !P.done.includes(m.layerDone)) P.done.push(m.layerDone);
+    if (!P.rarest || d.total > P.rarest.total) P.rarest = { g: m.g, b: m.b, total: d.total };
+    if (m.u != null) P.items.push({ u: m.u, g: m.g, b: m.b, lk: d.total >= 1e6 });
+    P.coins += m.sold || 0; if (G.guest) store.set('runemines.guest', P);
+    renderHUD(); if (G.panel === 'pouch' || G.panel === 'index') refreshPanel();
+  }
+  const show = () => { addReveal(m.i, m.g, m.b, true); SFX.play('gem' + Math.min(3, tn)); if (m.first) bigPop('NEW! ' + d.gem.name, '#ffd24a'); if (m.sold) popAt(cellCenter(m.i), '+' + RM.fmt(m.sold) + ' 💰', '#ffd24a'); if (m.deleted) popAt(cellCenter(m.i), 'auto-deleted', '#9aa'); if (m.layerDone != null) showBanner('📖 LAYER ' + RM.LAYERS[m.layerDone].n + ' COMPLETE!', '+10% luck forever', '#ffd24a', 4000); if (m.ice) popAt(cellCenter(m.i), '❄️ 4x luck!', '#bfefff'); };
+  if (RM.cutsceneWorthy(d)) { G.autoMineWas = G.autoMine; G.queue.push(() => Cut.play(d, show)); } else show();
+}
+function addReveal(i, g, b, mine, by) {
+  const c = cellCenter(i), d = RM.describe(g, b), tn = RM.TIER_ORDER.indexOf(d.tier);
+  G.reveals.push({ i, ...c, g, b, d, t0: performance.now() / 1000, life: 3.5 + tn * 1.5, mine, by });
+  if (G.reveals.length > 14) G.reveals.shift();
+  puff(c.x, c.y, c.z, 10 + tn * 6, [RM.TIERS[d.tier], d.gem.col, '#ffffff'], { sp: 3 + tn, life: 0.8, size: 0.1, emit: 1, grav: 2 });
+}
+function blockBurst(i) {
+  const c = cellCenter(i), l = RM.LAYERS[RM.rowLayer[RM.cellOf(i).y]];
+  puff(c.x, c.y, c.z, 12, [l.col, l.col2], { sp: 4, life: 0.7, size: 0.18, grav: 18, spread: 0.8 });
+}
+function tryMine(t) {
+  const tg = G.target, P = G.prof; if (!tg || !P || tg.kind !== 1 || tg.far) return;
+  if (G.swingT < G.swingCd) return;
+  const li = RM.rowLayer[tg.row]; if (li > MINE.maxLayer) { if (t - (G.lockToast || 0) > 2) { G.lockToast = t; toast('🔒 Layer ' + RM.LAYERS[li].n + ' needs Rebirth ' + (RM.LAYERS[li].n - 22) + '. Rebirth at the shrine on the surface.'); SFX.play('deny'); } return; }
+  if (P.items.length >= RM.POUCHES[P.pouch].cap && !(P.passes.autosell && P.set.autoSell)) { if (t - (G.fullToast || 0) > 2.5) { G.fullToast = t; toast('🎒 Pouch full (' + P.items.length + '/' + RM.POUCHES[P.pouch].cap + ')! Sell at the Sell Stall.'); SFX.play('deny'); } return; }
+  G.swingT = 0; send({ t: 'hit', i: tg.i });
+  const hp = MINE.dmg.has(tg.i) ? MINE.dmg.get(tg.i) : RM.blockHP(li), left = hp - RM.PICKAXES[P.pick].dmg;
+  if (left > 0) MINE.dmg.set(tg.i, left);
+  SFX.play('hit', 0.8); const c = cellCenter(tg.i);
+  puff(c.x + tg.n[0] * 0.5, c.y + tg.n[1] * 0.5, c.z + tg.n[2] * 0.5, 5, [RM.LAYERS[li].col, RM.LAYERS[li].col2], { sp: 3, life: 0.4, size: 0.08, grav: 14, spread: 0.4 });
+  // face the block
+  G.me.yaw = Math.atan2(-(c.x - G.me.x), -(c.z - G.me.z));
+}
+
+/* ---------- input ---------- */
+const keys = {}, pressed = {};
+let chatOpen = false;
+addEventListener('keydown', (e) => {
+  if (chatOpen) { if (e.key === 'Enter') { const v = $('chatIn').value.trim(); if (v) sendChat(v); closeChat(); } else if (e.key === 'Escape') closeChat(); return; }
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (!G.started) return;
+  if (e.key === 'Enter' || e.key === '/') { e.preventDefault(); openChat(e.key === '/' ? '/' : ''); return; }
+  const k = e.code; if (!keys[k]) pressed[k] = true; keys[k] = true;
+  if (k === 'Space' || k === 'Tab') e.preventDefault();
+  if (k === 'Escape') { if (G.panel) closePanel(); else if (G.shiftLock) setShiftLock(false); }
+  if (k === 'ShiftLeft' || k === 'ShiftRight') setShiftLock(!G.shiftLock);
+  if (k === 'KeyB' || k === 'Digit2') togglePanel('pouch');
+  if (k === 'KeyI') togglePanel('index');
+  if (k === 'KeyL') togglePanel('elevator');
+  if (k === 'KeyP') togglePanel('shop');
+  if (k === 'KeyR') { G.autoMine = !G.autoMine; updateAutoBtn(); }
+  if (k === 'Tab') $('plist').classList.toggle('hide');
+  if (k === 'KeyE' && G.prompt) openPanel(G.prompt.id);
+  if (k === 'Digit1') { G.toolOut = !G.toolOut; }
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; G.mouse.down = false; });
+function openChat(pre) { chatOpen = true; const i = $('chatIn'); i.classList.remove('hide'); i.value = pre || ''; setTimeout(() => i.focus(), 0); if (G.shiftLock) { G.relock = true; setShiftLock(false); } }
+function closeChat() { chatOpen = false; const i = $('chatIn'); i.blur(); i.classList.add('hide'); if (G.relock) { G.relock = false; } }
+function sendChat(v) {
+  if (v.startsWith('/testcutscene')) {
+    if (!G.dev) return addChat({ sys: 1, text: 'Commands are for Bluu developers only.', col: '#9fe0ff' });
+    const want = RM.parseNum(v.split(/\s+/)[1] || '220B') || 220e9; let best = RM.GEMS[0];
+    for (const g of RM.GEMS) if (g.odds <= want && g.odds >= best.odds && g.k === 4) best = g;
+    const d = RM.describe(best.id, 0); d.total = want; d.tier = RM.tierOf(want, best.layer, []); d.muts = want > best.odds * 40 ? ['Colossal', 'Frozen'].slice(0, want > best.odds * 1000 ? 2 : 1) : [];
+    d.name = (d.muts.length ? d.muts.join(' ') + ' ' : '') + best.name; G.queue.push(() => Cut.play(d, () => addReveal(RM.idx(8, 8, 0), best.id, 0, true))); return;
+  }
+  send({ t: 'chat', text: v });
+}
+const cv = $('gl');
+let drag = null;
+cv.addEventListener('mousedown', (e) => {
+  SFX.init(); if (!G.started || IS_TOUCH) return;
+  if (e.button === 2) { drag = { x: e.clientX, y: e.clientY }; return; }
+  if (e.button === 0) { if (G.shiftLock && !document.pointerLockElement) lockPointer(); G.mouse.down = true; }
+});
+addEventListener('mouseup', (e) => { if (e.button === 2) drag = null; if (e.button === 0) G.mouse.down = false; });
+addEventListener('mousemove', (e) => {
+  G.mouse.x = e.clientX; G.mouse.y = e.clientY;
+  const s = 0.005 * G.settings.sens;
+  if (document.pointerLockElement === cv) { G.camYaw -= e.movementX * s * 0.8; G.camPitch = clampP(G.camPitch + e.movementY * s * 0.8); }
+  else if (drag) { G.camYaw -= (e.clientX - drag.x) * s; G.camPitch = clampP(G.camPitch + (e.clientY - drag.y) * s); drag.x = e.clientX; drag.y = e.clientY; }
+});
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('wheel', (e) => { if (G.started && !G.panel) G.camDist = Math.max(0.5, Math.min(18, G.camDist * (e.deltaY > 0 ? 1.12 : 0.89))); }, { passive: true });
+const clampP = (p) => Math.max(-1.25, Math.min(1.35, p));
+function lockPointer() { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+function setShiftLock(on) { G.shiftLock = on; $('cross').classList.toggle('hide', !on && !IS_TOUCH); if (on) lockPointer(); else if (document.pointerLockElement) document.exitPointerLock(); }
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && G.shiftLock) { G.shiftLock = false; $('cross').classList.toggle('hide', !IS_TOUCH); } });
+// touch: stick to walk, drag to look, buttons to jump and mine
+const touch = { mx: 0, mz: 0, id: null, camId: null, cx: 0, cy: 0 };
+function setupTouch() {
+  $('touch').classList.remove('hide'); $('cross').classList.remove('hide');
+  const st = $('stick'), nub = $('nub');
+  const upd = (t) => { const r = st.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (t.clientX - cx) / (r.width / 2), dy = (t.clientY - cy) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } touch.mx = dx; touch.mz = -dy; nub.style.transform = `translate(${dx * 36}px,${dy * 36}px)`; };
+  st.addEventListener('touchstart', (e) => { e.preventDefault(); SFX.init(); const t = e.changedTouches[0]; touch.id = t.identifier; upd(t); }, { passive: false });
+  st.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === touch.id) upd(t); }, { passive: false });
+  const end = (e) => { for (const t of e.changedTouches) if (t.identifier === touch.id) { touch.id = null; touch.mx = touch.mz = 0; nub.style.transform = ''; } };
+  st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
+  cv.addEventListener('touchstart', (e) => { SFX.init(); for (const t of e.changedTouches) if (touch.camId == null) { touch.camId = t.identifier; touch.cx = t.clientX; touch.cy = t.clientY; } }, { passive: true });
+  cv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === touch.camId) { G.camYaw -= (t.clientX - touch.cx) * 0.008 * G.settings.sens; G.camPitch = clampP(G.camPitch + (t.clientY - touch.cy) * 0.008 * G.settings.sens); touch.cx = t.clientX; touch.cy = t.clientY; } }, { passive: true });
+  cv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === touch.camId) touch.camId = null; });
+  const hold = (id, on, off) => { const b = $(id); b.addEventListener('touchstart', (e) => { e.preventDefault(); SFX.init(); on(); b.classList.add('on'); }, { passive: false }); const up = (e) => { e.preventDefault(); off && off(); b.classList.remove('on'); }; b.addEventListener('touchend', up); b.addEventListener('touchcancel', up); };
+  hold('tJump', () => { keys.Space = true; }, () => { keys.Space = false; });
+  hold('tMine', () => { G.mouse.down = true; }, () => { G.mouse.down = false; });
+  G.camDist = 8;
+}
+
+/* ---------- your miner ---------- */
+function updateMe(dt, t) {
+  const me = G.me, frozen = Cut.on || chatOpen;
+  let f = 0, r = 0;
+  if (!frozen && !G.panel) { if (keys.KeyW || keys.ArrowUp) f += 1; if (keys.KeyS || keys.ArrowDown) f -= 1; if (keys.KeyD || keys.ArrowRight) r += 1; if (keys.KeyA || keys.ArrowLeft) r -= 1; }
+  if (!frozen) { f += touch.mz; r += touch.mx; }
+  const pad = readPad(dt); if (pad && !frozen) { f += pad.mz; r += pad.mx; }
+  const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; }
+  const y = G.camYaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y);
+  const mx = fx * f + rx * r, mz = fz * f + rz * r, speed = 7.5;
+  const k = 1 - Math.pow(me.ground ? 0.0005 : 0.05, dt);
+  me.vx += (mx * speed - me.vx) * k; me.vz += (mz * speed - me.vz) * k;
+  if (Math.hypot(mx, mz) > 0.1) { const want = Math.atan2(-mx, -mz); let dy = want - me.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; me.yaw += dy * Math.min(1, dt * 12); }
+  if (G.shiftLock || G.camDist < 1.2) me.yaw = G.camYaw;
+  const jump = (keys.Space || (pad && pad.a)) && !frozen && !G.panel;
+  if (jump && me.ground) { me.vy = 9.6; SFX.play('jump', 0.5); }
+  me.vy -= 30 * dt; if (me.vy < -60) me.vy = -60;
+  const wasGround = me.ground, vyBefore = me.vy;
+  moveBody(me, dt);
+  if (me.ground && !wasGround && vyBefore < -12) SFX.play('land', 0.7);
+  // walk into a 1-block step and you hop up it
+  if (G.settings.autoJump && me.ground && me.hitWall && Math.hypot(mx, mz) > 0.3) { const ax = me.x + mx * 0.6, az = me.z + mz * 0.6; if (!solidsNear(ax - PW, me.y + 1.05, az - PW, ax + PW, me.y + 1.05 + PH, az + PW, _sol).length) me.vy = 9.6; }
+  if (me.y < -ROWS - 5) { me.x = 0; me.y = 0.05; me.z = 14; me.vy = 0; }
+  me.anim += dt * (3 + Math.hypot(me.vx, me.vz) * 1.4); me.sp = Math.hypot(me.vx, me.vz);
+  // touching the rift portal during the Prehistoric Rift
+  if (G.ev && G.ev.k === 'rift' && Math.hypot(me.x + 12, me.z - 22) < 2 && me.y < 3 && t - (G.riftT || 0) > 3) { G.riftT = t; send({ t: 'elevator', li: 21 }); }
+  // aim and mine
+  G.swingT += dt;
+  aim();
+  if (!frozen && !G.panel && (G.mouse.down || G.autoMine || (pad && pad.rt))) {
+    if (G.autoMine && !G.mouse.down) autoTarget();
+    tryMine(t);
+  }
+  // tell the server where you are
+  G.sendT -= dt; if (G.sendT <= 0 && G.ready) { G.sendT = 0.1; send({ t: 'p', x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(2), sw: G.swingT < 0.3 ? 1 : 0, mv: me.sp > 1 ? 1 : 0 }); }
+}
+// find the block under the cursor (or the screen center when locked / on touch)
+function aim() {
+  G.target = null; if (!GL.VP || Cut.on) return;
+  const inv = invert(GL.VP), sx = (G.shiftLock || IS_TOUCH) ? innerWidth / 2 : G.mouse.x, sy = (G.shiftLock || IS_TOUCH) ? innerHeight / 2 : G.mouse.y;
+  const nx = sx / innerWidth * 2 - 1, ny = 1 - sy / innerHeight * 2;
+  const un = (z) => { const v = [nx, ny, z, 1], o = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) o[i] += inv[k * 4 + i] * v[k]; return [o[0] / o[3], o[1] / o[3], o[2] / o[3]]; };
+  const a = un(-1), b = un(1), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); d[0] /= L; d[1] /= L; d[2] /= L;
+  const h = rayVoxel(a, d, 30); if (!h || h.wall) return;
+  const c = cellCenter(h.i), far = Math.hypot(c.x - G.me.x, c.y - (G.me.y + 1.5), c.z - G.me.z) > 7.2;
+  G.target = { ...h, far };
+}
+// auto-mine: dig the block under your feet, otherwise the closest block you're facing
+function autoTarget() {
+  const me = G.me, cx = Math.floor(me.x - X0), cz = Math.floor(me.z - Z0), row = Math.floor(-me.y + 0.01);
+  const ok = (x, z, y) => x >= 0 && z >= 0 && x < W && z < W && y >= 0 && y < ROWS && RM.cellKind(x, z, y) === 1 && MINE.solid(x, z, y) && RM.rowLayer[y] <= MINE.maxLayer;
+  if (ok(cx, cz, row)) { G.target = { x: cx, z: cz, row, i: RM.idx(cx, cz, row), kind: 1, n: [0, 1, 0], far: false }; return; }
+  const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); let best = null, bs = 1e9;
+  for (let y = row - 2; y <= row; y++) for (let z = cz - 4; z <= cz + 4; z++) for (let x = cx - 4; x <= cx + 4; x++) {
+    if (!ok(x, z, y)) continue; const c = { x: X0 + x + 0.5, y: -y - 0.5, z: Z0 + z + 0.5 };
+    const dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, c.y - (me.y + 1), dz); if (d > 6.5) continue;
+    const face = (dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), sc = d - face * 1.5 + (y === row ? 0 : 0.3);
+    if (sc < bs) { bs = sc; best = { x, z, row: y, i: RM.idx(x, z, y), kind: 1, n: [0, 1, 0], far: false }; }
+  }
+  G.target = best;
+}
+let padPrev = [];
+function readPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const p = pads && [...pads].find(x => x && x.connected); if (!p) return null;
+  const dz = (v) => Math.abs(v) < 0.15 ? 0 : v, now = p.buttons.map(b => b.pressed), edge = (i) => now[i] && !padPrev[i]; padPrev = now;
+  G.camYaw -= dz(p.axes[2] || 0) * dt * 3; G.camPitch = clampP(G.camPitch + dz(p.axes[3] || 0) * dt * 2);
+  if (edge(3)) togglePanel('pouch'); if (edge(2)) { G.autoMine = !G.autoMine; updateAutoBtn(); } if (edge(1) && G.panel) closePanel(); if (edge(4) && G.prompt) openPanel(G.prompt.id);
+  return { mx: dz(p.axes[0]), mz: -dz(p.axes[1]), a: now[0], rt: now[7] || now[5] };
+}
+
+/* ---------- other players ---------- */
+function updateOthers(dt) {
+  const rt = performance.now() / 1000 - 0.15;
+  for (const o of G.others.values()) {
+    const b = o.buf; if (!b.length) continue; let a = b[0], c = b[b.length - 1];
+    for (let i = 0; i < b.length - 1; i++) if (b[i].t <= rt && b[i + 1].t >= rt) { a = b[i]; c = b[i + 1]; break; }
+    const k = c.t > a.t ? Math.max(0, Math.min(1, (rt - a.t) / (c.t - a.t))) : 1;
+    o.x = lerp(a.x, c.x, k); o.y = lerp(a.y, c.y, k); o.z = lerp(a.z, c.z, k);
+    let dy = c.yaw - a.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.yaw = a.yaw + dy * k;
+    o.phase += dt * (o.mv ? 13 : 3); o.swingK = o.sw ? ((performance.now() / 1000 * 3) % 1) : null;
+  }
+}
+
+/* ---------- camera and lighting ---------- */
+function camera(dt) {
+  const me = G.me, head = [me.x, me.y + 1.55, me.z];
+  const cp = Math.cos(G.camPitch), dir = [Math.sin(G.camYaw) * cp, Math.sin(G.camPitch), Math.cos(G.camYaw) * cp];
+  let dist = G.camDist;
+  if (dist > 1.2) { const hit = rayBlock(head, dir, dist + 0.3); dist = Math.max(0.6, Math.min(dist, hit - 0.3)); }
+  G.firstPerson = dist < 1.2;
+  let eye = G.firstPerson ? [head[0], head[1] + 0.05, head[2]] : [head[0] + dir[0] * dist, head[1] + dir[1] * dist, head[2] + dir[2] * dist];
+  const sh = Cut.cam.shake + (G.shake || 0); G.shake = Math.max(0, (G.shake || 0) - dt);
+  if (sh > 0.001) eye = eye.map(v => v + (Math.random() - 0.5) * sh);
+  const at = G.firstPerson ? [head[0] - dir[0], head[1] - dir[1], head[2] - dir[2]] : head;
+  return { eye, at, fov: 70 + Cut.cam.fov };
+}
+function envNow(t) {
+  const me = G.me, depth = Math.max(0, -me.y), row = Math.floor(depth);
+  const l = RM.LAYERS[Math.min(RM.LAYERS.length - 1, RM.rowLayer[Math.min(ROWS - 1, row)] || 0)];
+  const surf = { top: hex('#3d8fe0'), hor: hex('#cfe8ff'), fog: hex('#cfe8ff'), fogR: [70, 220], sun: norm3([0.4, 0.85, 0.3]), sky: hex('#b8d4f0'), gnd: hex('#7a8a5a'), sunC: hex('#f4e6cc'), amb: 0.78, torch: 0 };
+  const k = Math.max(0, Math.min(1, (depth - 1) / 6));   // 0 at the surface, 1 underground
+  const lf = hex(l.col2).map(v => v * 0.18), lg = hex(l.glow);
+  const e = { ...surf };
+  e.fog = surf.fog.map((v, i) => lerp(v, lf[i], k)); e.hor = surf.hor.map((v, i) => lerp(v, lf[i], k)); e.top = surf.top.map((v, i) => lerp(v, lf[i] * 0.5, k));
+  e.fogR = [lerp(70, 6, k), lerp(220, 34 + (l.abyssal ? -6 : 0), k)]; e.amb = lerp(0.78, 0.32, k); e.sky = surf.sky.map((v, i) => lerp(v, lg[i] * 0.6, k)); e.gnd = surf.gnd.map((v, i) => lerp(v, lg[i] * 0.25, k));
+  e.torch = lerp(0, 1.5, k); e.light = [me.x, me.y + 2.2, me.z];
+  // events tint the sky and fog
+  if (G.ev) {
+    const tint = hex(RM.EVENTS[G.ev.k].col), kk = 0.35 * (1 - k * 0.5);
+    for (const key of ['fog', 'hor', 'top']) e[key] = e[key].map((v, i) => lerp(v, tint[i] * (key === 'top' ? 0.5 : 0.8), kk));
+    if (G.ev.k === 'zero') e.fogR = [e.fogR[0] * 0.6, e.fogR[1] * 0.6];
+    if (G.ev.k === 'abyss' || G.ev.k === 'rift') e.stars = 1 - k;
+  }
+  e.layer = l; e.depth = depth;
+  return e;
+}
+const norm3 = (v) => { const l = Math.hypot(...v); return v.map(x => x / l); };
+
+/* ---------- drawing ---------- */
+function drawWorld(dt, t) {
+  GL.begin(); const me = G.me;
+  // you
+  const myTro = G.prof ? G.prof.trophies.map(u => G.prof.items.find(i => i.u === u)).filter(Boolean).map(i => [i.g, i.b]) : [];
+  if (!G.firstPerson && G.started) drawMiner({ id: G.myId || 0, x: me.x, y: me.y, z: me.z, yaw: me.yaw, run: Math.min(1, (me.sp || 0) / 6), phase: me.anim, swingK: G.swingT < G.swingCd + 0.05 && G.swingT < 0.5 ? Math.min(1, G.swingT / Math.min(0.35, G.swingCd)) : null, pick: G.prof ? G.prof.pick : 0, gaunt: G.prof && G.prof.gaunt.eq, tro: myTro, t });
+  else if (G.firstPerson) myTro.forEach(([g, b], i) => { const an = t * 1.4 + i * 2.1; drawGem(me.x + Math.cos(an) * 0.9, me.y + 2.35, me.z + Math.sin(an) * 0.9, g, b, 0.32, t); });
+  for (const o of G.others.values()) { if (!o.buf.length) continue; drawMiner({ id: o.id, x: o.x, y: o.y, z: o.z, yaw: o.yaw, run: o.mv ? 1 : 0, phase: o.phase, swingK: o.swingK, pick: o.pick, gaunt: o.gaunt, tro: o.tro, t }); }
+  // the block you're aiming at: outline and cracks
+  const tg = G.target;
+  if (tg && tg.kind === 1 && !Cut.on) {
+    const wx = X0 + tg.x, wy = -tg.row - 1, wz = Z0 + tg.z, li = RM.rowLayer[tg.row], locked = li > MINE.maxLayer;
+    drawSelection(wx, wy, wz, tg.far ? '#888888' : locked ? '#ff4d4d' : '#ffffff');
+    const hp = MINE.dmg.get(tg.i);
+    if (hp != null) { const k = 1 - hp / RM.blockHP(li); P(R3.mul(R3.t(wx + 0.5, wy + 0.5, wz + 0.5), R3.s(1.012, 1.012, 1.012)), C('#000000'), 0, 0.15 + k * 0.45); }
+  }
+  // other cracked blocks nearby
+  for (const [i, hp] of MINE.dmg) { if (tg && tg.i === i) continue; const c = cellCenter(i); if (Math.abs(c.y - me.y) > 12) continue; const k = 1 - hp / RM.blockHP(RM.rowLayer[RM.cellOf(i).y]); P(R3.mul(R3.t(c.x, c.y, c.z), R3.s(1.01, 1.01, 1.01)), C('#000000'), 0, 0.1 + k * 0.4); }
+  // reveal boxes
+  const now = performance.now() / 1000;
+  G.reveals = G.reveals.filter(r => now - r.t0 < r.life);
+  for (const r of G.reveals) {
+    const a = now - r.t0, pop = Math.min(1, a * 4), fade = Math.min(1, (r.life - a) * 2), col = RM.TIERS[r.d.tier], s = 0.62 * pop;
+    P(R3.mul(R3.t(r.x, r.y + Math.sin(a * 3) * 0.05, r.z), R3.mul(R3.ry(a * 0.8), R3.s(s, s, s))), C(col), 0.7, 0.35 * fade);
+    drawGem(r.x, r.y + Math.sin(a * 3) * 0.05, r.z, r.g, r.b, 0.24 * pop, a);
+    if (Math.random() < 0.3) puff(r.x, r.y, r.z, 1, col, { sp: 0.8, up: 1, life: 0.8, size: 0.06, emit: 1, grav: -2, spread: 0.7 });
+  }
+  // events
+  if (G.ev && me.y > -3) {
+    if (G.ev.k === 'meteor' && Math.random() < 0.08) { const x = me.x + (Math.random() - 0.5) * 80, z = me.z + (Math.random() - 0.5) * 80; puff(x, 40, z, 1, ['#ff6a2a', '#ffd24a'], { vx: 18, vy: -30, sp: 0, up: 0, life: 1.5, size: 0.9, emit: 1, grav: 0 }); }
+    if (G.ev.k === 'zero' && Math.random() < 0.9) puff(me.x + (Math.random() - 0.5) * 40, me.y + 12, me.z + (Math.random() - 0.5) * 40, 1, '#ffffff', { sp: 0.5, up: 0, vy: -2.5, life: 4, size: 0.12, grav: 0 });
+    if (G.ev.k === 'surge' && Math.random() < 0.4) puff(me.x + (Math.random() - 0.5) * 20, me.y + 0.2, me.z + (Math.random() - 0.5) * 20, 1, '#7cf27c', { sp: 0.3, up: 0, vy: 2, life: 1.5, size: 0.1, emit: 1, grav: 0 });
+  }
+  if (G.ev && G.ev.k === 'rift') { for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + t; P(R3.mul(R3.t(-12 + Math.cos(a) * 1.6, 1.8 + Math.sin(a) * 1.6, 22), R3.s(0.3, 0.3, 0.3)), C(i % 2 ? '#ff3b3b' : '#ffb03a'), 1); } P(R3.mul(R3.t(-12, 1.8, 22), R3.s(2.6, 2.6, 0.1)), C('#2a0505'), 0.6, 0.8); }
+  // particles last
+  drawParts(dt);
+  flushAlpha();
+  const cam = camera(dt), env = envNow(t); G.env = env;
+  const statics = [G.hub];
+  const row = Math.floor(-me.y), myLi = RM.rowLayer[Math.max(0, Math.min(ROWS - 1, row))];
+  for (let li = 0; li < RM.LAYERS.length; li++) if (Math.abs(li - myLi) <= 3 || li < 2) statics.push(MINE.meshes[li]);
+  GL.frame(cam, env, statics, t);
+}
+/* ============================================================
+   HUD, PANELS, LABELS and the main loop
+   ============================================================ */
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.opacity = 0, 3000); }
+function showBanner(big, small, col, ms) { const el = $('banner'); el.innerHTML = `<b style="color:${col || '#fff'}">${esc(big)}</b>${small ? '<small>' + esc(small) + '</small>' : ''}`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(showBanner.h); showBanner.h = setTimeout(() => el.classList.remove('on'), ms || 2500); }
+function bigPop(t, col) { const d = document.createElement('div'); d.className = 'bigPop'; d.textContent = t; d.style.color = col || '#fff'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1600); }
+function popAt(p, t, col) { const s = GL.proj(p.x, p.y + 0.8, p.z); if (!s) return; const d = document.createElement('div'); d.className = 'popAt'; d.textContent = t; d.style.color = col; d.style.left = s[0] + 'px'; d.style.top = s[1] + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1300); }
+function addChat(m) {
+  const log = $('chatLog'), d = document.createElement('div');
+  if (m.sys) { d.textContent = m.text; d.style.color = m.col || '#ffd24a'; } else d.innerHTML = '<b>' + esc(m.name) + (m.dev ? ' 🛠' : '') + ':</b> ' + esc(m.text);
+  log.appendChild(d); while (log.children.length > 8) log.firstChild.remove(); setTimeout(() => { d.style.opacity = 0.0; }, 14000);
+}
+function flexBanner(m) {
+  const d = RM.describe(m.g, m.b), el = document.createElement('div'); el.className = 'flexMsg';
+  el.innerHTML = `🌍 <span style="color:#9fe0ff">${esc(m.name)}</span> just found <span style="color:${RM.TIERS[d.tier]}">${esc(d.name)}</span> · ${RM.odds(d.total)} ${d.layer.hidden ? '· ???' : '· Layer ' + d.layer.n}`;
+  el.style.borderColor = RM.TIERS[d.tier]; $('flex').appendChild(el); setTimeout(() => el.remove(), 11500); SFX.play('flex');
+}
+
+/* ---------- HUD ---------- */
+const TIER_EMOJI = { Common: '⚪', Rare: '🔵', Epic: '🟣', Celestial: '🟡', Abyssal: '🌌', Secret: '✦' };
+function renderHUD() {
+  const P = G.prof; if (!P) return;
+  $('hCoins').textContent = RM.fmt(P.coins); $('hMined').textContent = RM.fmt(P.mined);
+  $('pickName').textContent = RM.PICKAXES[P.pick].name.replace(' Pickaxe', '');
+  const cap = RM.POUCHES[P.pouch].cap; $('pouchN').textContent = P.items.length + '/' + cap; $('slot2').classList.toggle('full', P.items.length >= cap);
+  $('lLuck').textContent = '🍀 x' + fmtMult(luckNow()); $('lMut').textContent = '✨ x' + fmtMult(mutNow());
+}
+const fmtMult = (v) => v >= 100 ? RM.fmt(v) : (Math.round(v * 100) / 100).toString();
+const fmtT = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let hudT = 0;
+function hudTick(dt) {
+  const P = G.prof; if (!P) return;
+  for (const k in P.pot) P.pot[k] = Math.max(0, P.pot[k] - dt);   // shown counting down (the server keeps the real timers)
+  hudT -= dt; if (hudT > 0) return; hudT = 0.25;
+  renderHUD();
+  $('pots').innerHTML = Object.entries(P.pot).filter(([, v]) => v > 0).map(([k, v]) => `<div class="pot" style="background:${RM.POTIONS[k].col}33;border-color:${RM.POTIONS[k].col}">🧪 ${RM.POTIONS[k].name} ${fmtT(v)}</div>`).join('');
+  // events, server boost, layers growing back
+  const chips = [];
+  if (G.ev) { const E = RM.EVENTS[G.ev.k], left = G.ev.t - (performance.now() - G.evAt) / 1000; chips.push(`<div class="evChip" style="background:${E.col};color:#111">⚡ ${E.name} · ${fmtT(left)}</div>`); }
+  if (boostLeft() > 0) chips.push(`<div class="evChip" style="background:#3ddc84;color:#111">🍀 Server Luck x2 · ${fmtT(boostLeft())}</div>`);
+  for (const [li, at] of G.regenSoon) { const s = (at - performance.now()) / 1000; if (s > 0) chips.push(`<div class="evChip glass">⛏️ Layer ${RM.LAYERS[li].n} grows back in ${Math.ceil(s)}s</div>`); }
+  $('evBar').innerHTML = chips.join('');
+  // depth meter
+  const me = G.me, row = Math.floor(-me.y), surface = me.y > -0.5;
+  const l = surface ? null : RM.LAYERS[RM.rowLayer[Math.min(ROWS - 1, row)]];
+  const f = surface ? 0 : Math.min(1, row / ROWS); $('depthMe').style.top = (f * 100) + '%';
+  const lbl = $('depthLbl'); lbl.style.top = (f * 100) + '%'; $('depthLbl').style.position = 'absolute';
+  lbl.innerHTML = surface ? 'SURFACE<small>The hub</small>' : (l.hidden ? 'LAYER ???<small>???</small>' : 'LAYER ' + l.n + '<small>' + esc(l.name) + (l.i > MINE.maxLayer ? ' · 🔒 Rebirth ' + (l.n - 22) : '') + '</small>');
+  $('depth').style.height = $('depthBar').offsetHeight + 'px';
+}
+function renderPlayerList() {
+  const rows = [{ id: G.myId, name: G.name, me: true }, ...[...G.others.values()].map(o => ({ id: o.id, name: o.name, dev: o.dev }))];
+  $('plBody').innerHTML = rows.map(r => {
+    const s = r.me && G.prof ? { coins: G.prof.coins, mined: G.prof.mined, rarest: G.prof.rarest ? [G.prof.rarest.g, G.prof.rarest.b] : null, reb: G.prof.reb } : G.ls.get(r.id) || {};
+    const rd = s.rarest ? RM.describe(s.rarest[0], s.rarest[1]) : null;
+    return `<tr class="${r.me ? 'me' : ''}"><td>${s.reb ? '<span style="color:#d8b8ff">[' + s.reb + ']</span> ' : ''}${esc(r.name)}${r.dev ? ' 🛠' : ''}</td><td>${RM.fmt(s.coins || 0)}</td><td>${RM.fmt(s.mined || 0)}</td><td style="color:${rd ? RM.TIERS[rd.tier] : '#888'}">${rd ? RM.fmt(rd.total) : '-'}</td></tr>`;
+  }).join('');
+}
+function updateAutoBtn() { $('autoBtn').classList.toggle('on', G.autoMine); }
+$('autoBtn').onclick = () => { G.autoMine = !G.autoMine; updateAutoBtn(); SFX.play('click'); };
+$('slot2').onclick = () => togglePanel('pouch');
+$('slot1').onclick = () => { G.autoMine = false; updateAutoBtn(); };
+document.querySelectorAll('.sb').forEach(b => b.onclick = () => togglePanel(b.dataset.p));
+$('prompt').onclick = () => { if (G.prompt) openPanel(G.prompt.id); };
+
+/* ---------- labels that float in the world ---------- */
+const pool = { rv: [], tag: [], hit: null, board: [] };
+function getEl(list, i, cls) { let el = list[i]; if (!el) { el = list[i] = document.createElement('div'); el.className = cls; $('labels').appendChild(el); } el.style.display = ''; return el; }
+function labels() {
+  let n = 0; const now = performance.now() / 1000;
+  for (const r of G.reveals) {
+    const p = GL.proj(r.x, r.y + 0.75, r.z); if (!p || p[2] > 40) continue; const el = getEl(pool.rv, n++, 'rv');
+    const html = `<div class="tier" style="color:${RM.TIERS[r.d.tier]}">${TIER_EMOJI[r.d.tier]} ${r.d.tier}</div><div class="nm" style="text-shadow:0 0 10px ${r.d.gem.col},0 2px 3px #000">${esc(r.d.name)}</div><div class="od">${RM.odds(r.d.total)}</div>${r.mine ? '' : '<div class="by">' + esc((G.others.get(r.by) || {}).name || '') + '</div>'}`;
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    const a = now - r.t0, sc = Math.max(0.55, Math.min(1.25, 7 / p[2])) * Math.min(1, a * 5);
+    el.style.opacity = Math.min(1, (r.life - a) * 2); el.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%) scale(${sc})`;
+  }
+  for (let i = n; i < pool.rv.length; i++) pool.rv[i].style.display = 'none';
+  // name tags
+  n = 0;
+  for (const o of G.others.values()) {
+    if (!o.buf.length) continue; const p = GL.proj(o.x, o.y + 2.25 + (o.tro && o.tro.length ? 0.5 : 0), o.z); if (!p || p[2] > 45) continue;
+    const el = getEl(pool.tag, n++, 'ntag'); const html = esc(o.name) + (o.dev ? ' 🛠' : '') + (o.reb ? `<small>🌌 Rebirth ${o.reb}</small>` : '');
+    if (el._h !== html) { el.innerHTML = html; el._h = html; } el.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%) scale(${Math.max(0.6, Math.min(1.1, 10 / p[2]))})`;
+  }
+  for (let i = n; i < pool.tag.length; i++) pool.tag[i].style.display = 'none';
+  // hits left on the block you're aiming at
+  if (!pool.hit) { pool.hit = document.createElement('div'); pool.hit.className = 'hits'; $('labels').appendChild(pool.hit); }
+  const tg = G.target, P = G.prof;
+  if (tg && tg.kind === 1 && !tg.far && P && !Cut.on) {
+    const li = RM.rowLayer[tg.row], hp = MINE.dmg.has(tg.i) ? MINE.dmg.get(tg.i) : RM.blockHP(li), c = cellCenter(tg.i);
+    const p = GL.proj(c.x + tg.n[0] * 0.55, c.y + tg.n[1] * 0.55 + 0.1, c.z + tg.n[2] * 0.55);
+    if (p) { pool.hit.style.display = ''; const locked = li > MINE.maxLayer; pool.hit.textContent = locked ? '🔒' : String(Math.ceil(hp / RM.PICKAXES[P.pick].dmg)); pool.hit.style.color = locked ? '#ff4d4d' : '#fff'; pool.hit.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-50%)`; } else pool.hit.style.display = 'none';
+  } else pool.hit.style.display = 'none';
+  // leaderboards on the surface
+  HUB.boards.forEach((b, i) => {
+    const el = getEl(pool.board, i, 'board'); const a = GL.proj(b.x - 4.8, b.y + 4, b.z), c = GL.proj(b.x + 4.8, b.y + 4, b.z);
+    if (!a || !c || G.me.y < -3 || a[2] > 70 || c[0] < a[0]) { el.style.display = 'none'; return; }
+    const top = G.top && G.top[b.id] || [];
+    const rows = top.length ? top.map((r, k) => b.id === 'rarest' ? (() => { const d = RM.describe(r[1], r[2]); return `<div><span>#${k + 1}</span><b>${esc(r[0])}</b><span style="color:${RM.TIERS[d.tier]}">${RM.fmt(d.total)}</span></div>`; })() : `<div><span>#${k + 1}</span><b>${esc(r[0])}</b><span>${RM.fmt(r[1])}</span></div>`).join('') : '<div class="empty">Log in on Bluu and be the first!</div>';
+    const html = `<h3>${b.label}</h3>${rows}`; if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    const s = (c[0] - a[0]) / 400; el.style.transform = `translate(${a[0]}px,${a[1]}px) scale(${s})`;
+  });
+  // the "E" prompt at stalls and in the elevator room
+  let pr = null; const me = G.me;
+  if (me.y > -1) { for (const s of HUB.stalls) if (Math.hypot(me.x - s.x, me.z - s.z) < 4.6) pr = s; }
+  else { const cx = Math.floor(me.x - X0), cz = Math.floor(me.z - Z0); if (RM.isShaft(cx, cz)) pr = { id: 'elevator', label: 'Elevator', icon: '🛗' }; }
+  G.prompt = pr; $('prompt').classList.toggle('hide', !pr || !!G.panel); if (pr) $('promptTxt').textContent = pr.icon + ' ' + pr.label;
+}
+
+/* ---------- panels ---------- */
+const TITLES = { pouch: '🎒 Gem Pouch', index: '📖 Gem Index', elevator: '🛗 Elevator', shop: '🛒 Bluu Shop', settings: '⚙️ Settings', sell: '💰 Sell Stall', forge: '⚒️ Pickaxe & Pouch Forge', potion: '🧪 Potion Altar', gauntlet: '🧤 Relic Gauntlet Altar', rebirth: '🌌 Rebirth Shrine' };
+let IDX_LAYER = 0, POUCH_TAB = 'gems';
+function openPanel(id) { G.panel = id; $('panel').classList.remove('hide'); $('panelTitle').textContent = TITLES[id]; SFX.play('open'); G.mouse.down = false; if (G.shiftLock) setShiftLock(false); refreshPanel(); }
+function closePanel() { G.panel = null; $('panel').classList.add('hide'); }
+function togglePanel(id) { if (G.panel === id) closePanel(); else openPanel(id); }
+$('panelX').onclick = closePanel; $('panel').addEventListener('pointerdown', (e) => { if (e.target.id === 'panel') closePanel(); });
+const nearStall = (id) => HUB.stalls.some(s => s.id === id && Math.hypot(G.me.x - s.x, G.me.z - s.z) < 6) && G.me.y > -1;
+function refreshPanel() {
+  const id = G.panel, P = G.prof, B = $('panelBody'); if (!id || !P) return;
+  const keep = B.scrollTop; let h = '';
+  const coinTxt = (n) => `<span style="display:inline-flex;gap:5px;align-items:center"><i class="coinI" style="width:14px;height:14px"></i>${RM.fmt(n)}</span>`;
+  if (id === 'pouch') {
+    const cap = RM.POUCHES[P.pouch].cap, items = P.items.map(it => ({ it, d: RM.describe(it.g, it.b) })).sort((a, b) => b.d.total - a.d.total);
+    h += `<div class="tabs"><button class="${POUCH_TAB === 'gems' ? 'on' : ''}" onclick="POUCH_TAB='gems';refreshPanel()">Gems (${P.items.length}/${cap})</button><button class="${POUCH_TAB === 'pots' ? 'on' : ''}" onclick="POUCH_TAB='pots';refreshPanel()">Potions</button></div>`;
+    if (POUCH_TAB === 'pots') h += potionCards(false);
+    else {
+      const slots = P.passes.trophy ? 3 : 1;
+      h += `<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><div style="flex:1;color:var(--dim);font-size:13px">🔒 Locked gems never get sold. ⭐ Trophies float above your head (${P.trophies.length}/${slots} slots).</div>${nearStall('sell') ? `<button class="btn gold sm" onclick="send({t:'sell'})">Sell all unlocked</button>` : '<span style="color:var(--dim);font-size:12px">Sell at the Sell Stall on the surface</span>'}</div>`;
+      if (!items.length) h += '<div style="text-align:center;color:var(--dim);padding:30px">Your pouch is empty. Go mine some blocks!</div>';
+      h += '<div class="grid">' + items.slice(0, 240).map(({ it, d }) => { const tro = P.trophies.includes(it.u); return `<div class="card" style="border-color:${tro ? '#ffd24a' : 'transparent'}">${it.lk ? '<span class="lk">🔒</span>' : ''}${tro ? '<span class="tro">⭐</span>' : ''}${gemSVG(it.g, true, 52)}<div class="tier" style="color:${RM.TIERS[d.tier]}">${d.tier}</div><div class="nm">${esc(d.name)}</div><div class="od">${RM.odds(d.total)}</div><div class="od">${coinTxt(RM.valueOf(it.g, it.b, 1 + 0.25 * P.reb))}</div><div class="row"><button class="${it.lk ? 'on' : ''}" title="Lock" onclick="send({t:'lock',u:${it.u}})">🔒</button><button class="${tro ? 'on' : ''}" title="Trophy" onclick="send({t:'trophy',u:${it.u}})">⭐</button><button title="Delete" ${it.lk ? 'disabled style="opacity:.3"' : ''} onclick="send({t:'del',u:${it.u}})">🗑</button></div></div>`; }).join('') + '</div>';
+      if (items.length > 240) h += `<div style="text-align:center;color:var(--dim);margin-top:10px">…and ${items.length - 240} more</div>`;
+    }
+  } else if (id === 'index') {
+    const disc = (g) => P.index[g.id] != null, hiddenSeen = RM.LAYERS[RM.HIDDEN].gems.some(disc);
+    h += `<div style="color:var(--dim);font-size:13px;margin-bottom:10px">Find every gem in a layer for a permanent <b style="color:#ffd24a">+10% luck</b>. Layers complete: <b style="color:#fff">${P.done.length}</b></div><div class="layers">` +
+      RM.LAYERS.map(l => (l.hidden && !hiddenSeen) ? `<button class="${IDX_LAYER === l.i ? 'on' : ''}" onclick="IDX_LAYER=${l.i};refreshPanel()">???</button>` : `<button class="${IDX_LAYER === l.i ? 'on' : ''} ${P.done.includes(l.i) ? 'done' : ''}" onclick="IDX_LAYER=${l.i};refreshPanel()" style="${l.abyssal ? 'color:#d8b8ff' : ''}">${l.n}</button>`).join('') + '</div>';
+    const l = RM.LAYERS[IDX_LAYER], hidden = l.hidden && !hiddenSeen;
+    h += `<div class="big" style="background:linear-gradient(90deg,${l.col2}55,transparent)"><div class="ic">${gemSVG(l.gems[4].id, disc(l.gems[4]), 60)}</div><div class="info"><b>${hidden ? 'Layer ???' : 'Layer ' + l.n + ' • ' + esc(l.name)}</b><span>${hidden ? 'Nobody knows what is down here.' : l.gems.filter(disc).length + ' of 5 found' + (P.done.includes(l.i) ? ' · ✅ complete (+10% luck)' : '') + (l.abyssal ? ' · Abyssal layer (Rebirth ' + (l.n - 22) + ')' : '')}</span></div></div><div class="grid">`;
+    h += l.gems.map(g => { const k = disc(g), d = k ? RM.describe(g.id, P.index[g.id]) : null; return `<div class="card">${gemSVG(g.id, k, 64, true)}<div class="nm">${k ? esc(g.name) : '???'}</div><div class="od">${hidden && !k ? '1 in ???' : RM.odds(g.odds)}</div>${k ? `<div class="tier" style="color:${RM.TIERS[d.tier]}">Best: ${esc(d.muts.length ? d.muts.join(' ') : 'Normal')}</div><div class="od">${RM.odds(d.total)}</div>` : '<div class="od" style="opacity:.5">Not found yet</div>'}</div>`; }).join('') + '</div>';
+  } else if (id === 'elevator') {
+    const rift = G.ev && G.ev.k === 'rift';
+    h += `<div style="color:var(--dim);font-size:13px;margin-bottom:10px">Reach a layer by digging down to unlock its elevator stop. Use the elevator anytime, or stand in the elevator shaft in the mine.</div>`;
+    h += `<div class="elev"><div class="sw" style="background:#62c063"></div><b>Surface</b><button class="btn sm green" onclick="send({t:'surface'});closePanel()">Go</button></div>`;
+    for (const l of RM.LAYERS) {
+      if (l.hidden) continue; const ok = l.i <= P.deepest || (rift && l.i === 21), locked = l.i > MINE.maxLayer;
+      h += `<div class="elev" style="${rift && l.i === 21 ? 'box-shadow:inset 0 0 0 2px #ff3b3b' : ''}"><div class="sw" style="background:linear-gradient(135deg,${l.col},${l.col2})"></div><b>Layer ${l.n} • ${esc(l.name)}</b>${locked ? `<span>🔒 Rebirth ${l.n - 22}</span>` : ok ? `<button class="btn sm ${rift && l.i === 21 ? 'red' : ''}" onclick="send({t:'elevator',li:${l.i}});closePanel()">Go</button>` : '<span>Dig here to unlock</span>'}</div>`;
+    }
+  } else if (id === 'shop') {
+    h += `<div style="color:var(--dim);font-size:13px;margin-bottom:12px">Everything here is bought with coins you earn in the mine.</div><div class="sec">Passes (forever)</div><div class="grid">` +
+      Object.entries(RM.PASSES).map(([k, T]) => `<div class="card ${P.passes[k] ? 'eq' : ''}"><div style="font-size:34px">${T.icon}</div><div class="nm">${T.name}</div><div class="od">${T.desc}</div>${P.passes[k] ? '<button class="btn sm green" disabled>Owned</button>' : `<button class="btn sm gold" onclick="send({t:'pass',id:'${k}'})">${coinTxt(T.cost)}</button>`}</div>`).join('') + '</div><div class="sec">Boosts</div><div class="grid">' +
+      Object.entries(RM.PRODUCTS).map(([k, T]) => `<div class="card"><div style="font-size:34px">${T.icon}</div><div class="nm">${T.name}</div><div class="od">${T.desc}</div><button class="btn sm gold" onclick="send({t:'product',id:'${k}'})">${coinTxt(T.cost)}</button></div>`).join('') + '</div>';
+  } else if (id === 'settings') {
+    const sel = (name, val, opts) => `<select onchange="setSet('${name}',this.value)">${opts.map(o => `<option ${o === val ? 'selected' : ''} value="${o}">${o === 'none' ? 'Off' : o}</option>`).join('')}</select>`;
+    h += `<div class="opt"><div>Auto-Delete<div style="color:var(--dim);font-size:12px">Gems at or below this tier are thrown away (they still count in your Index)</div></div>${sel('autoDel', P.set.autoDel, ['none', 'Common', 'Rare', 'Epic'])}</div>`;
+    h += `<div class="opt"><div>Instant Auto-Sell<div style="color:var(--dim);font-size:12px">${P.passes.autosell ? 'Sell gems below your keep tier the moment you mine them' : 'Needs the Instant Auto-Sell pass from the Shop'}</div></div><button class="tg ${P.set.autoSell ? 'on' : ''}" ${P.passes.autosell ? '' : 'disabled style="opacity:.4"'} onclick="setSet('autoSell',${!P.set.autoSell})"></button></div>`;
+    h += `<div class="opt"><div>Keep tier<div style="color:var(--dim);font-size:12px">Auto-Sell keeps this tier and rarer</div></div>${sel('keep', P.set.keep, RM.TIER_ORDER)}</div>`;
+    h += `<div class="opt"><div>Sound</div><input type="range" min="0" max="1" step="0.05" value="${G.settings.sfx}" oninput="G.settings.sfx=+this.value;SFX.vol=+this.value;if(SFX.master)SFX.master.gain.value=+this.value;store.set('runemines.settings',G.settings)"></div>`;
+    h += `<div class="opt"><div>Camera speed</div><input type="range" min="0.3" max="2.5" step="0.1" value="${G.settings.sens}" oninput="G.settings.sens=+this.value;store.set('runemines.settings',G.settings)"></div>`;
+    h += `<div class="opt"><div>Auto-jump up 1-block steps</div><button class="tg ${G.settings.autoJump ? 'on' : ''}" onclick="G.settings.autoJump=!G.settings.autoJump;store.set('runemines.settings',G.settings);refreshPanel()"></button></div>`;
+    h += `<div class="sec">Controls</div><div style="font-size:13px;color:var(--dim);line-height:1.7">WASD move · Space jump · Hold left click on a block to mine · Right-drag to turn the camera · Scroll to zoom · Shift for Shift Lock · R auto-mine · E use stalls · B pouch · I index · L elevator · P shop · Tab player list · Enter chat</div>`;
+    if (G.guest) h += `<div style="margin-top:14px;padding:12px;border-radius:10px;background:rgba(255,210,74,.12);font-size:13px">You're playing as a guest, so your progress is saved in this browser only. Log in on Bluu to save it to your account and show up on the leaderboards.</div>`;
+  } else if (id === 'sell') {
+    const groups = {}; for (const it of P.items) { if (it.lk || P.trophies.includes(it.u)) continue; const d = RM.describe(it.g, it.b); (groups[d.tier] = groups[d.tier] || []).push(it); }
+    const all = Object.values(groups).flat(), val = (list) => list.reduce((s, it) => s + RM.valueOf(it.g, it.b, 1 + 0.25 * P.reb), 0);
+    h += `<div class="big"><div class="ic">💰</div><div class="info"><b>${all.length} unlocked gem${all.length === 1 ? '' : 's'} · worth ${RM.fmt(val(all))} coins</b><span>Locked gems and trophies are never sold.${P.reb ? ' Rebirth bonus: +' + (P.reb * 25) + '% coins.' : ''}</span></div><button class="btn gold" ${all.length ? '' : 'disabled'} onclick="send({t:'sell'})">Sell all</button></div>`;
+    h += RM.TIER_ORDER.filter(t => groups[t]).map(t => `<div class="elev"><div class="sw" style="background:${RM.TIERS[t]}"></div><b>${t} · ${groups[t].length}</b><span>${RM.fmt(val(groups[t]))} coins</span><button class="btn sm gold" onclick='send({t:"sell",u:${JSON.stringify(groups[t].map(i => i.u))}})'>Sell</button></div>`).join('');
+  } else if (id === 'forge') {
+    const cur = RM.PICKAXES[P.pick], nx = RM.PICKAXES[P.pick + 1], pc = RM.POUCHES[P.pouch], pn = RM.POUCHES[P.pouch + 1];
+    h += `<div class="big"><div class="ic">⛏️</div><div class="info"><b style="color:${cur.col}">${cur.name}</b><span>${cur.dmg} damage · ${cur.spd} swings/s</span>${nx ? `<br><span>Next: <b style="display:inline;color:${nx.col}">${nx.name}</b> · ${nx.dmg} damage · ${nx.spd} swings/s</span>` : '<br><span>Maxed out!</span>'}</div>${nx ? `<button class="btn gold" ${P.coins >= nx.cost ? '' : 'disabled'} onclick="send({t:'pick'})">${coinTxt(nx.cost)}</button>` : ''}</div>`;
+    h += `<div class="big"><div class="ic">🎒</div><div class="info"><b>Gem Pouch · ${pc.cap} gems</b>${pn ? `<span>Next: holds ${pn.cap} gems</span>` : '<span>Maxed out!</span>'}</div>${pn ? `<button class="btn gold" ${P.coins >= pn.cost ? '' : 'disabled'} onclick="send({t:'pouch'})">${coinTxt(pn.cost)}</button>` : ''}</div>`;
+    h += '<div class="sec">All pickaxes</div><div class="grid">' + RM.PICKAXES.map((p, i) => `<div class="card ${i === P.pick ? 'eq' : ''}" style="opacity:${i <= P.pick + 1 ? 1 : 0.5}"><div style="font-size:26px;filter:drop-shadow(0 0 6px ${p.col})">⛏️</div><div class="nm" style="color:${p.col}">${p.name}</div><div class="od">${p.dmg} dmg · ${p.spd}/s</div><div class="od">${i === 0 ? 'Free' : RM.fmt(p.cost) + ' coins'}</div></div>`).join('') + '</div>';
+  } else if (id === 'potion') {
+    h += `<div style="color:var(--dim);font-size:13px;margin-bottom:10px">Luck potions don't stack with each other: the strongest one counts. Timers only run while you play.</div>` + potionCards(true);
+  } else if (id === 'gauntlet') {
+    h += `<div style="color:var(--dim);font-size:13px;margin-bottom:10px">Sacrifice unlocked gems from a layer plus coins to forge a permanent gauntlet. You wear one at a time on your arm.</div>`;
+    h += RM.GAUNTLETS.map(g => {
+      const own = P.gaunt.own.includes(g.id), eq = P.gaunt.eq === g.id, have = P.items.filter(i => RM.GEMS[i.g].layer === g.layer && !i.lk && !P.trophies.includes(i.u)).length, L = RM.LAYERS[g.layer];
+      return `<div class="big" style="${eq ? 'box-shadow:inset 0 0 0 2px #3ddc84' : ''}"><div class="ic" style="filter:drop-shadow(0 0 10px ${g.col})">🧤</div><div class="info"><b style="color:${g.col}">${g.name}</b><span>+${Math.round(g.luck * 100)}% luck · +${Math.round(g.speed * 100)}% mining speed · +${Math.round(g.mut * 100)}% mutation chance</span><br><span>Needs ${g.need} gems from Layer ${L.n} (${esc(L.name)}): <b style="display:inline;color:${have >= g.need ? '#3ddc84' : '#ff8a8a'}">${have}/${g.need}</b> · ${RM.fmt(g.coins)} coins</span></div>${own ? (eq ? `<button class="btn sm ghost" onclick="send({t:'equipG',id:null})">Unequip</button>` : `<button class="btn sm green" onclick="send({t:'equipG',id:'${g.id}'})">Equip</button>`) : `<button class="btn sm purple" ${have >= g.need && P.coins >= g.coins ? '' : 'disabled'} onclick="send({t:'craft',id:'${g.id}'})">Forge</button>`}</div>`;
+    }).join('');
+  } else if (id === 'rebirth') {
+    const cost = RM.rebirthCost(P.reb), next = RM.LAYERS.find(l => l.abyssal && l.n - 22 === P.reb + 1), k = Math.min(1, P.coins / cost);
+    h += `<div class="big" style="background:linear-gradient(90deg,rgba(180,92,255,.25),transparent)"><div class="ic">🌌</div><div class="info"><b>Rebirth ${P.reb + 1}</b><span>Costs ${RM.fmt(cost)} coins · you have ${RM.fmt(P.coins)}</span><div style="height:10px;border-radius:9px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${k * 100}%;background:linear-gradient(90deg,#8a3ee0,#ff3df0)"></i></div></div><button class="btn purple" ${P.coins >= cost ? '' : 'disabled'} onclick="if(confirmReb())send({t:'rebirth'})">Rebirth</button></div>`;
+    h += `<div class="sec">You get</div><div style="font-size:14px;line-height:1.8">🍀 +50% base luck forever (now x${1 + 0.5 * P.reb} → x${1 + 0.5 * (P.reb + 1)})<br>💰 +25% coins from selling<br>${next ? '🌌 Unlocks <b style="color:#d8b8ff">Layer ' + next.n + ' • ' + esc(next.name) + '</b>' : '🌌 Every abyssal layer is already open'}</div>`;
+    h += `<div class="sec">You keep</div><div style="font-size:14px;line-height:1.8">📖 Your Gem Index · 🧤 Relic Gauntlets · 🎫 Passes · 🧪 Potions · 🛗 Elevator stops · 💎 Gems worth 1 in 1B or more and Secret gems</div>`;
+    h += `<div class="sec">You lose</div><div style="font-size:14px;line-height:1.8;color:var(--dim)">Coins, your pickaxe and pouch upgrades, and every other gem.</div>`;
+  }
+  B.innerHTML = h; B.scrollTop = keep;
+}
+function potionCards(buy) {
+  const P = G.prof;
+  return '<div class="grid">' + Object.entries(RM.POTIONS).map(([k, T]) => `<div class="card"><div style="font-size:34px;filter:drop-shadow(0 0 8px ${T.col})">🧪</div><div class="nm" style="color:${T.col}">${T.name}</div><div class="od">${T.luck ? T.luck + 'x luck' : T.mut + 'x mutation chance'} · ${T.dur / 60} min</div><div class="od">You have ${P.potInv[k] || 0}${P.pot[k] > 0 ? ' · ⏱ ' + fmtT(P.pot[k]) : ''}</div>${buy ? `<button class="btn sm gold" onclick="send({t:'potion',id:'${k}'})">${RM.fmt(T.cost)} coins</button>` : ''}<button class="btn sm green" ${P.potInv[k] > 0 ? '' : 'disabled'} onclick="send({t:'drink',id:'${k}'})">Drink</button></div>`).join('') + '</div>';
+}
+window.setSet = (k, v) => { const s = {}; s[k] = v; send({ t: 'set', s }); };
+window.confirmReb = () => confirm('Rebirth now? You lose your coins, pickaxe, pouch upgrades and most gems, but get +50% luck forever.');
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (window.__noRender) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (G.started) { updateMe(dt, t); updateOthers(dt); hudTick(dt); }
+  else { G.camYaw += dt * 0.08; }
+  if (!Cut.on && G.queue.length) G.queue.shift()();
+  MINE.update(); Cut.update(dt);
+  try { drawWorld(dt, t); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); } }
+  if (G.started) labels();
+  if (G.flash) { G.flash = Math.max(0, G.flash - dt * 1.5); $('flash').style.opacity = G.flash; }
+  if (G.env) SFX.cave(dt, Math.min(1, G.env.depth / 30));
+}
+function boot() {
+  if (!GL.init(cv)) { document.body.innerHTML = '<div style="padding:40px;color:#fff;font-family:sans-serif">Sorry, Rune Mines needs WebGL2, which this browser doesn\'t support.</div>'; return; }
+  G.hub = buildHub(); Cut.init(); addEventListener('resize', () => { if (Cut.on) Cut.resize(); });
+  for (const l of RM.LAYERS) MINE.meshes[l.i] = buildLayerMesh(l.i);
+  if (IS_TOUCH) setupTouch();
+  $('playBtn').onclick = () => {
+    SFX.init(); G.started = true; $('splash').classList.add('hide'); $('hud').classList.remove('hide');
+    G.camYaw = 0; G.camPitch = 0.42; renderHUD(); renderPlayerList();
+    showBanner('RUNE MINES', IS_TOUCH ? 'Aim with the circle and hold MINE to dig' : 'Hold left click on a block to mine it', '#d8b8ff', 3000);
+  };
+  G.net = new Net(); requestAnimationFrame(loop);
+}
+boot();
+</script>
+</body>
+</html>

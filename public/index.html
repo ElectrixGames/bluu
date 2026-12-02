@@ -178,6 +178,14 @@ const ART = {
     <path d="M160 30 L140 84 L158 84 L146 126 L184 70 L165 70 L178 30Z" fill="#ffe14a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
     <circle cx="160" cy="118" r="14" fill="#fff6c0" opacity=".85"/>
     <text x="160" y="190" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="28" fill="#fff" stroke="#0d3f78" stroke-width="5" paint-order="stroke">LIGHTNING DUELS</text></svg>`,
+  mine: `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="rmg" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#3b1d63"/><stop offset="1" stop-color="#0b0a14"/></radialGradient></defs>
+    <rect width="320" height="200" fill="url(#rmg)"/>
+    <g fill="#5a3a24"><rect x="0" y="150" width="40" height="50"/><rect x="40" y="160" width="40" height="40" fill="#4a4d55"/><rect x="240" y="155" width="40" height="45" fill="#7a1f2a"/><rect x="280" y="145" width="40" height="55" fill="#2a2d5a"/><rect x="0" y="0" width="34" height="34" fill="#4a4d55"/><rect x="286" y="0" width="34" height="40" fill="#5a3a24"/></g>
+    <g fill="none" stroke="#d8b8ff" stroke-width="2" opacity=".9" style="filter:drop-shadow(0 0 4px #b45cff)"><circle cx="160" cy="84" r="64"/><circle cx="160" cy="84" r="56" stroke-dasharray="6 5"/><circle cx="160" cy="84" r="34"/><path d="M160 20 L215 116 L105 116Z M160 148 L105 52 L215 52Z" stroke-width="1.5"/></g>
+    <path d="M144 62 L176 62 L188 78 L160 112 L132 78Z" fill="#ff3df0" stroke="#fff" stroke-width="2"/><path d="M144 62 L152 78 L160 62 L168 78 L176 62 M132 78 L188 78" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>
+    <g transform="translate(232 108) rotate(-30)"><rect x="-3" y="-4" width="6" height="44" fill="#a0703a"/><path d="M-26 -4 Q0 -18 26 -4 L22 2 Q0 -8 -22 2Z" fill="#5ae0ff" stroke="#fff" stroke-width="1.5"/></g>
+    <g fill="#ffd24a"><circle cx="60" cy="118" r="5"/><circle cx="90" cy="134" r="4"/><rect x="70" y="96" width="9" height="9" transform="rotate(45 74 100)" fill="#4aa3ff"/></g>
+    <text x="160" y="190" text-anchor="middle" font-family="Montserrat,Arial Black,sans-serif" font-weight="900" font-size="32" fill="#fff" stroke="#3b1060" stroke-width="5" paint-order="stroke">RUNE MINES</text></svg>`,
   juke: `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="jrs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa8e8"/><stop offset="1" stop-color="#e3f1fb"/></linearGradient></defs>
     <rect width="320" height="200" fill="url(#jrs)"/><path d="M0 120 L60 70 L110 110 L170 60 L230 105 L280 72 L320 100 L320 200 L0 200Z" fill="#cfe0ee"/><path d="M0 150 L320 130 L320 200 L0 200Z" fill="#f4f9fd"/>
     <rect x="236" y="96" width="70" height="70" fill="#39d353" opacity=".35"/><rect x="236" y="92" width="6" height="74" fill="#fff"/><rect x="300" y="92" width="6" height="74" fill="#fff"/><rect x="236" y="88" width="70" height="10" fill="#39d353"/>
@@ -234,7 +242,10 @@ const GAMES = [
   { id: 'arena', name: 'Arena Clash', url: '/arena-clash', tag: 'Shooter', short: 'Guns, building and big battles. Free-for-all, teams, Battle Royale and more.',
     desc: 'A fast blocky shooter with building. Jump into free-for-all, Team Deathmatch, Capture the Flag, King of the Hill, Gun Game, Battle Royale or 1v1 duels. Earn Clash Crystals to unlock guns and skins, climb the ranked ladder, and make your own maps.',
     chips: ['🔫 13+ weapons', '🧱 Building', '🏆 Ranked', '👥 Up to 8 players', '🤖 Practice vs bots'] },
-  { id: 'juke', name: 'Juke Rush', url: '/juke-rush', tag: 'Chase', isNew: true, short: 'Dodge the chasers, break ankles and sprint to the safe zone. Get bopped and you join the chase!',
+  { id: 'mine', name: 'Rune Mines', url: '/rune-mines', tag: 'RNG', isNew: true, short: 'Dig down through 30 layers, reveal gems and chase 1 in a quadrillion odds with magic-circle cutscenes.',
+    desc: 'A block-mining RNG game. Break blocks in a shared mine to reveal gems with real odds, from a 1 in 2 Dirt Shard to the 1 in 1Qa Cosmic Infinity Emblem. Gems roll stacking mutations like Shiny, Inferno, Frozen, Colossal, Rex and Abyssal, and rare pulls play a full magic-circle cutscene. Sell gems for coins, upgrade your pickaxe and pouch, drink luck potions, forge Relic Gauntlets, complete the Gem Index and rebirth to open the abyssal layers 23 to 30. Server events, global flex banners and leaderboards for the rarest pulls.',
+    chips: ['⛏️ 30 layers + ???', '🎲 155 gems', '🔮 Magic circle cutscenes', '✨ 6 mutations', '🌌 Rebirths', '👥 Shared mine'] },
+  { id: 'juke', name: 'Juke Rush', url: '/juke-rush', tag: 'Chase', short: 'Dodge the chasers, break ankles and sprint to the safe zone. Get bopped and you join the chase!',
     desc: 'A tag-and-escape party game for up to 16 players. Runners juke, brake and vault across Frost Canyon, Suburbia Street and the Neon Tunnel to reach the safe zone, while chasers in dino, shark, alien and yeti costumes hunt them with foam bop bats. Get bopped and a teammate can revive you, or you become a chaser too. Time a juke right as a chaser lunges to break their ankles, go Hero as the last runner, survive blizzards and blackouts, then spend coins and gems on abilities like Pop-up Wall, Decoy Buddy, Rocket Shoes and Grapple Hook. Daily quests, win streaks, levels and a leaderboard.',
     chips: ['🏃 Up to 16 players', '🦴 Ankle Breakers', '🗺️ 3 maps', '✨ 6 abilities', '⭐ Hero runs', '🤖 Practice vs bots'] },
   { id: 'craft', name: 'Bluucraft', url: '/bluucraft', tag: 'Sandbox', short: 'Mine, craft and build in a world made of blocks. Survive the night!',
@@ -262,6 +273,7 @@ function renderGames() {
     </button>`).join('') + '<div class="soon"><div>🛠️<b>More games coming</b>New games show up here as soon as they\'re ready.</div></div>';
   $('gamesCount').textContent = GAMES.length + ' games';
 }
+function fmtBig(n) { const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi']; let i = 0; while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; } return (n >= 100 || i === 0 ? Math.round(n) : Math.round(n * 10) / 10) + u[i]; }
 function openGame(id) {
   const g = GAMES.find(x => x.id === id); if (!g) return;
   $('gameSheet').innerHTML = `<div class="thumb">${ART[g.id]}</div><div class="body"><h3>${g.name}</h3>
@@ -279,6 +291,7 @@ function statsCard(id, inModal) {
   const a = ME.arena, d = ME.duels;
   const box = (title, nums) => `<div class="stat"${inModal ? ' style="box-shadow:none;background:#f8fbff;margin-bottom:16px"' : ''}><h4>${title}</h4><div class="nums">${nums.map(([v, l]) => '<div><b' + (String(v).length > 6 ? ' class="sm"' : '') + '>' + esc(v) + '</b><span>' + l + '</span></div>').join('')}</div></div>`;
   if (id === 'arena') return box('🔫 Arena Clash', [[a.wins, 'Wins'], [a.kills, 'Kills'], [a.rank, 'Rank']]);
+  if (id === 'mine') { const s = ME.mine || {}; return box('⛏️ Rune Mines', [[fmtBig(s.mined || 0), 'Gems mined'], [s.rarest ? '1 in ' + fmtBig(s.rarest) : '-', 'Rarest'], [s.reb || 0, 'Rebirths']]); }
   if (id === 'juke') { const s = ME.juke || {}; return box('🏃 Juke Rush', [[s.wins || 0, 'Wins'], [s.escapes || 0, 'Escapes'], [s.lvl || 1, 'Level']]); }
   if (id === 'craft') { const s = ME.craft || {}; return box('⛏️ Bluucraft', [[s.mined || 0, 'Mined'], [s.mobs || 0, 'Mobs'], [s.boss ? '✓' : '–', 'Wyrm']]); }
   if (id === 'dash') { const s = ME.dash || {}; return box('🔷 Pulse Dash', [[s.stars || 0, 'Stars'], [s.coins || 0, 'Coins'], [s.beaten || 0, 'Beaten']]); }
@@ -294,7 +307,7 @@ function renderMe() {
     $('meName').innerHTML = esc(ME.username) + (ME.dev ? '<span class="dev">DEV</span>' : '');
     $('hello').innerHTML = 'Welcome back, <em>' + esc(ME.username) + '</em>!';
     $('heroSub').textContent = 'Pick a game and jump in. Your stats are saved to your account in every game.';
-    $('statsBox').innerHTML = '<div class="stats">' + statsCard('juke') + statsCard('craft') + statsCard('dash') + statsCard('iso') + statsCard('slap') + statsCard('arena') + statsCard('duels') + '</div>';
+    $('statsBox').innerHTML = '<div class="stats">' + statsCard('mine') + statsCard('juke') + statsCard('craft') + statsCard('dash') + statsCard('iso') + statsCard('slap') + statsCard('arena') + statsCard('duels') + '</div>';
   } else {
     $('hello').innerHTML = 'Play games with your <em>friends</em>.';
     $('heroSub').textContent = 'Free games, right in your browser. One Bluu account works in every game, and your stats follow you everywhere.';
@@ -306,7 +319,7 @@ function openProfile() {
   const since = ME.created ? new Date(ME.created).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
   $('profSheet').innerHTML = `<div class="av" style="background:${avColor(ME.username)}">${esc(ME.username[0].toUpperCase())}</div><h3>${esc(ME.username)}${ME.dev ? '<span class="dev">DEV</span>' : ''}</h3>
     <div style="color:var(--muted);font-size:14px">${since ? 'Joined ' + since + ' · ' : ''}💎 ${ME.arena.crystals} Clash Crystals · Friend code <b>${esc(ME.uid)}</b></div>
-    <div class="stats">${statsCard('juke', true)}${statsCard('craft', true)}${statsCard('dash', true)}${statsCard('iso', true)}${statsCard('slap', true)}${statsCard('arena', true)}${statsCard('duels', true)}</div>
+    <div class="stats">${statsCard('mine', true)}${statsCard('juke', true)}${statsCard('craft', true)}${statsCard('dash', true)}${statsCard('iso', true)}${statsCard('slap', true)}${statsCard('arena', true)}${statsCard('duels', true)}</div>
     <button class="btn plain" id="logout" style="width:100%">Log out</button>`;
   $('profModal').hidden = false;
 }
