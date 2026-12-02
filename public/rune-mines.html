@@ -79,6 +79,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .rv .tier{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
 .rv .nm{font-size:17px;font-weight:900}
 .rv .od{font-size:13px;color:#e8e4ff}
+.rv .t-Celestial,.rv .t-Abyssal,.rv .t-Secret,.rv .mega{background:linear-gradient(90deg,#fff 0%,currentColor 30%,#fff 50%,currentColor 70%,#fff 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 1.6s linear infinite;text-shadow:none;filter:drop-shadow(0 0 6px currentColor) drop-shadow(0 1px 1px #000)}
+.rv .t-Secret,.rv .mega{background-image:linear-gradient(90deg,#ff3d6e,#ffd24a,#3ddc84,#4aa3ff,#b45cff,#ff3d6e);font-size:14px}
+@keyframes shine{to{background-position:-200% 0}}
+.sb{box-shadow:0 0 0 0 rgba(180,92,255,0);transition:transform .1s,box-shadow .2s}.sb:hover{box-shadow:0 0 18px rgba(180,92,255,.6)}
+.slot.on{box-shadow:0 0 0 2px rgba(255,255,255,.3),0 0 16px rgba(180,92,255,.5)}
+#autoBtn.on{animation:glowPulse 1.2s ease-in-out infinite}@keyframes glowPulse{50%{box-shadow:0 0 18px rgba(61,220,132,.8)}}
 .rv .by{font-size:10px;color:var(--dim)}
 .ntag{position:absolute;left:0;top:0;font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 2px #000;text-align:center}
 .ntag small{display:block;font-size:10px;color:#d8b8ff}
@@ -737,8 +743,10 @@ const Cut = {
   },
   play(d, done) {
     this.d = d; this.cb = done; this.on = true; this.t = 0;
-    this.secret = d.tier === 'Secret'; this.typed = RM.secretText(d);
-    this.revealAt = this.secret ? (this.typed ? 5.6 : 3.8) : 3.4; this.dur = this.revealAt + 2.4;
+    // 1 in 1M or rarer: the glitching white circle and the message. 1 in 1B or rarer: rainbow everything
+    this.secret = RM.secretText(d); this.typed = this.secret; this.mega = d.total >= 1e9;
+    this.revealAt = this.mega ? 6.8 : this.secret ? 5.8 : 3.8; this.dur = this.revealAt + (this.mega ? 3.2 : 2.6);
+    this.sparks = []; this.cracks = null; this.pulseT = 0; this.tick = 0;
     this.col = d.tier === 'Secret' ? '#ffffff' : RM.TIERS[d.tier] === '#cfd6e0' ? d.layer.glow : RM.TIERS[d.tier];
     this.path = new Path2D(RM.SHAPES[d.gem.shape]);
     this.flashes = d.muts.slice(); this.lastRune = 0; this.typedN = 0; this.dropped = false;
@@ -749,7 +757,8 @@ const Cut = {
   resize() { const dpr = Math.min(2, devicePixelRatio || 1); this.cv.width = innerWidth * dpr; this.cv.height = innerHeight * dpr; this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); },
   update(dt) {
     if (!this.on) { this.cam.fov *= 0.9; this.cam.shake *= 0.9; return; }
-    this.t += dt; const t = this.t, w = innerWidth, h = innerHeight, x = this.ctx, d = this.d, R = Math.min(w * 0.4, h * 0.31), cx = w / 2, cy = h * 0.5;
+    this.t += dt; if (this.mega) this.col = `hsl(${(this.t * 140) % 360},100%,66%)`;
+    const t = this.t, w = innerWidth, h = innerHeight, x = this.ctx, d = this.d, R = Math.min(w * 0.4, h * 0.31), cx = w / 2, cy = h * 0.5;
     const pre = t < this.revealAt, k = Math.min(1, t / 0.6);
     // the 3D camera zooms in and shakes as it builds
     this.cam.fov = pre ? -18 * Math.min(1, t / this.revealAt) : -18 + Math.min(1, (t - this.revealAt) * 3) * 26;
@@ -762,7 +771,7 @@ const Cut = {
     // backdrop
     const g = x.createRadialGradient(cx, cy, R * 0.2, cx, cy, Math.max(w, h) * 0.75);
     if (inverted) { const b = Math.min(1, t / 1.2); g.addColorStop(0, `rgba(255,255,255,${b})`); g.addColorStop(1, `rgba(220,220,230,${b})`); }
-    else { g.addColorStop(0, hexA(this.col, 0.25 * k)); g.addColorStop(0.5, `rgba(8,6,20,${0.82 * k})`); g.addColorStop(1, `rgba(0,0,0,${0.95 * k})`); }
+    else { g.addColorStop(0, this.colA(0.3 * k)); g.addColorStop(0.5, `rgba(8,6,20,${0.84 * k})`); g.addColorStop(1, `rgba(0,0,0,${0.96 * k})`); }
     x.fillStyle = g; x.fillRect(-20, -20, w + 40, h + 40);
     // light beams
     x.globalAlpha = 0.18 * k; x.fillStyle = inverted ? '#000' : this.col;
@@ -775,6 +784,24 @@ const Cut = {
       x.globalAlpha = 0.65; x.save(); x.translate(5 + Math.sin(t * 40) * 3, 0); this.rings(x, cx, cy, R * ringK, t, '#ff0040'); x.restore();
       x.save(); x.translate(-5 - Math.sin(t * 37) * 3, 0); this.rings(x, cx, cy, R * ringK, t, '#00d8ff'); x.restore(); x.globalAlpha = 1; rings();
     } else rings();
+    // tilted orbit rings, like the circle is spinning in 3D
+    if (ringK > 0.05) for (const [tilt, sp, rr] of [[0.6, 0.7, 1.12], [-0.9, -0.5, 1.22], [2.1, 1.1, 0.82]]) {
+      x.save(); x.translate(cx, cy); x.rotate(tilt + t * 0.15); x.scale(1, 0.3); x.strokeStyle = inverted ? '#000' : this.col; x.shadowColor = x.strokeStyle; x.shadowBlur = 12; x.lineWidth = 2; x.globalAlpha = 0.7 * ringK;
+      x.beginPath(); x.arc(0, 0, R * rr * ringK, 0, Math.PI * 2); x.stroke();
+      for (let i = 0; i < 3; i++) { const a = t * sp * 2 + i * 2.1; x.beginPath(); x.arc(Math.cos(a) * R * rr * ringK, Math.sin(a) * R * rr * ringK, 5, 0, Math.PI * 2); x.fillStyle = inverted ? '#000' : '#fff'; x.fill(); }
+      x.restore();
+    }
+    x.globalAlpha = 1;
+    // heartbeat pulses that speed up
+    if (pre) { const iv = Math.max(0.25, 0.9 - t / this.revealAt * 0.65); this.pulseT += dt; if (this.pulseT > iv) { this.pulseT = 0; this.pulses = (this.pulses || []).concat([t]); } }
+    this.pulses = (this.pulses || []).filter(p0 => t - p0 < 0.9);
+    for (const p0 of this.pulses) { const a = (t - p0) / 0.9; x.beginPath(); x.arc(cx, cy, R * (0.4 + a * 0.9), 0, Math.PI * 2); x.strokeStyle = inverted ? `rgba(0,0,0,${0.5 * (1 - a)})` : this.colA(0.6 * (1 - a)); x.lineWidth = 3 * (1 - a) + 1; x.stroke(); }
+    // lightning arcs in the last moments
+    if (pre && t > this.revealAt - 1.6 && Math.random() < 0.7) {
+      x.save(); x.strokeStyle = inverted ? '#000' : '#fff'; x.shadowColor = inverted ? '#000' : this.col; x.shadowBlur = 18; x.lineWidth = 2;
+      for (let n = 0; n < (this.mega ? 4 : 2); n++) { const a = Math.random() * Math.PI * 2; let px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R; x.beginPath(); x.moveTo(px, py); for (let s = 1; s <= 7; s++) { const k2 = 1 - s / 7 * 0.72; px = cx + Math.cos(a) * R * k2 + (Math.random() - 0.5) * 24; py = cy + Math.sin(a) * R * k2 + (Math.random() - 0.5) * 24; x.lineTo(px, py); } x.stroke(); }
+      x.restore(); if (Math.random() < 0.08) SFX.play('glitch', 0.25);
+    }
     // the gem: a dark silhouette until the reveal
     const S = R * 0.62 * (pre ? 0.7 + 0.3 * easeOut(Math.min(1, Math.max(0, t - 0.6))) + Math.sin(t * 8) * 0.015 : 1 + 0.08 * Math.max(0, 1 - (t - this.revealAt) * 2));
     x.save(); x.translate(cx - S / 2, cy - S / 2); x.scale(S / 100, S / 100);
@@ -795,8 +822,10 @@ const Cut = {
     if (t > 0.7) {
       x.globalAlpha = Math.min(1, (t - 0.7) * 3);
       x.font = font(Math.min(64, R * 0.3)); x.fillStyle = ink; x.shadowColor = inverted ? 'transparent' : this.col; x.shadowBlur = 20;
-      const oddsTxt = d.layer.hidden && pre ? '1 in ???' : RM.odds(d.total); x.fillText(oddsTxt, cx, oddsY);
-      x.shadowBlur = 0; x.font = font(Math.min(22, R * 0.1), 800); x.fillStyle = inverted ? '#333' : hexA(this.col, 0.95);
+      // the odds count up as the circle charges
+      let shown = d.total; if (pre) { const e = easeOut(Math.min(1, Math.max(0, (t - 0.7) / (this.revealAt - 1.0)))); shown = Math.pow(10, Math.log10(d.total) * e); if (RM.fmt(shown) !== this.lastShown) { this.lastShown = RM.fmt(shown); if (t - this.tick > 0.05) { this.tick = t; SFX.play('type', 0.6); } } }
+      const oddsTxt = d.layer.hidden && pre ? '1 in ???' : RM.odds(shown); x.fillText(oddsTxt, cx, oddsY);
+      x.shadowBlur = 0; x.font = font(Math.min(22, R * 0.1), 800); x.fillStyle = inverted ? '#333' : this.colA(0.95);
       x.fillText(d.layer.hidden ? 'LAYER ??? • ???' : 'LAYER ' + d.layer.n + ' • ' + d.layer.name.toUpperCase(), cx, lblY); x.globalAlpha = 1;
     }
     // mutation flashes
@@ -825,7 +854,22 @@ const Cut = {
       if (Math.random() < 0.08) SFX.play('glitch', 0.5);
     }
     // the drop
-    if (!pre && !this.dropped) { this.dropped = true; SFX.play('drop'); }
+    if (!pre && !this.dropped) {
+      this.dropped = true; SFX.play('drop'); if (this.mega) setTimeout(() => SFX.play('drop', 0.8), 180);
+      const n = this.mega ? 240 : this.secret ? 160 : 100;
+      for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, sp = 200 + Math.random() * (this.mega ? 1100 : 750); this.sparks.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, life: 1.2 + Math.random() * 1.2, t: 0, c: this.mega ? `hsl(${Math.random() * 360},100%,65%)` : Math.random() < 0.5 ? d.gem.col : (this.secret ? '#ffffff' : RM.TIERS[d.tier]) }); }
+      if (this.secret) { this.cracks = []; for (let i = 0; i < (this.mega ? 16 : 9); i++) { const a = i / (this.mega ? 16 : 9) * Math.PI * 2 + Math.random() * 0.3, pts = [[0, 0]]; let r = 0; while (r < Math.max(w, h)) { r += 30 + Math.random() * 60; pts.push([Math.cos(a + (Math.random() - 0.5) * 0.25) * r, Math.sin(a + (Math.random() - 0.5) * 0.25) * r]); } this.cracks.push(pts); } }
+    }
+    if (!pre) {
+      const rt = t - this.revealAt;
+      // shockwave rings
+      for (const [delay, wdt] of [[0, 10], [0.12, 5], [0.25, 3]]) { const a = rt - delay; if (a > 0 && a < 1) { x.beginPath(); x.arc(cx, cy, R * (0.6 + a * 3.2), 0, Math.PI * 2); x.strokeStyle = this.mega ? `hsla(${(t * 300 + delay * 400) % 360},100%,70%,${1 - a})` : (this.secret ? `rgba(255,255,255,${1 - a})` : this.colA(1 - a)); x.lineWidth = wdt * (1 - a) + 1; x.stroke(); } }
+      // the screen cracks on 1 in 1M+ pulls
+      if (this.cracks && rt < 2.2) { x.save(); x.translate(cx, cy); x.strokeStyle = `rgba(255,255,255,${Math.min(1, 2.2 - rt) * 0.8})`; x.lineWidth = 2; x.shadowColor = '#fff'; x.shadowBlur = 8; for (const c of this.cracks) { x.beginPath(); c.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); } x.restore(); }
+    }
+    // sparks flying out
+    for (const s of this.sparks) { s.t += dt; s.vy += 420 * dt; s.vx *= 0.985; s.x += s.vx * dt; s.y += s.vy * dt; const a = Math.max(0, 1 - s.t / s.life); if (a <= 0) continue; x.globalAlpha = a; x.strokeStyle = s.c; x.lineWidth = 3; x.beginPath(); x.moveTo(s.x, s.y); x.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); x.stroke(); }
+    x.globalAlpha = 1;
     if (!pre) {
       const rt = t - this.revealAt, fl = Math.max(0, 1 - rt * 2.2);
       x.fillStyle = `rgba(255,255,255,${fl})`; x.fillRect(-20, -20, w + 40, h + 40);
@@ -842,6 +886,7 @@ const Cut = {
     x.restore();
     if (t >= this.dur) { this.on = false; this.cv.classList.add('hide'); this.cv.style.opacity = 1; const cb = this.cb; this.cb = null; if (cb) cb(); }
   },
+  colA(a) { if (this.mega) return `hsla(${(this.t * 140) % 360},100%,66%,${a})`; return hexA(this.col, a); },
   rings(x, cx, cy, R, t, col) {
     if (R < 2) return; const G = this.glyphs();
     x.save(); x.strokeStyle = col; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 14; x.lineCap = 'round';
@@ -975,7 +1020,7 @@ function onMyGem(m) {
     P.coins += m.sold || 0; if (G.guest) store.set('runemines.guest', P);
     renderHUD(); if (G.panel === 'pouch' || G.panel === 'index') refreshPanel();
   }
-  const show = () => { addReveal(m.i, m.g, m.b, true); SFX.play('gem' + Math.min(3, tn)); if (m.first) bigPop('NEW! ' + d.gem.name, '#ffd24a'); if (m.sold) popAt(cellCenter(m.i), '+' + RM.fmt(m.sold) + ' 💰', '#ffd24a'); if (m.deleted) popAt(cellCenter(m.i), 'auto-deleted', '#9aa'); if (m.layerDone != null) showBanner('📖 LAYER ' + RM.LAYERS[m.layerDone].n + ' COMPLETE!', '+10% luck forever', '#ffd24a', 4000); if (m.ice) popAt(cellCenter(m.i), '❄️ 4x luck!', '#bfefff'); };
+  const show = () => { addReveal(m.i, m.g, m.b, true); if (tn >= 2) G.shake = Math.min(0.6, 0.15 * tn); SFX.play('gem' + Math.min(3, tn)); if (m.first) bigPop('NEW! ' + d.gem.name, '#ffd24a'); if (m.sold) popAt(cellCenter(m.i), '+' + RM.fmt(m.sold) + ' 💰', '#ffd24a'); if (m.deleted) popAt(cellCenter(m.i), 'auto-deleted', '#9aa'); if (m.layerDone != null) showBanner('📖 LAYER ' + RM.LAYERS[m.layerDone].n + ' COMPLETE!', '+10% luck forever', '#ffd24a', 4000); if (m.ice) popAt(cellCenter(m.i), '❄️ 4x luck!', '#bfefff'); };
   if (RM.cutsceneWorthy(d)) { G.autoMineWas = G.autoMine; G.queue.push(() => Cut.play(d, show)); } else show();
 }
 function addReveal(i, g, b, mine, by) {
@@ -1192,6 +1237,7 @@ function envNow(t) {
   e.layer = l; e.depth = depth;
   return e;
 }
+function hsl3(h) { const f = (n) => { const k = (n + h / 30) % 12; return 0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; }
 const norm3 = (v) => { const l = Math.hypot(...v); return v.map(x => x / l); };
 
 /* ---------- drawing ---------- */
@@ -1219,8 +1265,23 @@ function drawWorld(dt, t) {
     const a = now - r.t0, pop = Math.min(1, a * 4), fade = Math.min(1, (r.life - a) * 2), col = RM.TIERS[r.d.tier], s = 0.62 * pop;
     P(R3.mul(R3.t(r.x, r.y + Math.sin(a * 3) * 0.05, r.z), R3.mul(R3.ry(a * 0.8), R3.s(s, s, s))), C(col), 0.7, 0.35 * fade);
     drawGem(r.x, r.y + Math.sin(a * 3) * 0.05, r.z, r.g, r.b, 0.24 * pop, a);
+    const tn = RM.TIER_ORDER.indexOf(r.d.tier), rare = r.d.total >= 1e6;
+    // a beam of light shoots up from Epic and rarer gems
+    if (tn >= 2 || rare) { P(R3.mul(R3.t(r.x, r.y + 30, r.z), R3.s(0.22, 60, 0.22)), rare ? hsl3((now * 120) % 360) : C(col), 1, 0.55 * fade); P(R3.mul(R3.t(r.x, r.y + 30, r.z), R3.s(0.7, 60, 0.7)), rare ? hsl3((now * 120 + 60) % 360) : C(col), 1, 0.14 * fade); }
+    // a shockwave ring on the ground
+    if (tn >= 1 && a < 1.2) { const rr = 0.6 + a * (3 + tn * 1.5), n = 28; for (let k = 0; k < n; k++) { const an = k / n * Math.PI * 2; P(R3.mul(R3.t(r.x + Math.cos(an) * rr, r.y - 0.42, r.z + Math.sin(an) * rr), R3.mul(R3.ry(-an), R3.s(0.12, 0.06, rr * 0.24))), C(col), 1, Math.max(0, 1 - a / 1.2) * 0.9); } }
     if (Math.random() < 0.3) puff(r.x, r.y, r.z, 1, col, { sp: 0.8, up: 1, life: 0.8, size: 0.06, emit: 1, grav: -2, spread: 0.7 });
   }
+  // the rune circle around the top of the mine, and floating crystals
+  if (me.y > -10) {
+    const rc = G.ev ? hex(RM.EVENTS[G.ev.k].col) : hex('#b45cff'), cx0 = X0 + W / 2, cz0 = Z0 + W / 2;
+    for (let k = 0; k < 48; k++) { const an = k / 48 * Math.PI * 2 + t * 0.12, rr = 12.6; P(R3.mul(R3.t(cx0 + Math.cos(an) * rr, 0.04, cz0 + Math.sin(an) * rr), R3.mul(R3.ry(-an), R3.s(0.14, 0.04, 1.2))), rc, 1, 0.85); }
+    for (let k = 0; k < 16; k++) { const an = k / 16 * Math.PI * 2 - t * 0.25, rr = 14.2; P(R3.mul(R3.t(cx0 + Math.cos(an) * rr, 0.05, cz0 + Math.sin(an) * rr), R3.mul(R3.ry(-an + 0.6), R3.s(0.5, 0.05, 0.12))), rc, 1, 0.8); P(R3.mul(R3.t(cx0 + Math.cos(an) * rr, 0.05, cz0 + Math.sin(an) * rr), R3.mul(R3.ry(-an - 0.6), R3.s(0.5, 0.05, 0.12))), rc, 1, 0.8); }
+    const CRYS = ['#ff3df0', '#4aa3ff', '#ffd24a', '#3ddc84', '#ff6a2a', '#b45cff'];
+    for (let k = 0; k < 4; k++) { const an = k / 4 * Math.PI * 2 + Math.PI / 4, rr = 15, bx = cx0 + Math.cos(an) * rr, bz = cz0 + Math.sin(an) * rr, by = 5.5 + Math.sin(t * 1.3 + k) * 0.4; const m = R3.mul(R3.t(bx, by, bz), R3.ry(t * 0.8 + k)); P(R3.mul(m, R3.mul(R3.rz(Math.PI / 4), R3.mul(R3.rx(Math.PI / 4), R3.s(0.55, 0.9, 0.55)))), C(CRYS[k]), 0.85); P(R3.mul(R3.t(bx, 0.03, bz), R3.s(1.2, 0.02, 1.2)), C(CRYS[k]), 1, 0.25); if (Math.random() < 0.05) puff(bx, by, bz, 1, CRYS[k], { sp: 0.5, up: 0.4, life: 1.2, size: 0.07, emit: 1, grav: -0.6 }); }
+  }
+  // glowing dust drifting in the mine
+  if (me.y < -3 && Math.random() < 0.35) { const l = RM.LAYERS[RM.rowLayer[Math.min(ROWS - 1, Math.floor(-me.y))]]; puff(me.x + (Math.random() - 0.5) * 12, me.y + Math.random() * 5, me.z + (Math.random() - 0.5) * 12, 1, l.glow, { sp: 0.3, up: 0.1, life: 3, size: 0.05, emit: 1, grav: -0.15 }); }
   // events
   if (G.ev && me.y > -3) {
     if (G.ev.k === 'meteor' && Math.random() < 0.08) { const x = me.x + (Math.random() - 0.5) * 80, z = me.z + (Math.random() - 0.5) * 80; puff(x, 40, z, 1, ['#ff6a2a', '#ffd24a'], { vx: 18, vy: -30, sp: 0, up: 0, life: 1.5, size: 0.9, emit: 1, grav: 0 }); }
@@ -1310,7 +1371,7 @@ function labels() {
   let n = 0; const now = performance.now() / 1000;
   for (const r of G.reveals) {
     const p = GL.proj(r.x, r.y + 0.75, r.z); if (!p || p[2] > 40) continue; const el = getEl(pool.rv, n++, 'rv');
-    const html = `<div class="tier" style="color:${RM.TIERS[r.d.tier]}">${TIER_EMOJI[r.d.tier]} ${r.d.tier}</div><div class="nm" style="text-shadow:0 0 10px ${r.d.gem.col},0 2px 3px #000">${esc(r.d.name)}</div><div class="od">${RM.odds(r.d.total)}</div>${r.mine ? '' : '<div class="by">' + esc((G.others.get(r.by) || {}).name || '') + '</div>'}`;
+    const html = `<div class="tier t-${r.d.tier}${r.d.total >= 1e6 ? ' mega' : ''}" style="color:${RM.TIERS[r.d.tier]}">${TIER_EMOJI[r.d.tier]} ${r.d.tier}</div><div class="nm" style="text-shadow:0 0 10px ${r.d.gem.col},0 2px 3px #000">${esc(r.d.name)}</div><div class="od">${RM.odds(r.d.total)}</div>${r.mine ? '' : '<div class="by">' + esc((G.others.get(r.by) || {}).name || '') + '</div>'}`;
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
     const a = now - r.t0, sc = Math.max(0.55, Math.min(1.25, 7 / p[2])) * Math.min(1, a * 5);
     el.style.opacity = Math.min(1, (r.life - a) * 2); el.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%) scale(${sc})`;

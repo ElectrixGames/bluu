@@ -151,7 +151,7 @@
     return { gem: g, layer: L[g.layer], muts, total, name: (muts.length ? muts.join(' ') + ' ' : '') + g.name, tier: tierOf(total, g.layer, muts) };
   }
   const cutsceneWorthy = (d) => d.total >= 1e4 || d.tier === 'Abyssal' || d.tier === 'Secret';
-  const secretText = (d) => d.tier === 'Secret' && (d.layer.hidden || d.layer.abyssal);   // "Nobody was ever supposed to find this" (deeper than layer 22)
+  const secretText = (d) => d.total >= 1e6;   // the white glitch cutscene and "Nobody was ever supposed to find this." for 1 in 1M or rarer, on any layer
 
   /* ---------- rolling a gem (the server does this) ---------- */
   // luck multiplies every gem's chance; mut multiplies mutation chances; ev: event boosts per mutation name
