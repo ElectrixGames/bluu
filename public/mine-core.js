@@ -150,7 +150,7 @@
     let total = g.odds; for (const m of MUTS) if (muts.includes(m.k)) total *= m.m;
     return { gem: g, layer: L[g.layer], muts, total, name: (muts.length ? muts.join(' ') + ' ' : '') + g.name, tier: tierOf(total, g.layer, muts) };
   }
-  const cutsceneWorthy = (d) => d.total >= 1e4 || d.tier === 'Abyssal' || d.tier === 'Secret';
+  const cutsceneWorthy = (d) => d.total >= 1e4;   // cutscenes for 1 in 10K or rarer (no matter the layer); the white glitch + message only from 1 in 1M
   const secretText = (d) => d.total >= 1e6;   // the white glitch cutscene and "Nobody was ever supposed to find this." for 1 in 1M or rarer, on any layer
 
   /* ---------- rolling a gem (the server does this) ---------- */
