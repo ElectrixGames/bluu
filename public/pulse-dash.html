@@ -344,11 +344,26 @@ const PD = (function () {
     g:  { cat: 'blocks', name: 'Grid block', kind: 'solid', box: [-15, -15, 15, 15] },
     d:  { cat: 'blocks', name: 'Deco block', kind: 'deco' },
     dl: { cat: 'blocks', name: 'Deco pillar', kind: 'deco' },
+    bb: { cat: 'blocks', name: 'Brick block', kind: 'solid', box: [-15, -15, 15, 15] },
+    bm: { cat: 'blocks', name: 'Metal block', kind: 'solid', box: [-15, -15, 15, 15] },
+    bl: { cat: 'blocks', name: 'Glow block', kind: 'solid', box: [-15, -15, 15, 15] },
+    bc: { cat: 'blocks', name: 'Checker block', kind: 'solid', box: [-15, -15, 15, 15] },
+    sl: { cat: 'blocks', name: 'Slope', kind: 'slope', box: [-15, -15, 15, 15] },
+    sL: { cat: 'blocks', name: 'Gentle slope (2 wide)', kind: 'slope', box: [-15, -15, 45, 15] },
+    sS: { cat: 'blocks', name: 'Steep slope (mini wave)', kind: 'slope', box: [-15, -15, 15, 45] },
+    ds: { cat: 'blocks', name: 'Deco star', kind: 'deco' },
+    dx: { cat: 'blocks', name: 'Deco cross', kind: 'deco' },
+    dw: { cat: 'blocks', name: 'Deco wave', kind: 'deco' },
     // hazards
     k:  { cat: 'hazards', name: 'Spike', kind: 'hazard', box: [-4, -15, 4, -1] },
     h:  { cat: 'hazards', name: 'Small spike', kind: 'hazard', box: [-3, -15, 3, -8] },
     w:  { cat: 'hazards', name: 'Saw', kind: 'saw', r: 24 },
     W:  { cat: 'hazards', name: 'Big saw', kind: 'saw', r: 44 },
+    K:  { cat: 'hazards', name: 'Tall spike', kind: 'hazard', box: [-5, -15, 5, 26] },
+    kt: { cat: 'hazards', name: 'Thorns', kind: 'hazard', box: [-13, -15, 13, -8] },
+    kc: { cat: 'hazards', name: 'Crystal spike', kind: 'hazard', box: [-4, -15, 4, -1] },
+    sw: { cat: 'hazards', name: 'Mini saw', kind: 'saw', r: 14 },
+    X:  { cat: 'hazards', name: 'Danger block', kind: 'hazard', box: [-13, -13, 13, 13] },
     // pads and orbs
     py: { cat: 'orbs', name: 'Yellow pad', kind: 'pad', box: [-14, -15, 14, -9] },
     pp: { cat: 'orbs', name: 'Pink pad', kind: 'pad', box: [-14, -15, 14, -9] },
@@ -396,6 +411,11 @@ const PD = (function () {
     ts: { cat: 'triggers', name: 'Shake', kind: 'trigger', def: { a: 8, d: 0.4 } },
     tm: { cat: 'triggers', name: 'Move', kind: 'trigger', def: { g: 1, dx: 0, dy: -3, d: 0.5, e: 'io' } },
     tb: { cat: 'triggers', name: 'Boss', kind: 'trigger', def: { a: 'laser', y0: 3, y1: 5, w: 0.7, d: 0.35 } },
+    ta: { cat: 'triggers', name: 'Alpha (fade a group)', kind: 'trigger', def: { g: 1, o: 0.3, d: 0.5 } },
+    tt: { cat: 'triggers', name: 'Toggle (group on/off)', kind: 'trigger', def: { g: 1, on: 0 } },
+    tr: { cat: 'triggers', name: 'Rotate camera', kind: 'trigger', def: { a: 10, d: 0.6 } },
+    ti: { cat: 'triggers', name: 'Invert colors', kind: 'trigger', def: { d: 0.5 } },
+    tf: { cat: 'triggers', name: 'Fade screen', kind: 'trigger', def: { o: 0.6, d: 0.5 } },
   };
   const CATS = ['blocks', 'hazards', 'orbs', 'portals', 'triggers', 'coins'];
 
@@ -444,6 +464,7 @@ const PD = (function () {
   function extOf(o) {   // the object's reach around its center, for the spatial lookup
     const d = o.def;
     if (d.r) { const r = d.r; return [-r, -r, r, r]; }
+    if (d.kind === 'slope') return d.box;
     if (d.box) return rotBox(d.box, o.r);
     return [-15, -15, 15, 15];
   }
@@ -455,7 +476,7 @@ const PD = (function () {
 
   /* -------- the simulation -------- */
   function newPlayer(x, y, mode, gs, mini) {
-    return { x, y, px: x, py: y, vy: 0, gs: gs || 1, mode: mode || 'cube', mini: !!mini, grounded: false, held: false, buf: 0, rot: 0, dash: null, rb: 0, rbT: 0, used: {}, pads: {}, gObj: -1, alive: true, squash: 0, legs: 0, jumps: 0 };
+    return { x, y, px: x, py: y, slope: -1, vy: 0, gs: gs || 1, mode: mode || 'cube', mini: !!mini, grounded: false, held: false, buf: 0, rot: 0, dash: null, rb: 0, rbT: 0, used: {}, pads: {}, gObj: -1, alive: true, squash: 0, legs: 0, jumps: 0 };
   }
   class Sim {
     constructor(lv, opt) {
@@ -469,7 +490,7 @@ const PD = (function () {
       const s = this.s = {
         t: 0, tick: 0, speed: st && st.p.v != null ? st.p.v : (L.speed == null ? 1 : L.speed), players: [p], rails: null, ti: 0,
         gp: {}, tw: [], col: { bg: hexRGB(c.bg || '#1c3fa8'), g: hexRGB(c.g || '#1a2f88'), line: hexRGB(c.line || '#ffffff'), obj: hexRGB(c.obj || '#ffffff') }, colTw: {},
-        cam: { z: 1, oy: 0 }, camTw: null, pulse: null, shake: null, mirror: 0, boss: null, lasers: [], shots: [], coins: 0, dead: false, done: false, deadAt: null, ev: [], dual: false,
+        cam: { z: 1, oy: 0, rot: 0 }, camTw: null, off: {}, alpha: {}, twv: [], inv: null, fade: 0, pulse: null, shake: null, mirror: 0, boss: null, lasers: [], shots: [], coins: 0, dead: false, done: false, deadAt: null, ev: [], dual: false,
       };
       if (FLIGHT[p.mode]) s.rails = railsAt(p.mode, sy / U, 0);
       if (st && st.p.dual) this.dualOn(st.x, st.y);
@@ -499,6 +520,11 @@ const PD = (function () {
       else if (o.t === 'ts') { if (!instant) s.shake = { a: +p.a || 6, t0: s.t, d: +p.d || 0.4 }; }
       else if (o.t === 'tm') { s.tw.push({ g: p.g | 0, dx: (+p.dx || 0) * U, dy: (+p.dy || 0) * U, t0: s.t, d: Math.max(0.0001, d), e: p.e || 'io', k: 0 }); if (instant) this.stepTweens(true); }
       else if (o.t === 'tb') this.boss(p, instant);
+      else if (o.t === 'tt') s.off[p.g | 0] = !(+p.on);
+      else if (o.t === 'ta') this.tweenVal('a' + (p.g | 0), s.alpha[p.g | 0] == null ? 1 : s.alpha[p.g | 0], Math.max(0, Math.min(1, +p.o)), d);
+      else if (o.t === 'tr') this.tweenVal('rot', s.cam.rot || 0, Math.max(-180, Math.min(180, +p.a || 0)), d);
+      else if (o.t === 'tf') this.tweenVal('fade', s.fade || 0, Math.max(0, Math.min(1, +p.o)), d);
+      else if (o.t === 'ti') { if (!instant) s.inv = { t0: s.t, d: Math.max(0.05, +p.d || 0.5) }; }
       if (!instant) s.ev.push({ e: 'trig', t: o.t });
     }
     boss(p, instant) {
@@ -515,6 +541,10 @@ const PD = (function () {
         if (s.boss) s.boss.mood = s.t;
       }
     }
+    // simple number tweens for alpha, camera rotation and screen fade
+    tweenVal(key, from, to, d) { const s = this.s; s.twv = s.twv.filter(w => w.key !== key); if (!d) this.setVal(key, to); else s.twv.push({ key, from, to, t0: s.t, d }); }
+    setVal(key, v) { const s = this.s; if (key === 'rot') s.cam.rot = v; else if (key === 'fade') s.fade = v; else s.alpha[+key.slice(1)] = v; }
+    stepVals(all) { const s = this.s; for (let i = s.twv.length - 1; i >= 0; i--) { const w = s.twv[i], k = all ? 1 : Math.min(1, (s.t - w.t0) / w.d); this.setVal(w.key, w.from + (w.to - w.from) * ease('io', k)); if (k >= 1) s.twv.splice(i, 1); } }
     stepTweens(all) {
       const s = this.s;
       for (let i = s.tw.length - 1; i >= 0; i--) {
@@ -523,7 +553,7 @@ const PD = (function () {
         if (k >= 1) s.tw.splice(i, 1);
       }
     }
-    finishTweens() { this.stepTweens(true); const s = this.s; for (const k in s.colTw) { s.col[k] = s.colTw[k].to; delete s.colTw[k]; } if (s.camTw) { s.cam.z = s.camTw.z; s.cam.oy = s.camTw.oy; s.camTw = null; } }
+    finishTweens() { this.stepTweens(true); this.stepVals(true); const s = this.s; for (const k in s.colTw) { s.col[k] = s.colTw[k].to; delete s.colTw[k]; } if (s.camTw) { s.cam.z = s.camTw.z; s.cam.oy = s.camTw.oy; s.camTw = null; } }
 
     /* dual / rails ---------------------------------------------------- */
     dualOn(x, y) {
@@ -545,7 +575,7 @@ const PD = (function () {
       while (s.ti < T.length && T[s.ti].x <= lead.x) { this.fire(T[s.ti], false); s.ti++; }
       // moving groups: remember how far each group moved this tick so the player rides on it
       const before = {}; for (const g in s.gp) before[g] = s.gp[g].y;
-      this.stepTweens(false);
+      this.stepTweens(false); this.stepVals(false);
       this.groupDy = {}; for (const g in s.gp) this.groupDy[g] = s.gp[g].y - (before[g] || 0);
       for (const k in s.colTw) { const c = s.colTw[k], f = c.d ? Math.min(1, (s.t - c.t0) / c.d) : 1; s.col[k] = c.from.map((v, i) => v + (c.to[i] - v) * f); if (f >= 1) delete s.colTw[k]; }
       if (s.camTw) { const c = s.camTw, f = c.d ? ease('io', Math.min(1, (s.t - c.t0) / c.d)) : 1; s.cam.z = c.fz + (c.z - c.fz) * f; s.cam.oy = c.fo + (c.oy - c.fo) * f; if (f >= 1) s.camTw = null; }
@@ -606,7 +636,9 @@ const PD = (function () {
       const hs = half(p);
       this.collideRails(p, hs);
       const near = this.near(p.x - 70, p.x + 70);
-      for (const o of near) { if (o.def.kind === 'solid') this.collideSolid(p, o, hs); }
+      const lastSlope = p.slope; p.slope = -1;
+      for (const o of near) { if (o.def.kind === 'slope' && !s.dead) this.collideSlope(p, o, hs, lastSlope); }
+      for (const o of near) { if (o.def.kind === 'solid' && !s.dead) this.collideSolid(p, o, hs); }
       if (s.dead) return;
       // landing effects
       if (p.grounded && !wasGround) s.ev.push({ e: 'land', x: p.x, y: p.y - hs * p.gs, i: s.players.indexOf(p) });
@@ -614,7 +646,7 @@ const PD = (function () {
       // ---- pads, orbs, portals, coins, hazards ----
       const [bx0, by0, bx1, by1] = this.box(p, hs);
       for (const o of near) {
-        const k = o.def.kind; if (k === 'solid') continue;
+        const k = o.def.kind; if (k === 'solid' || k === 'slope') continue;
         const q = this.pos(o);
         if (k === 'hazard') { const b = rotBox(o.def.box, o.r); if (bx1 > q.x + b[0] && bx0 < q.x + b[2] && by1 > q.y + b[1] && by0 < q.y + b[3]) return this.die(p, o); continue; }
         if (k === 'saw') { if (circleBox(q.x, q.y, o.def.r * 0.72, bx0, by0, bx1, by1)) return this.die(p, o); continue; }
@@ -658,7 +690,8 @@ const PD = (function () {
       const out = [], seen = this._seen || (this._seen = new Set()); seen.clear();
       const c0 = Math.floor(x0 / U), c1 = Math.floor(x1 / U);
       for (let c = c0; c <= c1; c++) { const a = this.lv.cols.get(c); if (a) for (const o of a) if (!seen.has(o.id)) { seen.add(o.id); out.push(o); } }
-      for (const o of this.lv.dyn) { const q = this.pos(o); if (q.x + o.ext[2] >= x0 && q.x + o.ext[0] <= x1) out.push(o); }
+      const off = this.s.off;
+      for (const o of this.lv.dyn) { if (off[o.g]) continue; const q = this.pos(o); if (q.x + o.ext[2] >= x0 && q.x + o.ext[0] <= x1) out.push(o); }
       return out;
     }
     box(p, hs) { return [p.x - hs, p.y - hs, p.x + hs, p.y + hs]; }
@@ -686,16 +719,39 @@ const PD = (function () {
       const both = BOTH[p.mode] || this.s.dual;
       const movingDown = p.vy * p.gs <= 0.001, movingUp = p.vy * p.gs >= -0.001;
       // top surface
-      if (movingDown && (pb >= T - 0.01 || (p.y - hs) >= T - forgive)) {
+      const onSlope = p.slope >= 0, step = onSlope ? hs * 1.3 + 2 : 0;   // coming off a slope onto a block counts as landing on it
+      if ((movingDown || onSlope) && (pb >= T - 0.01 || (p.y - hs) >= T - Math.max(forgive, step))) {
         if (p.gs > 0 || both) { p.y = T + hs; if (p.gs > 0) { p.vy = 0; p.grounded = true; p.gObj = o.id; } else if (p.vy < 0) p.vy = 0; return; }
       }
       // bottom surface
-      if (movingUp && (pt <= B + 0.01 || (p.y + hs) <= B + forgive)) {
+      if ((movingUp || onSlope) && (pt <= B + 0.01 || (p.y + hs) <= B + Math.max(forgive, step))) {
         if (p.gs < 0 || both) { p.y = B - hs; if (p.gs < 0) { p.vy = 0; p.grounded = true; p.gObj = o.id; } else if (p.vy > 0) p.vy = 0; return; }
       }
       // otherwise it's a crash if the inner core touches the block
       const c = isWave ? hs - 1 : (p.mini ? 3 : 5);
       if (p.x + c > L && p.x - c < R && p.y + c > B && p.y - c < T) this.die(p, o);
+    }
+    // slopes: r 0 = floor going up, 1 = floor going down, 2 = ceiling going up, 3 = ceiling going down
+    collideSlope(p, o, hs, lastSlope) {
+      const q = this.pos(o), b = o.def.box, L = q.x + b[0], R = q.x + b[2], B = q.y + b[1], T = q.y + b[3], W = R - L, H = T - B;
+      if (p.x + hs <= L || p.x - hs >= R) return;
+      const r = o.r & 3, floor = r < 2, rising = r === 0 || r === 2;
+      const surfAt = (x) => { const u = Math.max(0, Math.min(1, (x - L) / W)); return B + H * (rising ? u : 1 - u); };
+      const surf = surfAt(p.x), prev = surfAt(p.px), both = BOTH[p.mode] || this.s.dual, wave = p.mode === 'wave';
+      const tol = (H / W) * SPEEDS[this.s.speed] * TICK * 1.5 + (wave ? 2.5 : (p.mini ? 6 : 9));
+      const c = wave ? hs - 1 : (p.mini ? 3 : 5);
+      if (floor) {
+        // stay glued when running down a slope
+        if (lastSlope === o.id && p.gs > 0 && p.vy <= 0 && p.y - hs > surf && p.y - hs - surf < tol * 2) p.y = surf + hs;
+        if (p.y - hs > surf + 0.01 || p.y + hs < B) return;
+        if ((p.py - hs) >= prev - tol && (p.gs > 0 || both)) { p.y = surf + hs; if (p.gs > 0) { if (p.vy < 0 || !wave) p.vy = Math.max(0, wave ? p.vy : 0); p.grounded = !wave; p.gObj = o.id; p.slope = o.id; } else if (p.vy < 0 && !wave) p.vy = 0; return; }
+        if (p.y - c < surfAt(p.x) && p.y + c > B && p.x + c > L && p.x - c < R) this.die(p, o);
+      } else {
+        if (lastSlope === o.id && p.gs < 0 && p.vy <= 0 && p.y + hs < surf && surf - (p.y + hs) < tol * 2) p.y = surf - hs;
+        if (p.y + hs < surf - 0.01 || p.y - hs > T) return;
+        if ((p.py + hs) <= prev + tol && (p.gs < 0 || both)) { p.y = surf - hs; if (p.gs < 0) { if (!wave) p.vy = 0; p.grounded = !wave; p.gObj = o.id; p.slope = o.id; } else if (p.vy > 0 && !wave) p.vy = 0; return; }
+        if (p.y + c > surfAt(p.x) && p.y - c < T && p.x + c > L && p.x - c < R) this.die(p, o);
+      }
     }
     pad(p, o, q) {
       const s = this.s, K = MODE_K[p.mode] * (p.mini ? 0.85 : 1);
@@ -794,7 +850,7 @@ const PD = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = PD;
 /* ============================================================
-   THE 5 MAIN LEVELS (built from small patterns, every one proven beatable by the solver)
+   THE MAIN LEVELS (built from small patterns, every one proven beatable by the solver)
    ============================================================ */
 const LEVELS = (function () {
   function Builder() {
@@ -1096,7 +1152,91 @@ const LEVELS = (function () {
     return { v: 1, name: 'Omega Boss', author: 'Electrix', diff: 'demon', stars: 10, speed: 1, mode: 'cube', song: { style: 4 }, colors: { bg: '#160404', g: '#0d0202', line: '#ff4a3d' }, objs: B.o, len: x + 8 };
   }
 
-  return { Builder, list: [stereoPulse, cyberneticWave, spidersLair, neonCore, omegaBoss], waveRun, zig };
+
+  /* ---------- slope helpers ---------- */
+  // a hill: slopes up `h` blocks, a flat top `w` long, slopes back down
+  function hill(B, x, h, w, gentle) {
+    const sw = gentle ? 2 : 1, t = gentle ? 'sL' : 'sl';
+    for (let j = 0; j < h; j++) { B.put(t, x + j * sw, j, 0); for (let k = 0; k < sw; k++) if (j) B.block(x + j * sw + k, 0, 1, j); }
+    const top = x + h * sw; B.block(top, 0, w, h);
+    for (let j = 0; j < h; j++) { const cx = top + w + j * sw; B.put(t, cx, h - 1 - j, 1); for (let k = 0; k < sw; k++) if (h - 1 - j) B.block(cx + k, 0, 1, h - 1 - j); }
+    return top + w + h * sw;
+  }
+  // a diagonal tunnel for the wave: `path` lists the floor height at each column (steps of 1, or 2 when steep)
+  function tube(B, x, bot, top, gap, path, steep) {
+    const t = steep ? 'sS' : 'sl', st = steep ? 2 : 1;
+    for (let i = 0; i < path.length - 1; i++) {
+      const f = path[i], n = path[i + 1], cx = x + i;
+      if (n > f) { B.put(t, cx, f, 0); if (f > bot) B.block(cx, bot, 1, f - bot, 'g'); B.put(t, cx, f + gap, 2); if (f + gap + st < top) B.block(cx, f + gap + st, 1, top - f - gap - st, 'g'); }
+      else if (n < f) { B.put(t, cx, n, 1); if (n > bot) B.block(cx, bot, 1, n - bot, 'g'); B.put(t, cx, n + gap, 3); if (n + gap + st < top) B.block(cx, n + gap + st, 1, top - n - gap - st, 'g'); }
+      else { if (f > bot) B.block(cx, bot, 1, f - bot, 'g'); if (f + gap < top) B.block(cx, f + gap, 1, top - f - gap, 'g'); }
+    }
+    return x + path.length - 1;
+  }
+  const zz = (start, seq) => { const p = [start]; for (const [d, n] of seq) for (let i = 0; i < n; i++) p.push(p[p.length - 1] + d); return p; };
+
+  /* ---------------- 6. SLOPE RUSH (Normal, 4 stars): cube and ball on hills and ramps ---------------- */
+  function slopeRush() {
+    const B = Builder();
+    let x = 12;
+    B.color(2, 'bg', '#1d7a4a', 0); B.color(2, 'g', '#0f4a2c', 0); B.color(2, 'line', '#b6ff8a', 0);
+    B.spikes(x, 1); x += 8;
+    x = hill(B, x, 1, 4) + 4;
+    x = hill(B, x, 2, 5) + 3; B.spikes(x, 2); x += 8;
+    // jump off the top of a hill over a spike pit
+    const h1 = hill(B, x, 2, 2); B.spikes(h1 - 2, 3, 0); x = h1 + 6;
+    // rolling gentle hills
+    x = hill(B, x, 1, 2, true) + 1; x = hill(B, x, 1, 3, true) + 1; B.coin(x - 6, 4); x = hill(B, x, 2, 3, true) + 4;   // coin 1: jump at the top of the big hill
+    B.trig('tp', x, { c: '#b6ff8a', d: 0.3, i: 0.5 });
+    B.spikes(x, 2); x += 9;
+    // a hill with a spike on top
+    const h2 = x; x = hill(B, x, 2, 6); B.spikes(h2 + 4, 1, 2); x += 6;
+    // ball: floor and ceiling ramps
+    B.portal('mb', x, 1); B.color(x, 'bg', '#126a6e', 0.6); x += 8;
+    B.put('b', x, 7, 0); B.put('sl', x + 1, 7, 3); x += 6;
+    x = hill(B, x, 2, 3) + 2;
+    for (let i = 0; i < 4; i++) { B.put('sl', x + i, 7 - i, 3); B.block(x + i, 8 - i, 1, i + 0, 'b'); }
+    B.block(x + 4, 4, 3, 4); x += 10;
+    B.spikes(x, 3); x += 8; B.ceilSpikes(x, 3, 7); B.coin(x + 1, 5); x += 8;   // coin 2: flip through the middle
+    x = hill(B, x, 1, 4) + 6;
+    // back to cube for the finale with a pad up a ramp
+    B.portal('gd', x - 1, 4); B.portal('mc', x, 4); B.color(x, 'bg', '#1d7a4a', 0.6); x += 8;
+    x = hill(B, x, 3, 3) + 2;
+    B.pad('py', x, 0); B.spikes(x + 2, 5); B.plate(x + 4, 2, 4); B.coin(x + 6, 4); x += 14;   // coin 3: up on the ledge
+    x = hill(B, x, 1, 3) + 4; B.spikes(x, 1); x += 8; B.spikes(x, 2); x += 10;
+    return { v: 1, name: 'Slope Rush', author: 'Electrix', diff: 'normal', stars: 4, speed: 1, mode: 'cube', song: { style: 1 }, colors: { bg: '#1d7a4a', g: '#0f4a2c', line: '#b6ff8a' }, objs: B.o, len: x + 8 };
+  }
+
+  /* ---------------- 7. MINI WAVE MAYHEM (Insane, 8 stars): wave and mini wave through sloped tunnels ---------------- */
+  function miniWaveMayhem() {
+    const B = Builder();
+    let x = 12;
+    B.color(2, 'bg', '#2a0a4a', 0); B.color(2, 'line', '#ff6af0', 0);
+    B.spikes(x, 1); x += 8; B.spikes(x, 2); x += 10;
+    // wave through 45 degree tunnels
+    B.portal('mw', x, 4); B.color(x, 'bg', '#3a0a5a', 0.5); x += 6;
+    x = tube(B, x, 0, 10, 3, zz(1, [[0, 4], [1, 5], [0, 2], [-1, 4], [0, 2], [1, 3], [-1, 5], [0, 3]]));
+    B.trig('tp', x, { c: '#ff6af0', d: 0.3, i: 0.5 });
+    x = tube(B, x, 0, 10, 3, zz(0, [[0, 3], [1, 6], [-1, 3], [1, 2], [-1, 5], [0, 4]]));
+    B.coin(x - 2, 2);   // coin 1: end of the second tunnel
+    x += 4;
+    // mini wave: steep tunnels
+    B.portal('zm', x, 4); B.color(x, 'bg', '#0a2a5a', 0.4); B.color(x, 'line', '#6af0ff', 0.4); B.trig('ts', x, { a: 5, d: 0.3 }); x += 6;
+    x = tube(B, x, 0, 10, 3, zz(0, [[0, 3], [2, 3], [0, 3], [-2, 3], [0, 3], [2, 2], [-2, 2], [0, 3]]), true);
+    B.coin(x - 1, 1);   // coin 2
+    x = tube(B, x, 0, 10, 3, zz(0, [[0, 2], [2, 3], [-2, 1], [2, 1], [-2, 3], [0, 4]]), true);
+    x += 3; B.portal('zn', x, 4); x += 4;
+    // faster wave finale
+    B.speed(2, x); B.color(x, 'bg', '#4a0a2a', 0.4); B.color(x, 'line', '#ffb03d', 0.4); x += 4;
+    x = tube(B, x, 0, 10, 4, zz(1, [[0, 4], [1, 4], [-1, 4], [1, 3], [-1, 3], [0, 4], [1, 4], [0, 3]]));
+    B.coin(x - 3, 7);   // coin 3
+    x = tube(B, x, 0, 10, 4, zz(5, [[-1, 4], [0, 3], [1, 2], [-1, 2], [0, 4]]));
+    B.portal('mc', x + 2, 2); B.color(x + 2, 'bg', '#2a0a4a', 0.6); x += 10;
+    B.spikes(x, 2); x += 10;
+    return { v: 1, name: 'Mini Wave Mayhem', author: 'Electrix', diff: 'insane', stars: 8, speed: 1, mode: 'cube', song: { style: 3 }, colors: { bg: '#2a0a4a', g: '#1a0630', line: '#ff6af0' }, objs: B.o, len: x + 8 };
+  }
+
+  return { Builder, list: [stereoPulse, cyberneticWave, spidersLair, neonCore, omegaBoss, slopeRush, miniWaveMayhem], waveRun, zig, hill, tube };
 })();
 if (typeof module !== 'undefined') module.exports = LEVELS;
 /* ============================================================
@@ -1434,17 +1574,54 @@ const R = {
     for (const o of list) {
       const q = sim ? sim.pos(o) : o;
       if (o.def.kind === 'coin' && s && (s.coins & (1 << o.ci)) && !editor) continue;
+      if (s && o.g && s.off[o.g] && !editor) continue;
+      const ga = s && o.g && s.alpha[o.g] != null && !editor ? s.alpha[o.g] : 1; if (ga <= 0.01) continue; c.globalAlpha = ga;
       if (s && s.rails && o.def.kind === 'portal' && o.t !== 'te' && !o.r) {   // in a corridor a portal fills it from floor to ceiling
         const col = PORTAL_COL[o.t] || '#fff', g = c.createLinearGradient(q.x - 10, 0, q.x + 10, 0);
         g.addColorStop(0, rgb(PD.hexRGB(col), 0)); g.addColorStop(0.5, rgb(PD.hexRGB(col), 0.28 + Math.sin(this.t * 8) * 0.06)); g.addColorStop(1, rgb(PD.hexRGB(col), 0));
         c.fillStyle = g; c.fillRect(q.x - 10, s.rails.bot * U, 20, (s.rails.top - s.rails.bot) * U);
       }
-      this.drawObj(o.t, q.x, q.y, o.r, o.p, oc, lc, !!o.g, o, editor);
+      this.drawObj(o.t, q.x, q.y, o.r, o.p, oc, lc, !!o.g, o, editor); c.globalAlpha = 1;
     }
   },
   drawObj(t, x, y, r, p, oc, lc, dyn, o, editor) {
     const c = this.cx, d = PD.OBJ[t], T = this.t; if (!d) return;
+    if (d.kind === 'slope') {   // triangles are drawn without rotating: r picks which corner is solid
+      const b = d.box, x0 = x + b[0], x1 = x + b[2], y0 = y + b[1], y1 = y + b[3], R = r & 3;
+      const pts = R === 0 ? [[x0, y0], [x1, y0], [x1, y1]] : R === 1 ? [[x0, y0], [x1, y0], [x0, y1]] : R === 2 ? [[x0, y0], [x0, y1], [x1, y1]] : [[x0, y1], [x1, y1], [x1, y0]];
+      const edge = R === 0 ? [[x0, y0], [x1, y1]] : R === 1 ? [[x0, y1], [x1, y0]] : R === 2 ? [[x0, y0], [x1, y1]] : [[x0, y1], [x1, y0]];
+      c.save(); c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath();
+      c.fillStyle = 'rgba(4,6,16,.72)'; c.fill(); c.strokeStyle = rgb(oc, 0.5); c.lineWidth = 1.5; c.stroke();
+      c.beginPath(); c.moveTo(edge[0][0], edge[0][1]); c.lineTo(edge[1][0], edge[1][1]); c.strokeStyle = rgb(oc, 0.95); c.lineWidth = 2.6; c.lineCap = 'round'; c.stroke();
+      if (!this.low) { c.strokeStyle = rgb(lc, 0.25); c.lineWidth = 8; c.stroke(); }
+      c.restore(); return;
+    }
     c.save(); c.translate(x, y); c.rotate(-r * Math.PI / 2);
+    if (t === 'ds' || t === 'dx' || t === 'dw') {
+      c.strokeStyle = rgb(oc, 0.35); c.fillStyle = rgb(lc, 0.08); c.lineWidth = 1.6; c.beginPath();
+      if (t === 'ds') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + T * 0.6, rr = i % 2 ? 5 : 13; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); }
+      else if (t === 'dx') { c.moveTo(-11, -11); c.lineTo(11, 11); c.moveTo(-11, 11); c.lineTo(11, -11); }
+      else { for (let i = 0; i <= 30; i++) { const xx = -15 + i, yy = Math.sin(i / 30 * Math.PI * 2 + T * 3) * 6; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } }
+      c.stroke(); c.restore(); return;
+    }
+    if (t === 'X') {
+      c.fillStyle = 'rgba(40,4,8,.85)'; c.fillRect(-13, -13, 26, 26); c.strokeStyle = '#ff3d4d'; c.lineWidth = 2.4; c.strokeRect(-13, -13, 26, 26);
+      c.beginPath(); c.moveTo(-8, -8); c.lineTo(8, 8); c.moveTo(-8, 8); c.lineTo(8, -8); c.stroke();
+      if (!this.low) { c.shadowColor = '#ff3d4d'; c.shadowBlur = 12 + Math.sin(T * 6) * 4; c.strokeRect(-13, -13, 26, 26); }
+      c.restore(); return;
+    }
+    if (t === 'kt') {
+      c.fillStyle = 'rgba(4,6,16,.85)'; c.strokeStyle = rgb(oc, 0.9); c.lineWidth = 1.6; c.lineJoin = 'round';
+      for (let i = 0; i < 4; i++) { const cx = -11 + i * 7.3; c.beginPath(); c.moveTo(cx - 4, -15); c.lineTo(cx + (i % 2 ? 1 : -1), -15 + 8 + (i % 2) * 2); c.lineTo(cx + 4, -15); c.closePath(); c.fill(); c.stroke(); }
+      c.restore(); return;
+    }
+    if (t === 'K' || t === 'kc') {
+      const h = t === 'K' ? 41 : 30;
+      c.beginPath(); c.moveTo(-14, -15); c.lineTo(0, -15 + h); c.lineTo(14, -15); c.closePath();
+      if (t === 'kc') { const g = c.createLinearGradient(0, -15, 0, 15); g.addColorStop(0, rgb(lc, 0.55)); g.addColorStop(1, 'rgba(255,255,255,.85)'); c.fillStyle = g; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(0, -15); c.lineTo(0, 15); c.moveTo(-7, -15); c.lineTo(0, 15); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.stroke(); if (!this.low) { c.shadowColor = rgb(lc, 1); c.shadowBlur = 12; c.stroke(); } }
+      else { c.fillStyle = 'rgba(4,6,16,.85)'; c.fill(); c.strokeStyle = rgb(oc, 0.95); c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke(); c.beginPath(); c.moveTo(-6, -13); c.lineTo(0, 10); c.lineTo(6, -13); c.strokeStyle = rgb(oc, 0.3); c.lineWidth = 1.2; c.stroke(); }
+      c.restore(); return;
+    }
     const lw = 2.2;
     if (d.kind === 'solid' || t === 'd' || t === 'dl') {
       const b = d.box || [-15, -15, 15, 15];
@@ -1466,6 +1643,10 @@ const R = {
       if (!this.low && !deco) { c.strokeStyle = rgb(oc, 0.16); c.lineWidth = 7; c.stroke(); }
       if (t === 'g') { c.strokeStyle = rgb(lc, 0.18); c.lineWidth = 1.2; c.beginPath(); c.moveTo(-15, -15); c.lineTo(15, 15); c.moveTo(-15, 15); c.lineTo(15, -15); c.stroke(); }
       else if (t === 'b') { c.strokeStyle = rgb(oc, 0.12); c.lineWidth = 1; c.strokeRect(-9, -9, 18, 18); }
+      else if (t === 'bb') { c.strokeStyle = rgb(oc, 0.28); c.lineWidth = 1.2; c.beginPath(); for (const yy of [-5, 5]) { c.moveTo(-15, yy); c.lineTo(15, yy); } c.moveTo(0, 5); c.lineTo(0, 15); c.moveTo(-8, -5); c.lineTo(-8, 5); c.moveTo(8, -5); c.lineTo(8, 5); c.moveTo(0, -15); c.lineTo(0, -5); c.stroke(); }
+      else if (t === 'bm') { c.fillStyle = rgb(oc, 0.08); c.fillRect(-12, -12, 24, 24); c.fillStyle = rgb(oc, 0.6); for (const [xx, yy] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) { c.beginPath(); c.arc(xx, yy, 1.8, 0, Math.PI * 2); c.fill(); } }
+      else if (t === 'bl') { c.strokeStyle = rgb(lc, 0.9); c.lineWidth = 2; c.strokeRect(-10, -10, 20, 20); if (!this.low) { c.shadowColor = rgb(lc, 1); c.shadowBlur = 14 + Math.sin(T * 4 + x) * 5; c.strokeRect(-10, -10, 20, 20); c.shadowBlur = 0; } }
+      else if (t === 'bc') { c.fillStyle = rgb(oc, 0.14); c.fillRect(-15, -15, 15, 15); c.fillRect(0, 0, 15, 15); }
     } else if (d.kind === 'hazard') {
       const h = t === 'h' ? 15 : 30;
       c.beginPath(); c.moveTo(-14, -15); c.lineTo(0, -15 + h); c.lineTo(14, -15); c.closePath();
@@ -1473,7 +1654,7 @@ const R = {
       c.strokeStyle = rgb(oc, 0.95); c.lineWidth = lw; c.lineJoin = 'round'; c.stroke();
       c.beginPath(); c.moveTo(-6, -13); c.lineTo(0, -15 + h * 0.5); c.lineTo(6, -13); c.strokeStyle = rgb(oc, 0.3); c.lineWidth = 1.2; c.stroke();
     } else if (d.kind === 'saw') {
-      const rr = d.r, n = t === 'W' ? 14 : 10;
+      const rr = d.r, n = t === 'W' ? 14 : t === 'sw' ? 7 : 10;
       c.rotate(T * (t === 'W' ? -3 : -5));
       c.beginPath();
       for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, rad = i % 2 ? rr * 0.78 : rr; c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); }
@@ -1539,16 +1720,16 @@ const R = {
   drawEditorExtras(t, x, y, r, p, o) {
     const c = this.cx, d = PD.OBJ[t];
     if (d.kind === 'trigger' || t === 'sp') {
-      const col = t === 'sp' ? '#3dff6e' : ({ tc: '#ff5fd2', tz: '#3df0ff', tp: '#ffffff', ts: '#ff9d2b', tm: '#a46bff', tb: '#ff4040' })[t];
+      const col = t === 'sp' ? '#3dff6e' : ({ tc: '#ff5fd2', tz: '#3df0ff', tp: '#ffffff', ts: '#ff9d2b', tm: '#a46bff', tb: '#ff4040', ta: '#9ad8ff', tt: '#ffd23d', tr: '#3dffb0', ti: '#ff7ad8', tf: '#8a8aa8' })[t];
       c.save(); c.translate(x, y);
       c.fillStyle = 'rgba(0,0,0,.6)'; c.strokeStyle = col; c.lineWidth = 2;
       if (t === 'sp') { c.beginPath(); c.moveTo(-12, -14); c.lineTo(14, 0); c.lineTo(-12, 14); c.closePath(); c.fill(); c.stroke(); }
       else { c.fillRect(-14, -14, 28, 28); c.strokeRect(-14, -14, 28, 28); }
       c.setLineDash([4, 6]); c.globalAlpha = 0.35; c.beginPath(); c.moveTo(0, -15 - y); c.lineTo(0, 400); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
       c.scale(1, -1); c.fillStyle = col; c.font = '800 9px Inter'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const lab = t === 'sp' ? 'START' : ({ tc: 'COLOR', tz: 'CAM', tp: 'PULSE', ts: 'SHAKE', tm: 'MOVE', tb: 'BOSS' })[t];
+      const lab = t === 'sp' ? 'START' : ({ tc: 'COLOR', tz: 'CAM', tp: 'PULSE', ts: 'SHAKE', tm: 'MOVE', tb: 'BOSS', ta: 'ALPHA', tt: 'TOGGLE', tr: 'ROTATE', ti: 'INVERT', tf: 'FADE' })[t];
       c.fillText(lab, 0, t === 'sp' ? 24 : 0);
-      if (t === 'tm' && p) { c.fillText('G' + (p.g || 1), 0, 22); }
+      if ((t === 'tm' || t === 'ta' || t === 'tt') && p) { c.fillText('G' + (p.g || 1), 0, 22); }
       if (t === 'tc' && p) { c.fillStyle = p.c || '#fff'; c.fillRect(-10, 16, 20, 6); }
       c.restore();
     }
@@ -1807,6 +1988,11 @@ const R = {
     if (s.pulse) { const k = 1 - (s.t - s.pulse.t0) / s.pulse.d; if (k > 0) { c.fillStyle = rgb(s.pulse.c, k * s.pulse.i * 0.45); c.fillRect(0, 0, this.W, this.H); } }
     if (this.flash > 0) { c.fillStyle = rgb(this.flashCol, this.flash * 0.5); c.fillRect(0, 0, this.W, this.H); this.flash = Math.max(0, this.flash - dt * 3); }
     // soft vignette
+    if (s.fade > 0.001) { c.fillStyle = 'rgba(0,0,0,' + Math.min(1, s.fade) + ')'; c.fillRect(0, 0, this.W, this.H); }
+    // camera rotation and color invert are done on the canvas itself (cheap)
+    const rot = s.cam.rot || 0, inv = s.inv ? Math.max(0, 1 - (s.t - s.inv.t0) / s.inv.d) : 0;
+    const tf = rot ? 'rotate(' + rot.toFixed(2) + 'deg) scale(' + (1 + Math.abs(Math.sin(rot * Math.PI / 180)) * 0.45).toFixed(3) + ')' : '', fl = inv > 0 ? 'invert(' + inv.toFixed(2) + ') hue-rotate(' + (inv * 180).toFixed(0) + 'deg)' : '';
+    if (this.cv.style.transform !== tf) this.cv.style.transform = tf; if (this.cv.style.filter !== fl) this.cv.style.filter = fl;
     if (!this.low) { const g = c.createRadialGradient(this.W / 2, this.H / 2, this.H * 0.35, this.W / 2, this.H / 2, this.H * 0.95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); c.fillStyle = g; c.fillRect(0, 0, this.W, this.H); }
   },
 };
@@ -2105,11 +2291,11 @@ const menuScene = {
    LEVEL EDITOR: grid placing, select/move/copy/rotate, triggers, start positions, playtest, share codes
    ============================================================ */
 const PAL = {
-  blocks: ['b', 'g', 's', 'p', 'd', 'dl'],
-  hazards: ['k', 'h', 'w', 'W'],
+  blocks: ['b', 'g', 'bb', 'bm', 'bl', 'bc', 's', 'p', 'sl', 'sL', 'sS', 'd', 'dl', 'ds', 'dx', 'dw'],
+  hazards: ['k', 'h', 'K', 'kt', 'kc', 'X', 'sw', 'w', 'W'],
   orbs: ['py', 'pp', 'pr', 'pb', 'oy', 'op', 'or', 'ob', 'og', 'ok', 'dg', 'dp'],
   portals: ['mc', 'ms', 'mb', 'mu', 'mw', 'mr', 'mi', 'mg', 'gd', 'gu', 'zm', 'zn', 'du', 'dn', 'xm', 'xn', 'te', 'tx', 'v0', 'v1', 'v2', 'v3', 'v4'],
-  triggers: ['tc', 'tz', 'tp', 'ts', 'tm', 'tb'],
+  triggers: ['tc', 'tz', 'tp', 'ts', 'tm', 'ta', 'tt', 'tr', 'ti', 'tf', 'tb'],
   coins: ['c', 'sp'],
 };
 const CAT_NAMES = { blocks: 'Blocks', hazards: 'Hazards', orbs: 'Orbs & pads', portals: 'Portals', triggers: 'Triggers', coins: 'Coins & start' };
@@ -2289,6 +2475,12 @@ const ED = {
     else if (t === 'ts') { num('a', 'Strength', 1, 8); num('d', 'Time (s)', 0.05, 0.4); }
     else if (t === 'tm') { num('g', 'Group ID to move', 1, 1); num('dx', 'Move right (blocks)', 0.5, 0); num('dy', 'Move up (blocks)', 0.5, -3); num('d', 'Time (s)', 0.05, 0.5); sel1('e', 'Easing', [['io', 'Smooth'], ['lin', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out'], ['bounce', 'Bounce']], 'io'); }
     else if (t === 'tb') { sel1('a', 'Boss action', [['enter', 'Boss enters'], ['laser', 'Fire laser'], ['fire', 'Fire saws'], ['move', 'Move boss'], ['hurt', 'Boss takes a hit'], ['exit', 'Boss explodes']], 'laser'); num('y0', 'Laser bottom (blocks)', 0.5, 3); num('y1', 'Laser top (blocks)', 0.5, 5); num('w', 'Warning time (s)', 0.05, 0.7); num('d', 'Laser time (s)', 0.05, 0.35); num('y', 'Height for saws / boss (blocks)', 0.5, 5); num('n', 'Saw count', 1, 1); num('gap', 'Saw spacing (blocks)', 0.5, 2); num('v', 'Saw speed', 10, 260); num('hp', 'Boss health', 1, 3); }
+    else if (t === 'ta') { num('g', 'Group ID', 1, 1); num('o', 'See-through (0 hidden – 1 solid)', 0.1, 0.3); num('d', 'Fade time (s)', 0.05, 0.5); }
+    else if (t === 'tt') { num('g', 'Group ID', 1, 1); sel1('on', 'Turn the group', [[0, 'Off (gone: no collisions)'], [1, 'On (back again)']], 0); }
+    else if (t === 'tr') { num('a', 'Tilt the camera (degrees)', 5, 10); num('d', 'Time (s)', 0.05, 0.6); }
+    else if (t === 'ti') { num('d', 'Flash time (s)', 0.05, 0.5); }
+    else if (t === 'tf') { num('o', 'Darkness (0 none – 1 black)', 0.1, 0.6); num('d', 'Time (s)', 0.05, 0.5); }
+    else if (d.kind === 'slope') f.push('<div class="dim" style="font-size:12px">Rotate to choose the corner: floor up, floor down, ceiling up, ceiling down. Cubes and balls run along slopes, and the wave slides on them (use the steep slope for the mini wave).</div>');
     else if (t === 'dg' || t === 'dp') num('a', 'Dash angle (degrees, up is positive)', 5, 0);
     else if (d.mode && PD.FLIGHT[d.mode]) { num('h', 'Corridor height (blocks, blank = auto)', 1, ''); num('b', 'Corridor bottom (blocks, blank = auto)', 1, ''); }
     else if (t === 'sp') { sel1('m', 'Mode', PD.MODES.map(m => [m, m[0].toUpperCase() + m.slice(1)]), 'cube'); sel1('v', 'Speed', PD.SPEED_NAMES.map((n, i) => [i, n]), 1); sel1('gs', 'Gravity', [[1, 'Normal'], [-1, 'Upside down']], 1); sel1('mini', 'Size', [['', 'Normal'], ['1', 'Mini']], ''); sel1('dual', 'Dual', [['', 'Off'], ['1', 'On']], ''); }
@@ -2299,7 +2491,7 @@ const ED = {
       const k = inp.dataset.k, v = inp.value, q = o[4] = o[4] || {};
       if (v === '' || v == null) delete q[k];
       else if (inp.type === 'number') q[k] = +v;
-      else if (k === 'v' || k === 'gs') q[k] = +v;
+      else if (k === 'v' || k === 'gs' || k === 'on') q[k] = +v;
       else if (k === 'mini' || k === 'dual') { if (v) q[k] = true; else delete q[k]; }
       else q[k] = v;
       if (k === 'g' && !q.g) delete q.g;
@@ -2506,7 +2698,7 @@ const UI = {
   /* stats */
   fillStats() {
     const S = SAVE.stats, h = Math.floor(S.playTime / 3600), m = Math.floor(S.playTime / 60) % 60;
-    $('stGrid').innerHTML = [[totalStars() + '/35', 'Stars'], [totalCoins() + '/15', 'Secret coins'], [S.completions, 'Levels beaten'], [S.jumps.toLocaleString(), 'Jumps'], [S.attempts.toLocaleString(), 'Attempts'], [S.deaths.toLocaleString(), 'Crashes'], [S.orbs.toLocaleString(), 'Orbs & pads'], [S.onlineBeat, 'Online beaten'], [(h ? h + 'h ' : '') + m + 'm', 'Play time']].map(([v, l]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('');
+    $('stGrid').innerHTML = [[totalStars() + '/' + MAIN.reduce((a, L) => a + L.stars, 0), 'Stars'], [totalCoins() + '/' + MAIN.length * 3, 'Secret coins'], [S.completions, 'Levels beaten'], [S.jumps.toLocaleString(), 'Jumps'], [S.attempts.toLocaleString(), 'Attempts'], [S.deaths.toLocaleString(), 'Crashes'], [S.orbs.toLocaleString(), 'Orbs & pads'], [S.onlineBeat, 'Online beaten'], [(h ? h + 'h ' : '') + m + 'm', 'Play time']].map(([v, l]) => '<div><b>' + v + '</b><span>' + l + '</span></div>').join('');
     $('stLv').innerHTML = MAIN.map(L => { const r = SAVE.lv[L.id] || { best: 0, prac: 0, coins: 0, att: 0 }; return '<div class="item">' + emblem(L.diff, L.stars, 44) + '<div class="grow"><div class="t">' + esc(L.name) + '</div><div class="s">Normal ' + r.best + '% · Practice ' + r.prac + '% · ' + r.att + ' attempts</div></div><div class="coins">' + [0, 1, 2].map(i => '<div class="coin ' + (r.coins & (1 << i) ? 'got' : '') + '" style="width:18px;height:18px"></div>').join('') + '</div></div>'; }).join('');
     $('stAch').innerHTML = ACH.map(a => '<div class="ach ' + (SAVE.ach[a.id] ? 'on' : '') + '"><b>' + (SAVE.ach[a.id] ? '🏆 ' : '🔒 ') + a.n + '</b><span>' + a.d + '</span></div>').join('');
     Online.top();
