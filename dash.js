@@ -28,7 +28,7 @@ module.exports = function (bluu) {
     for (const o of L.objs) {
       if (!Array.isArray(o) || !TYPES.has(o[0])) continue;
       if (o[0] === 'c' && ++coins > 3) continue;
-      const out = [o[0], Math.round(num(o[1], -50, 30000)), Math.round(num(o[2], -20, 200)), num(o[3], 0, 3) | 0];
+      const out = [o[0], Math.round(num(o[1], -50, 30000) * 4) / 4, Math.round(num(o[2], -20, 200) * 4) / 4, Math.round(num(o[3], 0, 3.5) * 2) / 2];   // quarter-block positions, 45 degree turns
       if (o[4] && typeof o[4] === 'object') {
         const p = {};
         for (const k of Object.keys(o[4]).slice(0, 16)) { const v = o[4][k]; if (typeof v === 'number' && Number.isFinite(v)) p[clean(k, 4)] = Math.max(-9999, Math.min(9999, v)); else if (typeof v === 'string') p[clean(k, 4)] = clean(v, 12); else if (typeof v === 'boolean') p[clean(k, 4)] = v; }
@@ -48,7 +48,7 @@ module.exports = function (bluu) {
   }
   const uploads = new Map(), plays = new Map(), active = new Map();   // active: who has the game open (for the Bluu player count)
   setInterval(() => { uploads.clear(); plays.clear(); }, 3600000);
-  const pub = (l) => ({ id: l.id, name: l.name, author: l.author, diff: (l.rating && l.rating.diff) || l.diff, likes: l.likes || 0, plays: l.plays || 0, beats: l.beats || 0, objs: l.objs || 0, created: l.created, stars: (l.rating && l.rating.stars) || 0, feat: (l.rating && l.rating.feat) || 0, ncom: l.ncom || 0 });
+  const pub = (l) => ({ id: l.id, name: l.name, author: l.author, diff: l.rating && l.rating.stars ? l.rating.diff : 'na', req: l.diff, likes: l.likes || 0, plays: l.plays || 0, beats: l.beats || 0, objs: l.objs || 0, created: l.created, stars: (l.rating && l.rating.stars) || 0, feat: (l.rating && l.rating.feat) || 0, ncom: l.ncom || 0 });
   // main level stars (must match the game: Stereo Pulse, Cybernetic Wave, Spider's Lair, Neon Core, Omega Boss, Slope Rush, Mini Wave Mayhem)
   const MAIN_STARS = [2, 5, 8, 10, 10, 4, 8];
   const comments = new Map();   // used when there is no database
@@ -150,7 +150,7 @@ module.exports = function (bluu) {
     if (route === 'rate') {
       if (!a.dev) return { ok: false, error: 'Only the Bluu developer can rate levels.' };
       const l = await getOne(clean(body.id, 12)); if (!l) return { ok: false, error: 'Level not found.' };
-      const stars = num(body.stars, 0, 10) | 0, feat = num(body.feat, 0, 2) | 0, diff = DIFFS.includes(body.diff) ? body.diff : l.diff;
+      const stars = num(body.stars, 0, 10) | 0, feat = num(body.feat, 0, 3) | 0, diff = DIFFS.includes(body.diff) ? body.diff : l.diff;
       if (!stars) { await update(l.id, { $set: { rating: null } }); return { ok: true, rating: null }; }
       const rating = { stars, feat, diff, t: (l.rating && l.rating.t) || Date.now(), by: a.username };
       await update(l.id, { $set: { rating } });
