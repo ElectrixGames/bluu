@@ -69,6 +69,7 @@ textarea{resize:vertical;width:100%;font-family:ui-monospace,monospace;font-size
 /* play HUD */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
 #hud.on{display:block}
+#edFree.on{background:#3df0ff;color:#001}
 #prog{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,60vw);height:12px;border-radius:9px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);overflow:hidden}
 #prog i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#9dff3d,#3df0ff);box-shadow:0 0 10px #3df0ff}
 #pct{position:absolute;top:max(26px,calc(env(safe-area-inset-top) + 14px));left:50%;transform:translateX(-50%);font:800 16px "Exo 2";text-shadow:0 2px 4px #000}
@@ -78,6 +79,12 @@ textarea{resize:vertical;width:100%;font-family:ui-monospace,monospace;font-size
 #pracBtns button{width:62px;height:62px;border-radius:18px;font-size:24px}
 #pracTag{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + 36px));left:50%;transform:translateX(-50%);display:none}
 #pracTag.on{display:block}
+/* online level cards */
+.olv{cursor:pointer;transition:transform .12s}.olv:hover{transform:translateX(3px)}
+.olv.f1{box-shadow:inset 0 0 0 1px #ffd23d66}.olv.f2{box-shadow:inset 0 0 0 1px #ff7a2b,0 0 16px #ff5a1f55;background:linear-gradient(90deg,#ff5a1f22,transparent)}.olv.f3{box-shadow:inset 0 0 0 2px #ff3dc8,0 0 22px #c13dff77;background:linear-gradient(90deg,#c13dff2a,#ff3d6a14,transparent)}
+.fb{font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff2a;vertical-align:middle}.fb.f1{color:#ffd23d;border-color:#ffd23d}.fb.f2{color:#ff9d2b;border-color:#ff7a2b;text-shadow:0 0 8px #ff5a1f}.fb.f3{color:#fff;border-color:#ff3dc8;background:linear-gradient(90deg,#c13dff,#ff3d6a);animation:fbg 1.6s ease-in-out infinite alternate}@keyframes fbg{to{box-shadow:0 0 14px #ff3dc8}}
+.ratebox{border:1px solid #ffd23d55;background:#ffd23d0d;border-radius:14px;padding:10px 12px}.item.me{box-shadow:inset 0 0 0 1px var(--lime)}
+#ncTag{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + 36px));right:16px;display:none}#ncTag.on{display:block}
 #fps{position:absolute;left:12px;top:12px;font:600 11px ui-monospace,monospace;color:#9fe;display:none}
 /* overlays */
 .ovl{position:fixed;inset:0;z-index:30;display:none;background:rgba(2,3,10,.45)}
@@ -159,6 +166,7 @@ label.f{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--dim);tex
 
 <div id="hud">
   <div id="prog"><i></i></div><div id="pct">0%</div>
+  <div id="ncTag" class="tag" style="background:rgba(160,120,255,.2);border-color:#a078ff">👻 NOCLIP</div>
   <div id="pracTag" class="tag" style="background:rgba(61,255,139,.18);border-color:#3dff8b">Practice</div>
   <button id="pauseBtn" class="btn icon glass">❚❚</button>
   <div id="pracBtns"><button id="cpAdd" class="btn glass" title="Place checkpoint (Z)">◆</button><button id="cpDel" class="btn glass" title="Remove checkpoint (X)">✕</button></div>
@@ -203,7 +211,7 @@ label.f{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--dim);tex
 <div id="online" class="screen">
   <div class="top"><button class="btn small back glass" data-go="home">← Back</button></div>
   <div class="panel glass wide scroll">
-    <div class="row" style="justify-content:space-between"><h2 class="h">Online levels</h2><div class="seg" id="onSort"><button data-s="new" class="on">Newest</button><button data-s="top">Most liked</button><button data-s="plays">Most played</button></div></div>
+    <div class="row" style="justify-content:space-between"><h2 class="h">Online levels</h2><div class="row" style="gap:8px"><div class="seg" id="onSort"><button data-s="new" class="on">Newest</button><button data-s="rated">Rated</button><button data-s="featured">Featured</button><button data-s="top">Liked</button><button data-s="plays">Played</button></div><button class="btn small glass" id="onBoard">🏆</button></div></div>
     <div class="row" style="margin:10px 0 14px"><input id="onSearch" placeholder="Search levels or creators" style="flex:1"><button class="btn small glass" id="onGo">Search</button></div>
     <div class="list" id="onList"><div class="dim">Loading…</div></div>
   </div>
@@ -253,7 +261,7 @@ label.f{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--dim);tex
     <button class="btn" id="edExit">← Exit</button><span class="sep"></span>
     <button class="btn on" data-tool="build">✚ Build</button><button class="btn" data-tool="select">⬚ Select</button><button class="btn" data-tool="erase">⌫ Erase</button><span class="sep"></span>
     <button class="btn" id="edUndo" title="Undo (Ctrl+Z)">↶</button><button class="btn" id="edRedo" title="Redo (Ctrl+Y)">↷</button>
-    <button class="btn" id="edRot" title="Rotate (R)">⟳</button><button class="btn" id="edCopy" title="Copy (Ctrl+C)">⧉</button><button class="btn" id="edPaste" title="Paste (Ctrl+V)">📋</button><button class="btn" id="edDel" title="Delete">🗑</button><span class="sep"></span>
+    <button class="btn" id="edRot" title="Rotate 90° (R)">⟳</button><button class="btn" id="edRot45" title="Rotate 45° (Shift+R)" style="font-size:12px">45°</button><button class="btn" id="edFlipH" title="Flip left-right (F)">⇋</button><button class="btn" id="edFlipV" title="Flip upside down (Shift+F)">⇅</button><button class="btn" id="edFree" title="Grid snap on/off: place between gridlines (G)" style="font-size:12px">#</button><button class="btn" id="edCopy" title="Copy (Ctrl+C)">⧉</button><button class="btn" id="edPaste" title="Paste (Ctrl+V)">📋</button><button class="btn" id="edDel" title="Delete">🗑</button><span class="sep"></span>
     <button class="btn" id="edSettings">⚙ Level</button><button class="btn" id="edSave">💾 Save</button><button class="btn" id="edExport">⇪ Share</button>
     <span style="flex:1"></span>
     <button class="btn" id="edTestSP" title="Play from the selected start position">▶ From start pos</button><button class="btn lime" id="edTest">▶ Playtest</button>
@@ -321,7 +329,7 @@ const PD = (function () {
   // physics per mode. g = pull toward the floor, max = fastest fall, plus mode-specific numbers
   const PH = {
     cube:   { g: 2860, max: 810, jump: 614, mjump: 520, rot: 420 },
-    ship:   { g: 1300, up: 1720, max: 430, mmax: 380 },
+    ship:   { g: 1180, up: 1500, max: 390, mmax: 350, damp: 1.6 },
     ball:   { g: 2000, max: 700, flip: 230 },
     ufo:    { g: 1900, max: 640, hop: 470, mhop: 410 },
     wave:   { slope: 1, mslope: Math.tan(Math.PI / 3) },
@@ -422,7 +430,11 @@ const PD = (function () {
   /* -------- small helpers -------- */
   function rotBox(b, r) {   // rotate a cell-local box by r * 90 degrees clockwise
     let [x0, y0, x1, y1] = b;
-    for (let i = 0; i < (r & 3); i++) { const nx0 = y0, nx1 = y1, ny0 = -x1, ny1 = -x0; x0 = nx0; x1 = nx1; y0 = ny0; y1 = ny1; }
+    for (let i = 0; i < (Math.floor(r) & 3); i++) { const nx0 = y0, nx1 = y1, ny0 = -x1, ny1 = -x0; x0 = nx0; x1 = nx1; y0 = ny0; y1 = ny1; }
+    if (r % 1) {   // turned 45 degrees: a fair square hitbox around the turned shape
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, h = Math.SQRT1_2, ncx = (cx + cy) * h, ncy = (cy - cx) * h, e = ((x1 - x0) + (y1 - y0)) / 2 * h * 0.72;
+      return [ncx - e, ncy - e, ncx + e, ncy + e];
+    }
     return [x0, y0, x1, y1];
   }
   const hexRGB = (h) => { h = String(h || '#000').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -438,7 +450,8 @@ const PD = (function () {
     const raw = (L.objs || []).slice().sort((a, b) => a[1] - b[1] || a[2] - b[2]);
     for (const r of raw) {
       const def = OBJ[r[0]]; if (!def) continue;
-      const o = { id: id++, t: r[0], def, x: (r[1] + 0.5) * U, y: (r[2] + 0.5) * U, r: (r[3] | 0) & 3, p: r[4] || {}, g: (r[4] && r[4].g) | 0 };
+      let rr = (((Math.round((+r[3] || 0) * 2) / 2) % 4) + 4) % 4; if (rr % 1 && !(def.kind === 'solid' || def.kind === 'hazard' || def.kind === 'deco' || def.kind === 'saw')) rr = Math.floor(rr);
+      const o = { id: id++, t: r[0], def, x: (+r[1] + 0.5) * U, y: (+r[2] + 0.5) * U, r: rr, p: r[4] || {}, g: (r[4] && r[4].g) | 0 };
       if (def.kind === 'saw' && r[0] === 'W') { o.x = (r[1] + 0.5) * U; o.y = (r[2] + 0.5) * U; }
       lv.objs.push(o);
       if (def.kind !== 'trigger' && def.kind !== 'mark' && def.kind !== 'deco' && def.kind !== 'speed') maxX = Math.max(maxX, r[1] + 1);
@@ -605,7 +618,7 @@ const PD = (function () {
           else { p.vy = Math.max(-ph.max, p.vy - ph.g * dt); }
         } else if (M === 'ship') {
           const mx = mini ? ph.mmax : ph.max, k = mini ? 1.2 : 1;
-          p.vy += (held ? ph.up : -ph.g) * k * dt; p.vy = Math.max(-mx, Math.min(mx * (p.vy > mx ? 3 : 1), p.vy));
+          p.vy += (held ? ph.up : -ph.g) * k * dt; p.vy -= p.vy * ph.damp * dt; p.vy = Math.max(-mx, Math.min(mx * (p.vy > mx ? 3 : 1), p.vy));
           if (p.vy > mx) p.vy = Math.max(mx, p.vy - 2600 * dt);
         } else if (M === 'ball') {
           if (p.grounded && p.buf > 0) { p.gs = -p.gs; p.vy = -ph.flip; p.grounded = false; p.buf = 0; p.jumps++; s.ev.push({ e: 'flip', x: p.x, y: p.y }); }
@@ -679,7 +692,8 @@ const PD = (function () {
         if (p.grounded) { const r90 = Math.PI / 2; p.rot = Math.round(p.rot / r90) * r90; }
         else p.rot += (PH.cube.rot * Math.PI / 180) * dt * p.gs * (mini ? 1.25 : 1);
       } else if (M === 'ball') p.rot += (vx / (hs || 15)) * dt * p.gs;
-      else if (M === 'ship' || M === 'wave') p.rot = Math.atan2(p.vy * p.gs, vx);
+      else if (M === 'ship') { const want = Math.atan2(p.vy * p.gs, vx); let dr = (want - p.rot) % (Math.PI * 2); if (dr > Math.PI) dr -= Math.PI * 2; if (dr < -Math.PI) dr += Math.PI * 2; p.rot += dr * Math.min(1, dt * 14); }   // the ship tilts smoothly
+      else if (M === 'wave') p.rot = Math.atan2(p.vy * p.gs, vx);
       else if (M === 'swing') p.rot = Math.atan2(p.vy * p.gs, vx) * 0.5;
       else p.rot = 0;
       if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 5);
@@ -822,6 +836,7 @@ const PD = (function () {
     }
     die(p, o) {
       const s = this.s; if (s.dead) return;
+      if (this.opt.noclip) { if (!s.ncT || s.t - s.ncT > 0.25) s.ev.push({ e: 'noclip', x: p.x, y: p.y }); s.ncT = s.t; s.noclipHits = (s.noclipHits || 0) + 1; if (!o) { p.y = 15 + (p.mode === 'cube' ? 0 : 60); p.vy = 0; } return; }   // developer noclip: nothing can kill you
       s.dead = true; p.alive = false; s.deadAt = { x: p.x, y: p.y, by: o ? o.t : 'boss' };
       s.ev.push({ e: 'death', x: p.x, y: p.y });
     }
@@ -2006,19 +2021,22 @@ const MAIN = LEVELS.list.map((f, i) => { const L = f(); L.id = 'm' + i; return L
 const PALETTE = ['#3df0ff', '#3dbbff', '#5b7cff', '#a46bff', '#ff3dc8', '#ff5f8f', '#ff4a3d', '#ff9d2b', '#ffd23d', '#c8ff3d', '#5fff5f', '#3dff9d', '#ffffff', '#b8c2d9', '#4a5068', '#111118'];
 const SKINS = [{ n: 'Core' }, { n: 'Visor', stars: 2 }, { n: 'Diamond', coins: 3 }, { n: 'Circuit', stars: 7 }, { n: 'Bolt', coins: 6 }, { n: 'Target', stars: 15 }, { n: 'Split', coins: 10 }, { n: 'Hex', stars: 35 }];
 const TRAILS = [{ id: 'standard', n: 'Standard' }, { id: 'rainbow', n: 'Rainbow', stars: 5 }, { id: 'fire', n: 'Fire', coins: 5 }, { id: 'ghost', n: 'Ghost', stars: 25 }];
-const DIFFS = { auto: { n: 'Auto', c: '#9aa6cf' }, easy: { n: 'Easy', c: '#3dbbff' }, normal: { n: 'Normal', c: '#5fff5f' }, hard: { n: 'Hard', c: '#ffd23d' }, harder: { n: 'Harder', c: '#ff9d2b' }, insane: { n: 'Insane', c: '#ff3dc8' }, demon: { n: 'Demon', c: '#ff4a3d' }, extreme: { n: 'Extreme Demon', c: '#c13dff' } };
+const DIFFS = { na: { n: 'N/A', c: '#7a7f99' }, auto: { n: 'Auto', c: '#9aa6cf' }, easy: { n: 'Easy', c: '#3dbbff' }, normal: { n: 'Normal', c: '#5fff5f' }, hard: { n: 'Hard', c: '#ffd23d' }, harder: { n: 'Harder', c: '#ff9d2b' }, insane: { n: 'Insane', c: '#ff3dc8' }, demon: { n: 'Demon', c: '#ff4a3d' }, extreme: { n: 'Extreme Demon', c: '#c13dff' } };
 
 const SAVE = Object.assign({
   v: 1, stats: { jumps: 0, attempts: 0, deaths: 0, orbs: 0, completions: 0, onlineBeat: 0, created: 0, uploaded: 0, playTime: 0 },
   lv: {}, look: { skin: 0, c1: '#3df0ff', c2: '#ff3dc8', glow: true, trail: 'standard' }, ach: {},
   set: { mus: 80, sfx: 80, autoRetry: true, showPct: true, showHit: false, hitTrail: false, low: false, fps: false, speed: 1 },
-  custom: [], liked: {},
+  custom: [], liked: {}, rated: {},
 }, store.get('pd.save', {}));
 for (const k of ['stats', 'look', 'set']) SAVE[k] = Object.assign({ stats: { jumps: 0, attempts: 0, deaths: 0, orbs: 0, completions: 0, onlineBeat: 0, created: 0, uploaded: 0, playTime: 0 }, look: { skin: 0, c1: '#3df0ff', c2: '#ff3dc8', glow: true, trail: 'standard' }, set: { mus: 80, sfx: 80, autoRetry: true, showPct: true, showHit: false, hitTrail: false, low: false, fps: false, speed: 1 } }[k], SAVE[k] || {});
 let saveTimer = 0;
 function save(sync) { store.set('pd.save', SAVE); if (sync !== false) { clearTimeout(saveTimer); saveTimer = setTimeout(syncUp, 2500); } }
 function lvRec(id) { return SAVE.lv[id] || (SAVE.lv[id] = { best: 0, prac: 0, coins: 0, done: false, att: 0, jumps: 0 }); }
-function totalStars() { let s = 0; MAIN.forEach(L => { if (SAVE.lv[L.id] && SAVE.lv[L.id].done) s += L.stars; }); return s; }
+function mainStars() { let s = 0; MAIN.forEach(L => { if (SAVE.lv[L.id] && SAVE.lv[L.id].done) s += L.stars; }); return s; }
+function ratedStars() { let s = 0; for (const k in SAVE.rated || {}) s += SAVE.rated[k] | 0; return s; }
+function totalStars() { return mainStars() + ratedStars(); }
+function devNoclip() { return !!(Bluu.dev && SAVE.set.noclip); }
 function totalCoins() { let c = 0; MAIN.forEach(L => { const r = SAVE.lv[L.id]; if (r) for (let i = 0; i < 3; i++) if (r.coins & (1 << i)) c++; }); return c; }
 function unlocked(it) { return (!it.stars || totalStars() >= it.stars) && (!it.coins || totalCoins() >= it.coins); }
 function reqText(it) { return it.stars ? '★ ' + it.stars : it.coins ? '◉ ' + it.coins : ''; }
@@ -2033,7 +2051,7 @@ const ACH = [
   ...MAIN.map((L, i) => ({ id: 'lv' + i, n: ['Tuned In', 'Wave Rider', 'Web Walker', 'Core Meltdown', 'Omega Down'][i], d: 'Beat ' + L.name, f: () => !!(SAVE.lv[L.id] && SAVE.lv[L.id].done) })),
   { id: 'coins3', n: 'Treasure Hunter', d: 'Get all 3 coins in one level', f: () => MAIN.some(L => SAVE.lv[L.id] && SAVE.lv[L.id].coins === 7) },
   { id: 'coinsall', n: 'Golden Touch', d: 'Collect all 15 secret coins', f: () => totalCoins() >= 15 },
-  { id: 'stars', n: 'Star Collector', d: 'Earn all 35 stars', f: () => totalStars() >= 35 },
+  { id: 'stars', n: 'Star Collector', d: 'Earn every star in the main levels', f: () => mainStars() >= MAIN.reduce((a, L) => a + L.stars, 0) },
   { id: 'prac', n: 'Practice Makes Perfect', d: 'Finish a level in practice mode', f: () => Object.values(SAVE.lv).some(r => r.prac >= 100) },
   { id: 'close', n: 'So Close', d: 'Crash at 90% or higher', f: () => !!SAVE.ach._close },
   { id: 'orbs', n: 'Orb Hopper', d: 'Use 500 orbs and pads', f: () => SAVE.stats.orbs >= 500 },
@@ -2100,7 +2118,9 @@ const G = {
     this.ref = ref; this.L = ref.L; this.practice = !!practice; this.cps = []; this.attempt = 1;
     this.lv = PD.load(this.L); R.prep(this.lv);
     this.startOpt = ref.start || null;
-    this.sim = new PD.Sim(this.lv, { start: this.startOpt });
+    this.ncRun = devNoclip();
+    this.sim = new PD.Sim(this.lv, { start: this.startOpt, noclip: this.ncRun });
+    $('ncTag').classList.toggle('on', this.ncRun);
     this.song = this.L.song || { style: 0 };
     AUD.custom = null;
     const songKey = ref.kind === 'main' ? ref.id : ref.kind === 'custom' || ref.kind === 'test' ? 'c:' + (ref.cid || '') : null;
@@ -2114,6 +2134,7 @@ const G = {
   },
   spawn(first) {
     const s0 = this.cps.length ? this.cps[this.cps.length - 1] : null;
+    if (!this.cps.length) { this.ncRun = devNoclip(); this.sim.opt.noclip = this.ncRun; $('ncTag').classList.toggle('on', this.ncRun); }
     if (s0) { this.sim.restore(s0.snap); }
     else this.sim.reset(this.startOpt);
     R.resetFx(); R.shake = 0;
@@ -2187,7 +2208,8 @@ const G = {
     AUD.sfxComplete(); R.flash = 0.7; R.flashCol = [255, 255, 255];
     const p = s.players[0]; for (let i = 0; i < 4; i++) R.burst(p.x + 60, p.y, PALETTE[i * 3], 20, 500, 1, 6);
     const ref = this.ref, L = this.L, out = { firstClear: false, coins: 0, newCoins: 0, stars: 0 };
-    if (ref.kind === 'test') { if (!this.practice && !this.startOpt) ED.verified(); }
+    if (this.ncRun) { toast('Noclip run: progress not saved'); }
+    else if (ref.kind === 'test') { if (!this.practice && !this.startOpt) ED.verified(); }
     else {
       const r = lvRec(L.id || ref.id); r.jumps += this.runJumps;
       if (this.practice) r.prac = 100;
@@ -2338,21 +2360,54 @@ const ED = {
 
   /* ---------- coordinates ---------- */
   toWorld(px, py) { const d = R.dpr; return [this.camX + px * d / this.zoom, this.camY + (R.H - py * d) / this.zoom]; },
-  cellAt(px, py) { const [x, y] = this.toWorld(px, py); return [Math.floor(x / PD.U), Math.floor(y / PD.U)]; },
-  objsAt(cx, cy) { return this.L.objs.filter(o => o[1] === cx && o[2] === cy); },
+  // with grid snap off you can place between the gridlines (quarter-block steps)
+  cellAt(px, py) { const [x, y] = this.toWorld(px, py); if (this.free) return [Math.round((x / PD.U - 0.5) * 4) / 4, Math.round((y / PD.U - 0.5) * 4) / 4]; return [Math.floor(x / PD.U), Math.floor(y / PD.U)]; },
+  objsAt(cx, cy) { return this.L.objs.filter(o => Math.abs(o[1] - cx) < 0.5 && Math.abs(o[2] - cy) < 0.5); },
+  toggleFree() { this.free = !this.free; toast(this.free ? 'Free placing: objects go between the gridlines' : 'Snapping to the grid'); const b = $('edFree'); if (b) b.classList.toggle('on', this.free); },
 
   /* ---------- editing ---------- */
   place(cx, cy) {
     if (cy < -1 || cy > 120) return;
     const t = this.pick, d = PD.OBJ[t];
-    if (this.objsAt(cx, cy).some(o => o[0] === t)) return;
+    if (this.L.objs.some(o => o[0] === t && Math.abs(o[1] - cx) < 0.01 && Math.abs(o[2] - cy) < 0.01)) return;
     // only one solid per cell (replace), keep decorations stacked
     const p = d.def ? Object.assign({}, d.def) : t === 'sp' ? { m: 'cube', v: 1, gs: 1 } : (t === 'dg' || t === 'dp') ? { a: 0 } : null;
     const o = p ? [t, cx, cy, this.rot, p] : [t, cx, cy, this.rot];
     this.L.objs.push(o); this.sel.clear(); this.sel.add(o);
   },
   eraseAt(cx, cy) { const a = this.objsAt(cx, cy); if (!a.length) return false; const o = a[a.length - 1]; this.L.objs.splice(this.L.objs.indexOf(o), 1); this.sel.delete(o); return true; },
-  rotateSel() { if (!this.sel.size) { this.rot = (this.rot + 1) & 3; toast('Placing rotated ' + this.rot * 90 + '°'); return; } this.snapshot(); for (const o of this.sel) o[3] = ((o[3] | 0) + 1) & 3; this.changed(); },
+  // turn things by 90 or 45 degrees. A selection of several objects turns as one piece around its middle.
+  canHalf(t) { const k = PD.OBJ[t].kind; return k === 'solid' || k === 'hazard' || k === 'deco' || k === 'saw'; },
+  rotateSel(step) {
+    step = step || 1;
+    if (!this.sel.size) { this.rot = (((this.rot || 0) + step) % 4 + 4) % 4; if (!this.canHalf(this.pick)) this.rot = Math.round(this.rot) % 4; toast('Placing rotated ' + this.rot * 90 + '°'); return; }
+    this.snapshot();
+    const sel = [...this.sel], piv = this.pivot(sel); if (!this.free) { const fx = piv[0] - Math.floor(piv[0]); piv[1] = Math.round(piv[1] - fx) + fx; }   // keep grid objects on the grid after a turn
+    const a = -step * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+    for (const o of sel) {
+      const t = o[0], d = PD.OBJ[t];
+      if (d.kind === 'slope') { if (step % 1) continue; o[3] = ((o[3] | 0) + (step > 0 ? 1 : 3)) & 3; }   // slopes only turn in quarter steps
+      else { let r = (+o[3] || 0) + step; if (step % 1 && !this.canHalf(t)) r = Math.round(r); o[3] = ((r % 4) + 4) % 4; }
+      if (sel.length > 1) { const dx = o[1] + 0.5 - piv[0], dy = o[2] + 0.5 - piv[1]; o[1] = this.snapPos(piv[0] + dx * c - dy * s - 0.5); o[2] = this.snapPos(piv[1] + dx * s + dy * c - 0.5); }
+    }
+    this.changed();
+  },
+  pivot(sel) { const xs = sel.map(o => o[1] + 0.5), ys = sel.map(o => o[2] + 0.5); return [Math.round((Math.min(...xs) + Math.max(...xs)) / 2 * 2) / 2, Math.round((Math.min(...ys) + Math.max(...ys)) / 2 * 2) / 2]; },
+  snapPos(v) { return this.free ? Math.round(v * 4) / 4 : (Math.abs(v - Math.round(v)) < 0.01 ? Math.round(v) : Math.round(v * 4) / 4); },
+  // mirror the selection left-right (h) or up-down (v), as one piece
+  flipSel(h) {
+    if (!this.sel.size) return toast('Select something to flip first'); this.snapshot();
+    const sel = [...this.sel], piv = this.pivot(sel);
+    for (const o of sel) {
+      const d = PD.OBJ[o[0]], r = +o[3] || 0;
+      if (d.kind === 'slope') o[3] = h ? [1, 0, 3, 2][r & 3] : [2, 3, 0, 1][r & 3];
+      else o[3] = h ? ((4 - r) % 4) : ((((2 - r) % 4) + 4) % 4);
+      if (o[4] && o[4].a != null && (o[0] === 'dg' || o[0] === 'dp')) o[4].a = h ? o[4].a : -o[4].a;
+      if (h) o[1] = this.snapPos(2 * piv[0] - (o[1] + 0.5) - 0.5 - ((d.box && d.box[2] > 15 && !(r % 2)) ? (d.box[2] - 15) / PD.U : 0));
+      else o[2] = this.snapPos(2 * piv[1] - (o[2] + 0.5) - 0.5 - ((d.box && d.box[3] > 15 && !(r % 2)) ? (d.box[3] - 15) / PD.U : 0));
+    }
+    this.changed();
+  },
   deleteSel() { if (!this.sel.size) return; this.snapshot(); this.L.objs = this.L.objs.filter(o => !this.sel.has(o)); this.sel.clear(); this.changed(); },
   copySel() { if (!this.sel.size) return; this.clip = JSON.parse(JSON.stringify([...this.sel])); toast('Copied ' + this.clip.length + ' object' + (this.clip.length > 1 ? 's' : '')); },
   paste() {
@@ -2364,7 +2419,7 @@ const ED = {
     for (const c of this.clip) { const o = JSON.parse(JSON.stringify(c)); o[1] += dx; this.L.objs.push(o); this.sel.add(o); }
     this.changed();
   },
-  nudge(dx, dy) { if (!this.sel.size) return; this.snapshot(); for (const o of this.sel) { o[1] += dx; o[2] += dy; } this.changed(); },
+  nudge(dx, dy) { if (!this.sel.size) return; this.snapshot(); const k = this.free ? 0.25 : 1; for (const o of this.sel) { o[1] = this.snapPos(o[1] + dx * k); o[2] = this.snapPos(o[2] + dy * k); } this.changed(); },
 
   /* ---------- mouse and touch ---------- */
   mouse(kind, e) {
@@ -2439,7 +2494,10 @@ const ED = {
     if (ctl && e.code === 'KeyA') { e.preventDefault(); this.L.objs.forEach(o => this.sel.add(o)); this.props(); return; }
     if (ctl && e.code === 'KeyS') { e.preventDefault(); this.save(); return; }
     if (e.code === 'Delete' || e.code === 'Backspace') { this.deleteSel(); return; }
-    if (e.code === 'KeyR') { this.rotateSel(); return; }
+    if (e.code === 'KeyR') { this.rotateSel(e.shiftKey ? 0.5 : 1); return; }
+    if (e.code === 'KeyQ') { this.rotateSel(e.shiftKey ? -0.5 : -1); return; }
+    if (e.code === 'KeyG') { this.toggleFree(); return; }
+    if (e.code === 'KeyF') { this.flipSel(!e.shiftKey); return; }
     if (e.code === 'Digit1') this.setTool('build'); if (e.code === 'Digit2') this.setTool('select'); if (e.code === 'Digit3') this.setTool('erase');
     const n = e.shiftKey ? 5 : 1;
     if (e.code === 'ArrowLeft') { e.preventDefault(); this.sel.size ? this.nudge(-n, 0) : this.camX -= 90 * n / 2; }
@@ -2459,9 +2517,9 @@ const ED = {
     if (!sel.length) { box.classList.remove('on'); return; }
     box.classList.add('on');
     if (sel.length > 1) {
-      box.innerHTML = '<h3>' + sel.length + ' objects</h3><div class="fl"><label class="f">Group ID (for move triggers)<input type="number" min="0" max="999" id="pg" value="' + ((sel[0][4] && sel[0][4].g) || '') + '"></label><div class="row"><button class="btn small" id="pRot">⟳ Rotate</button><button class="btn small" id="pDel">🗑 Delete</button></div></div>';
+      box.innerHTML = '<h3>' + sel.length + ' objects</h3><div class="fl"><label class="f">Group ID (for move triggers)<input type="number" min="0" max="999" id="pg" value="' + ((sel[0][4] && sel[0][4].g) || '') + '"></label><div class="row"><button class="btn small" id="pRot">⟳ 90°</button><button class="btn small" id="pRot45">⟳ 45°</button><button class="btn small" id="pFh">⇋</button><button class="btn small" id="pFv">⇅</button><button class="btn small" id="pDel">🗑</button></div></div>';
       $('pg').onchange = () => { this.snapshot(); const g = +$('pg').value | 0; for (const o of sel) { if (PD.OBJ[o[0]].kind === 'trigger') continue; o[4] = Object.assign(o[4] || {}, { g }); if (!g) delete o[4].g; } this.changed(); };
-      $('pRot').onclick = () => this.rotateSel(); $('pDel').onclick = () => this.deleteSel();
+      $('pRot').onclick = () => this.rotateSel(); if ($('pRot45')) $('pRot45').onclick = () => this.rotateSel(0.5); if ($('pFh')) { $('pFh').onclick = () => this.flipSel(true); $('pFv').onclick = () => this.flipSel(false); } $('pDel').onclick = () => this.deleteSel();
       return;
     }
     const o = sel[0], t = o[0], d = PD.OBJ[t], p = o[4] || {};
@@ -2485,7 +2543,7 @@ const ED = {
     else if (d.mode && PD.FLIGHT[d.mode]) { num('h', 'Corridor height (blocks, blank = auto)', 1, ''); num('b', 'Corridor bottom (blocks, blank = auto)', 1, ''); }
     else if (t === 'sp') { sel1('m', 'Mode', PD.MODES.map(m => [m, m[0].toUpperCase() + m.slice(1)]), 'cube'); sel1('v', 'Speed', PD.SPEED_NAMES.map((n, i) => [i, n]), 1); sel1('gs', 'Gravity', [[1, 'Normal'], [-1, 'Upside down']], 1); sel1('mini', 'Size', [['', 'Normal'], ['1', 'Mini']], ''); sel1('dual', 'Dual', [['', 'Off'], ['1', 'On']], ''); }
     if (d.kind !== 'trigger') num('g', 'Group ID (for move triggers)', 1, '');
-    box.innerHTML = '<h3>' + d.name + '</h3><div class="dim" style="font-size:12px;margin:-6px 0 10px">Block ' + o[1] + ', ' + o[2] + ' · rotated ' + ((o[3] | 0) * 90) + '°</div><div class="fl">' + f.join('') + '<div class="row"><button class="btn small" id="pRot">⟳ Rotate</button><button class="btn small" id="pDel">🗑 Delete</button></div></div>';
+    box.innerHTML = '<h3>' + d.name + '</h3><div class="dim" style="font-size:12px;margin:-6px 0 10px">Block ' + o[1] + ', ' + o[2] + ' · rotated ' + Math.round((+o[3] || 0) * 90) + '°</div><div class="fl">' + f.join('') + '<div class="row"><button class="btn small" id="pRot">⟳ 90°</button><button class="btn small" id="pRot45">⟳ 45°</button><button class="btn small" id="pFh">⇋</button><button class="btn small" id="pFv">⇅</button><button class="btn small" id="pDel">🗑</button></div></div>';
     box.querySelectorAll('[data-k]').forEach(inp => inp.onchange = () => {
       this.snapshot();
       const k = inp.dataset.k, v = inp.value, q = o[4] = o[4] || {};
@@ -2498,7 +2556,7 @@ const ED = {
       if (!Object.keys(q).length) o.length = 4;
       this.changed();
     });
-    $('pRot').onclick = () => this.rotateSel(); $('pDel').onclick = () => this.deleteSel();
+    $('pRot').onclick = () => this.rotateSel(); if ($('pRot45')) $('pRot45').onclick = () => this.rotateSel(0.5); if ($('pFh')) { $('pFh').onclick = () => this.flipSel(true); $('pFv').onclick = () => this.flipSel(false); } $('pDel').onclick = () => this.deleteSel();
   },
 
   /* ---------- drawing ---------- */
@@ -2541,7 +2599,7 @@ const ED = {
     if (this.hover && this.tool === 'build' && matchMedia('(hover:hover)').matches) { c.globalAlpha = 0.45; R.drawObj(this.pick, (this.hover[0] + 0.5) * 30, (this.hover[1] + 0.5) * 30, this.rot, PD.OBJ[this.pick].def || {}, oc, lc, false, null, true); c.globalAlpha = 1; }
     if (this.hover && this.tool === 'erase') { c.strokeStyle = '#ff4a5a'; c.strokeRect(this.hover[0] * 30, this.hover[1] * 30, 30, 30); }
     const h = this.hover || [0, 0];
-    $('edInfo').innerHTML = 'Block ' + h[0] + ', ' + h[1] + ' · ' + L.objs.length + ' objects · ' + Math.round(PD.songTime(lv, lv.endX)) + 's long' + (this.ver ? ' · <span style="color:#9dff3d">verified</span>' : '') + '<br><span class="hint" style="opacity:.7">Drag with right mouse or two fingers to move · Ctrl+wheel or pinch to zoom · R rotate · Ctrl+C/V copy</span>';
+    $('edInfo').innerHTML = 'Block ' + h[0] + ', ' + h[1] + ' · ' + L.objs.length + ' objects · ' + Math.round(PD.songTime(lv, lv.endX)) + 's long' + (this.ver ? ' · <span style="color:#9dff3d">verified</span>' : '') + '<br><span class="hint" style="opacity:.7">Drag with right mouse or two fingers to move · Ctrl+wheel or pinch to zoom · R rotate (Shift+R 45°) · F flip · G grid snap · Ctrl+C/V copy</span>';
   },
 
   /* ---------- playtest, save, share ---------- */
@@ -2604,6 +2662,7 @@ $('edTabs').addEventListener('click', (e) => { const b = e.target.closest('[data
 $('edPal').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; ED.pick = b.dataset.t; ED.setTool('build'); $('edPal').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 document.querySelectorAll('#edTop [data-tool]').forEach(b => b.addEventListener('click', () => ED.setTool(b.dataset.tool)));
 $('edUndo').onclick = () => ED.undo(); $('edRedo').onclick = () => ED.redo(); $('edRot').onclick = () => ED.rotateSel();
+if ($('edRot45')) $('edRot45').onclick = () => ED.rotateSel(0.5); if ($('edFlipH')) $('edFlipH').onclick = () => ED.flipSel(true); if ($('edFlipV')) $('edFlipV').onclick = () => ED.flipSel(false); if ($('edFree')) $('edFree').onclick = () => ED.toggleFree();
 $('edCopy').onclick = () => ED.copySel(); $('edPaste').onclick = () => ED.paste(); $('edDel').onclick = () => ED.deleteSel();
 $('edSave').onclick = () => ED.save(); $('edExport').onclick = () => ED.share(); $('edSettings').onclick = () => ED.settings();
 $('edTest').onclick = () => ED.test(false); $('edTestSP').onclick = () => ED.test(true); $('edExit').onclick = () => ED.exit();
@@ -2715,7 +2774,7 @@ const UI = {
     $('pTitle').textContent = G.L.name;
     $('pNorm').style.width = r.best + '%'; $('pNormT').textContent = 'Normal ' + r.best + '%';
     $('pPrac').style.width = r.prac + '%'; $('pPracT').textContent = 'Practice ' + r.prac + '%';
-    const T = [['showHit', 'Show hitboxes'], ['hitTrail', 'Hitbox trail'], ['autoRetry', 'Auto-retry'], ['showPct', 'Show percent']];
+    const T = [['showHit', 'Show hitboxes'], ['hitTrail', 'Hitbox trail'], ['autoRetry', 'Auto-retry'], ['showPct', 'Show percent']].concat(Bluu.dev ? [['noclip', '👻 Noclip (dev)']] : []);
     $('pToggles').innerHTML = T.map(([k, n]) => '<div class="tg ' + (S[k] ? 'on' : '') + '" data-k="' + k + '">' + n + '<i></i></div>').join('');
     $('pSpeed').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === (S.speed || 1)));
     $('pMus').value = S.mus;
@@ -2766,7 +2825,7 @@ $('sMus').oninput = () => { SAVE.set.mus = +$('sMus').value; applySettings(); sa
 $('sSfx').oninput = () => { SAVE.set.sfx = +$('sSfx').value; applySettings(); save(false); };
 $('pMus').oninput = () => { SAVE.set.mus = +$('pMus').value; applySettings(); save(false); };
 const toggleClick = (box, refill) => $(box).addEventListener('click', (e) => { const t = e.target.closest('[data-k]'); if (!t) return; SAVE.set[t.dataset.k] = !SAVE.set[t.dataset.k]; applySettings(); save(false); refill(); });
-toggleClick('sToggles', () => UI.fillSettings()); toggleClick('pToggles', () => UI.fillPause());
+toggleClick('sToggles', () => UI.fillSettings()); toggleClick('pToggles', () => { UI.fillPause(); if (G.sim) { const on = devNoclip(); G.sim.opt.noclip = on; if (on) G.ncRun = true; $('ncTag').classList.toggle('on', on); } });
 $('pSpeed').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; SAVE.set.speed = +b.dataset.v; save(false); UI.fillPause(); if (G.sim && AUD.run) { AUD.start(G.song.style || 0, PD.songTime(G.lv, Math.max(0, G.sim.lead().x)), SAVE.set.speed); } });
 $('pResume').onclick = () => G.resume();
 $('pRestart').onclick = () => G.restart();
@@ -2780,7 +2839,7 @@ $('sReset').onclick = () => UI.modal('<h2 class="h">Reset progress?</h2><p class
 
 /* ---------- Bluu account + online levels ---------- */
 const Bluu = {
-  token: null, me: null,
+  token: null, me: null, dev: false,
   async api(route, body) {
     try { const r = await fetch('/api/' + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); return await r.json(); }
     catch (e) { return { ok: false, error: 'Could not reach Bluu. Check your connection.' }; }
@@ -2789,16 +2848,18 @@ const Bluu = {
     try { this.token = (function () { var v = localStorage.getItem('arenaclash.token'); try { return v && v[0] === '"' ? JSON.parse(v) : v; } catch (e) { return v; } })(); } catch (e) {}
     if (!this.token) return;
     const r = await this.api('me', { token: this.token });
-    if (r.ok) { this.me = r.profile; UI.fillHome(); syncDown(); }
+    if (r.ok) { this.me = r.profile; this.dev = !!(r.profile && r.profile.dev); UI.fillHome(); syncDown(); }
   },
 };
 async function syncDown() {
   if (!Bluu.token) return;
-  const r = await Bluu.api('dash/load', { token: Bluu.token }); if (!r.ok || !r.data) return;
-  const d = r.data;
+  const r = await Bluu.api('dash/load', { token: Bluu.token }); if (!r.ok) return;
+  Bluu.dev = !!r.dev; SAVE.rated = Object.assign({}, r.rated || {});
+  const d = r.data || {};
   for (const id in d.lv || {}) { const a = lvRec(id), b = d.lv[id]; a.best = Math.max(a.best, b.best | 0); a.prac = Math.max(a.prac, b.prac | 0); a.coins |= b.coins | 0; a.done = a.done || !!b.done; a.att = Math.max(a.att, b.att | 0); }
   for (const k in d.stats || {}) if (typeof d.stats[k] === 'number') SAVE.stats[k] = Math.max(SAVE.stats[k] || 0, d.stats[k]);
   for (const k in d.ach || {}) if (!SAVE.ach[k]) SAVE.ach[k] = d.ach[k];
+  SAVE.rated = Object.assign({}, r.rated || {}); Bluu.dev = !!r.dev;
   if (d.look && !store.get('pd.lookSet', false)) Object.assign(SAVE.look, d.look);
   save(false); UI.fillHome(); if (UI.cur === 'levels') UI.fillLevels();
 }
@@ -2807,14 +2868,76 @@ function syncUp() {
   const lv = {}; for (const id in SAVE.lv) { const r = SAVE.lv[id]; lv[id] = { best: r.best, prac: r.prac, coins: r.coins, done: r.done, att: r.att }; }
   Bluu.api('dash/save', { token: Bluu.token, data: { lv, stats: SAVE.stats, ach: SAVE.ach, look: SAVE.look, stars: totalStars(), coins: totalCoins() } });
 }
+const FEAT = ['', 'Featured', 'Epic 🔥', 'Legendary 🔥🔥'];
 const Online = {
-  sort: 'new', q: '',
+  sort: 'new', q: '', cache: {}, cur: null, cpage: 0,
   async load() {
     $('onList').innerHTML = '<div class="dim">Loading…</div>';
     const r = await Bluu.api('dash/levels', { sort: this.sort, q: this.q });
     if (!r.ok) { $('onList').innerHTML = '<div class="dim">' + esc(r.error || 'Could not load levels.') + '</div>'; return; }
-    if (!r.levels.length) { $('onList').innerHTML = '<div class="dim" style="padding:20px;text-align:center">No levels here yet. Build one in Create and upload it!</div>'; return; }
-    $('onList').innerHTML = r.levels.map(l => '<div class="item">' + emblem(l.diff, 0, 44) + '<div class="grow"><div class="t">' + esc(l.name) + '</div><div class="s">by ' + esc(l.author) + ' · ' + (DIFFS[l.diff] || DIFFS.normal).n + ' · ▶ ' + l.plays + ' · ✓ ' + l.beats + (SAVE.lv['o' + l.id] && SAVE.lv['o' + l.id].done ? ' · <span style="color:var(--lime)">beaten</span>' : '') + '</div></div><button class="btn small glass" data-like="' + l.id + '">' + (SAVE.liked[l.id] ? '💖' : '🤍') + ' ' + l.likes + '</button><button class="btn small primary" data-play="' + l.id + '">▶ Play</button></div>').join('');
+    if (!r.levels.length) { $('onList').innerHTML = '<div class="dim" style="padding:20px;text-align:center">' + (this.sort === 'rated' || this.sort === 'featured' ? 'Nothing rated here yet.' : 'No levels here yet. Build one in Create and upload it!') + '</div>'; return; }
+    r.levels.forEach(l => this.cache[l.id] = l);
+    $('onList').innerHTML = r.levels.map(l => this.row(l)).join('');
+  },
+  row(l) {
+    const f = l.feat | 0, beat = SAVE.lv['o' + l.id] && SAVE.lv['o' + l.id].done;
+    return '<div class="item olv f' + f + '" data-open="' + l.id + '">' + emblem(l.diff || 'na', l.stars | 0, 48) +
+      '<div class="grow"><div class="t">' + esc(l.name) + (f ? ' <span class="fb f' + f + '">' + FEAT[f] + '</span>' : '') + '</div><div class="s">by ' + esc(l.author) + ' · ' + (l.stars ? (DIFFS[l.diff] || DIFFS.na).n + ' · <span style="color:var(--gold)">★' + l.stars + '</span>' : '<span class="dim">Unrated</span>') +
+      ' · ▶ ' + l.plays + ' · ✓ ' + l.beats + ' · 💬 ' + (l.ncom | 0) + (beat ? ' · <span style="color:var(--lime)">beaten</span>' : '') + '</div></div>' +
+      '<button class="btn small glass" data-like="' + l.id + '">' + (SAVE.liked[l.id] ? '💖' : '🤍') + ' ' + l.likes + '</button><button class="btn small primary" data-play="' + l.id + '">▶ Play</button></div>';
+  },
+  open(id) {
+    const l = this.cache[id]; if (!l) return; this.cur = id; this.cpage = 0;
+    const f = l.feat | 0, dev = Bluu.dev;
+    const ds = ['easy', 'normal', 'hard', 'harder', 'insane', 'demon', 'extreme', 'auto'];
+    UI.modal('<div class="lvm f' + f + '"><div class="row" style="gap:14px;align-items:center">' + emblem(l.diff || 'na', l.stars | 0, 86) + '<div class="grow"><h2 class="h" style="margin:0">' + esc(l.name) + '</h2><div class="dim">by <b>' + esc(l.author) + '</b></div>' +
+      '<div style="margin-top:4px">' + (l.stars ? '<b style="color:' + (DIFFS[l.diff] || DIFFS.na).c + '">' + (DIFFS[l.diff] || DIFFS.na).n + '</b> · <b style="color:var(--gold)">★ ' + l.stars + ' stars</b>' : '<b style="color:#7a7f99">Rating: N/A</b> <span class="dim">(creator says ' + (DIFFS[l.req] || DIFFS.normal).n + ')</span>') + (f ? ' <span class="fb f' + f + '">' + FEAT[f] + '</span>' : '') + '</div>' +
+      '<div class="dim" style="font-size:13px;margin-top:4px">▶ ' + l.plays + ' plays · ✓ ' + l.beats + ' beats · 💖 ' + l.likes + '</div></div></div>' +
+      '<div class="row" style="margin:14px 0"><button class="btn primary" id="lmPlay">▶ Play</button><button class="btn glass" id="lmLike">' + (SAVE.liked[id] ? '💖' : '🤍') + ' Like</button><button class="btn glass" data-m="x">Close</button></div>' +
+      (dev ? '<div class="ratebox"><div class="sub">👑 Dev rating</div><div class="row" style="flex-wrap:wrap;gap:8px"><label class="f" style="flex:1;min-width:120px">Stars<select id="rtS">' + Array.from({ length: 10 }, (_, i) => '<option' + ((l.stars | 0) === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('') + '</select></label>' +
+        '<label class="f" style="flex:1;min-width:120px">Difficulty<select id="rtD">' + ds.map(d => '<option value="' + d + '"' + ((l.stars ? l.diff : l.req) === d ? ' selected' : '') + '>' + DIFFS[d].n + '</option>').join('') + '</select></label></div>' +
+        '<div class="seg" id="rtF" style="margin:8px 0">' + ['Rated', 'Featured', 'Epic 🔥', 'Legendary 🔥🔥'].map((n, i) => '<button data-v="' + i + '"' + (f === i ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+        '<div class="row"><button class="btn primary small" id="rtGo">✔ Save rating</button><button class="btn glass small" id="rtNo">Unrate (N/A)</button></div></div>' : '') +
+      '<div class="sub" style="margin-top:14px">Comments <span class="dim" id="cmN"></span></div>' +
+      '<div class="row"><input id="cmIn" maxlength="140" placeholder="' + (Bluu.token ? 'Say something nice…' : 'Log in on Bluu to comment') + '" style="flex:1"' + (Bluu.token ? '' : ' disabled') + '><button class="btn small primary" id="cmGo">Post</button></div>' +
+      '<div id="cmList" class="list" style="margin-top:8px"><div class="dim">Loading…</div></div><button class="btn small glass" id="cmMore" style="display:none;margin-top:6px">Load more</button></div>');
+    $('lmPlay').onclick = () => { UI.closeModal(); this.play(id); };
+    $('lmLike').onclick = async () => { await this.like(id); $('lmLike').textContent = (SAVE.liked[id] ? '💖' : '🤍') + ' Like'; };
+    $('cmGo').onclick = () => this.post();
+    $('cmIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Enter') this.post(); });
+    $('cmMore').onclick = () => { this.cpage++; this.comments(true); };
+    if (dev) {
+      let fv = f; $('rtF').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fv = +b.dataset.v; $('rtF').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+      $('rtGo').onclick = () => this.rate(id, +$('rtS').value, $('rtD').value, fv);
+      $('rtNo').onclick = () => this.rate(id, 0, 'na', 0);
+    }
+    this.comments(false);
+  },
+  async comments(more) {
+    const id = this.cur, r = await Bluu.api('dash/comments', { id, page: this.cpage });
+    if (id !== this.cur || !$('cmList')) return;
+    if (!r.ok) { $('cmList').innerHTML = '<div class="dim">' + esc(r.error || 'Could not load comments') + '</div>'; return; }
+    const me = Bluu.me && Bluu.me.username, l = this.cache[id] || {};
+    const html = r.comments.map(c => '<div class="item cm"><div class="grow"><div class="t" style="font-size:14px">' + esc(c.name) + (c.dev ? ' <span class="fb f1">👑 dev</span>' : '') + (c.own ? ' <span class="fb">creator</span>' : '') + ' <span class="dim" style="font-weight:400;font-size:12px">' + ago(c.t) + '</span></div><div style="font-size:14px;word-break:break-word">' + esc(c.text) + '</div></div>' +
+      (me && (me === c.name || me === l.author || Bluu.dev) ? '<button class="btn small glass" data-dc="' + esc(c.cid) + '">🗑</button>' : '') + '</div>').join('');
+    if (more) $('cmList').insertAdjacentHTML('beforeend', html); else $('cmList').innerHTML = html || '<div class="dim">No comments yet. Be the first!</div>';
+    $('cmN').textContent = '(' + r.total + ')';
+    $('cmMore').style.display = (this.cpage + 1) * 20 < r.total ? '' : 'none';
+    $('cmList').onclick = async (e) => { const b = e.target.closest('[data-dc]'); if (!b) return; const q = await Bluu.api('dash/delcomment', { token: Bluu.token, id, cid: b.dataset.dc }); if (!q.ok) return toast(q.error || 'Could not delete'); b.closest('.cm').remove(); };
+  },
+  async post() {
+    if (!Bluu.token) return toast('Log in on Bluu to comment');
+    const t = $('cmIn').value.trim(); if (!t) return;
+    const r = await Bluu.api('dash/comment', { token: Bluu.token, id: this.cur, text: t });
+    if (!r.ok) return toast(r.error || 'Could not post');
+    $('cmIn').value = ''; this.cpage = 0; if (this.cache[this.cur]) this.cache[this.cur].ncom = (this.cache[this.cur].ncom | 0) + 1; this.comments(false);
+  },
+  async rate(id, stars, diff, feat) {
+    const r = await Bluu.api('dash/rate', { token: Bluu.token, id, stars, diff, feat });
+    if (!r.ok) return toast(r.error || 'Could not rate');
+    const l = this.cache[id]; if (l) { l.stars = r.rating ? r.rating.stars : 0; l.diff = r.rating ? r.rating.diff : 'na'; l.feat = r.rating ? r.rating.feat | 0 : 0; }
+    toast(r.rating ? '⭐ Rated ' + r.rating.stars + '★ ' + (DIFFS[r.rating.diff] || DIFFS.na).n + (r.rating.feat ? ' · ' + FEAT[r.rating.feat] : '') : 'Rating removed (N/A)');
+    this.open(id); this.load();
   },
   async play(id) {
     toast('Loading level…');
@@ -2825,28 +2948,45 @@ const Online = {
   async like(id) {
     if (!Bluu.token) return toast('Log in on Bluu to like levels');
     const r = await Bluu.api('dash/like', { token: Bluu.token, id }); if (!r.ok) return toast(r.error || 'Could not like');
-    if (r.liked) SAVE.liked[id] = 1; else delete SAVE.liked[id]; save(false); this.load();
+    if (r.liked) SAVE.liked[id] = 1; else delete SAVE.liked[id]; save(false); if (this.cache[id]) this.cache[id].likes = r.likes != null ? r.likes : this.cache[id].likes; this.load();
   },
-  beat(id) { Bluu.api('dash/beat', { token: Bluu.token, id }); },
+  async beat(id) {
+    if (!Bluu.token) return;
+    const r = await Bluu.api('dash/beat', { token: Bluu.token, id });
+    if (r.ok && r.stars) { SAVE.rated[id] = r.stars; save(); checkAch(); toast('⭐ +' + r.stars + ' stars from a rated level!'); }
+  },
   async upload(L, cid) {
     if (!Bluu.token) return toast('Log in on Bluu first, then you can upload');
     const ent = SAVE.custom.find(c => c.id === cid);
     const r = await Bluu.api('dash/upload', { token: Bluu.token, cid, name: L.name, diff: L.diff, code: PD.encode(Object.assign({}, L, { id: undefined })) });
     if (!r.ok) return toast(r.error || 'Upload failed');
     if (ent) { ent.online = r.id; } SAVE.stats.uploaded++; save(); checkAch();
-    UI.closeModal(); toast(r.updated ? '🌐 Updated your online level' : '🌐 Uploaded! Find it in Online levels');
+    UI.closeModal(); toast(r.updated ? '🌐 Updated your online level' : '🌐 Uploaded! It shows as N/A until it gets rated');
   },
   async top() {
     const r = await Bluu.api('dash/top', {}); if (!r.ok || !r.top || !r.top.length) return;
     const el = document.createElement('div');
-    el.innerHTML = '<div class="sub">Top players on Bluu</div><div class="list">' + r.top.map((p, i) => '<div class="item"><b style="width:26px">' + (i + 1) + '</b><div class="grow"><div class="t">' + esc(p.name) + '</div></div><span style="color:var(--gold);font-weight:800">★ ' + p.stars + '</span><span class="dim">◉ ' + p.coins + '</span></div>').join('') + '</div>';
+    el.innerHTML = '<div class="sub">Top players on Bluu</div><div class="list">' + r.top.slice(0, 5).map((p, i) => '<div class="item"><b style="width:26px">' + (i + 1) + '</b><div class="grow"><div class="t">' + esc(p.name) + '</div></div><span style="color:var(--gold);font-weight:800">★ ' + p.stars + '</span><span class="dim">◉ ' + p.coins + '</span></div>').join('') + '</div><button class="btn small glass" onclick="Online.board()" style="margin-top:8px">🏆 Full leaderboard</button>';
     const st = $('stats').querySelector('.panel'); const old = st.querySelector('.topbox'); if (old) old.remove(); el.className = 'topbox'; st.appendChild(el);
   },
+  async board(tab) {
+    tab = tab || 'stars';
+    UI.modal('<h2 class="h" style="text-align:center">🏆 Leaderboard</h2><div class="seg" id="lbT" style="margin:0 auto 12px;max-width:320px"><button data-t="stars"' + (tab === 'stars' ? ' class="on"' : '') + '>★ Stars</button><button data-t="creators"' + (tab === 'creators' ? ' class="on"' : '') + '>🛠 Creators</button></div><div class="list" id="lbL"><div class="dim">Loading…</div></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn glass" data-m="x">Close</button></div>');
+    $('lbT').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) this.board(b.dataset.t); };
+    const r = await Bluu.api(tab === 'stars' ? 'dash/top' : 'dash/creators', {});
+    if (!$('lbL')) return;
+    if (!r.ok || !r.top || !r.top.length) { $('lbL').innerHTML = '<div class="dim" style="text-align:center">' + (tab === 'creators' ? 'No creator points yet. Get a level rated!' : 'Nobody on the board yet.') + '</div>'; return; }
+    const me = Bluu.me && Bluu.me.username, medal = ['🥇', '🥈', '🥉'];
+    $('lbL').innerHTML = r.top.map((p, i) => '<div class="item' + (p.name === me ? ' me' : '') + '"><b style="width:30px;text-align:center">' + (medal[i] || i + 1) + '</b><div class="grow"><div class="t">' + esc(p.name) + '</div>' + (tab === 'creators' ? '<div class="s">' + p.levels + ' rated level' + (p.levels === 1 ? '' : 's') + '</div>' : '') + '</div>' +
+      (tab === 'stars' ? '<span style="color:var(--gold);font-weight:800">★ ' + p.stars + '</span><span class="dim">◉ ' + p.coins + '</span>' : '<span style="color:#ff9d2b;font-weight:800">🛠 ' + p.cp + ' CP</span>') + '</div>').join('');
+  },
 };
-$('onList').addEventListener('click', (e) => { const p = e.target.closest('[data-play]'); if (p) return Online.play(p.dataset.play); const l = e.target.closest('[data-like]'); if (l) Online.like(l.dataset.like); });
+function ago(t) { const s = Math.max(1, (Date.now() - t) / 1000 | 0); return s < 60 ? s + 's ago' : s < 3600 ? (s / 60 | 0) + 'm ago' : s < 86400 ? (s / 3600 | 0) + 'h ago' : (s / 86400 | 0) + 'd ago'; }
+$('onList').addEventListener('click', (e) => { const p = e.target.closest('[data-play]'); if (p) return Online.play(p.dataset.play); const l = e.target.closest('[data-like]'); if (l) return Online.like(l.dataset.like); const o = e.target.closest('[data-open]'); if (o) Online.open(o.dataset.open); });
 $('onSort').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; Online.sort = b.dataset.s; $('onSort').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); Online.load(); });
 $('onGo').onclick = () => { Online.q = $('onSearch').value.trim(); Online.load(); };
 $('onSearch').addEventListener('keydown', (e) => { if (e.code === 'Enter') $('onGo').click(); });
+$('onBoard').onclick = () => Online.board();
 
 /* ---------- main loop ---------- */
 R.init(cv); applySettings(); menuScene.start(); UI.show('home'); Bluu.init(); checkAch();
