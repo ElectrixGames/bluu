@@ -1,0 +1,14 @@
+{
+  "appId": "com.electrixgames.bluu",
+  "appName": "Bluu",
+  "webDir": "www",
+  "server": {
+    "url": "https://bluuu-e2ls.onrender.com",
+    "allowNavigation": ["bluuu-e2ls.onrender.com"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1f6feb",
+    "scrollEnabled": true
+  }
+}
