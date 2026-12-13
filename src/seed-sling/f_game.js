@@ -98,7 +98,7 @@ function addOther(p) {
   Object.assign(o, p);
 }
 function setProf(p) {
-  G.prof = p; if (G.guest) store.set('seedsling.guest', p);
+  G.prof = p; if (G.guest) store.set('seedsling.guest', p); profWatch(p);
   renderHUD(); refreshPanel();
 }
 function setEvent(ev, quiet) {
@@ -412,7 +412,7 @@ function tapRep() {
   const b = $('tapBtn'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
 }
 function onRep(m) {
-  const P = G.prof; if (!P) return; P.strength = m.strength; P.barLvl = m.barLvl; P.barReps = m.barReps; if (m.q) P.q = m.q; G.awayN = m.away;
+  const P = G.prof; if (!P) return; tutRep(); P.strength = m.strength; P.barLvl = m.barLvl; P.barReps = m.barReps; if (m.q) P.q = m.q; G.awayN = m.away;
   if (m.beat && G.bar) { G.bar.beatN = (G.bar.beatN || 0) + 1; const r = $('beatRing'); r.classList.remove('hit'); void r.offsetWidth; r.classList.add('hit'); $('beatTxt').textContent = 'ON BEAT x2' + (G.bar.beatN > 2 ? ' · ' + G.bar.beatN + ' 🔥' : ''); $('beatTxt').classList.remove('go'); void $('beatTxt').offsetWidth; $('beatTxt').classList.add('go'); SFX.play('beat', G.bar.beatN); }
   const b = SS.HUB.bars[G.bar ? G.bar.i : 0]; popAt({ x: b.x + (Math.random() - 0.5) * 1.5, y: 4.2, z: b.z }, '+' + SS.fmt(m.gain) + ' 💪', '#ffe066');
   puff(b.x, 3.9, b.z + 0.3, 4, ['#ffffff', '#ffe066'], { sp: 2, life: 0.5, size: 0.12, emit: 1, grav: -1 });
@@ -519,12 +519,12 @@ addEventListener('pointermove', steerMove);
 const steerEnd = (e) => { if (e.pointerId === STEER.id) { STEER.on = false; STEER.dir = 0; } };
 addEventListener('pointerup', steerEnd); addEventListener('pointercancel', steerEnd);
 // the touch joystick
-const STICK = { on: false, x: 0, y: 0, id: null };
+const STICK = { on: false, x: 0, y: 0, id: null, last: 0 };
 (() => {
   const st = $('stick'), nub = $('nub');
   const set = (e) => { const r = st.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } STICK.x = dx; STICK.y = dy; nub.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; };
-  st.addEventListener('pointerdown', (e) => { e.preventDefault(); SFX.init(); STICK.on = true; STICK.id = e.pointerId; st.setPointerCapture(e.pointerId); set(e); });
+  st.addEventListener('pointerdown', (e) => { e.preventDefault(); SFX.init(); STICK.on = true; STICK.last = performance.now(); STICK.id = e.pointerId; st.setPointerCapture(e.pointerId); set(e); });
   st.addEventListener('pointermove', (e) => { if (STICK.on && e.pointerId === STICK.id) set(e); });
-  const end = (e) => { if (e.pointerId !== STICK.id) return; STICK.on = false; STICK.x = STICK.y = 0; nub.style.transform = ''; };
+  const end = (e) => { if (e.pointerId !== STICK.id) return; STICK.on = false; STICK.last = performance.now(); STICK.x = STICK.y = 0; nub.style.transform = ''; };
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 })();

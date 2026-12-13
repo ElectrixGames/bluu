@@ -76,6 +76,7 @@ const SFX = {
       case 'flex': this.arp([880, 1109, 1319, 1760], 0.06, { type: 'square', v: 0.05 * v, dur: 0.3 }); break;
       // cutscene sounds
       case 'swoop': this.noise(1.2, { f: 300, fto: 4000, q: 1.5, v: 0.2 * v, a: 0.4 }); this.tone(110, 1.2, { to: 440, type: 'sawtooth', v: 0.05 * v, a: 0.3 }); break;
+      case 'heart': this.tone(64, 0.14, { to: 40, type: 'sine', v: 0.6 * v }); this.tone(58, 0.16, { to: 36, type: 'sine', v: 0.45 * v, at: 0.19 }); break;
       case 'sting': this.tone(110, 1.2, { to: 40, type: 'sine', v: 0.7 * v }); this.noise(0.6, { ft: 'lowpass', f: 3000, fto: 100, v: 0.4 * v }); this.arp([523, 659, 784, 1047, 1319, 1568], 0.04, { type: 'triangle', v: 0.09 * v, dur: 0.9 }); break;
       case 'glitch': for (let i = 0; i < 6; i++) { this.noise(0.04, { f: 400 + Math.random() * 6000, q: 6, v: 0.25 * v, at: i * 0.05 }); this.tone(60 + Math.random() * 1200, 0.04, { type: 'square', v: 0.05 * v, at: i * 0.05 + 0.02 }); } break;
       case 'mega': [262, 330, 392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.9, { type: 'sawtooth', v: 0.045 * v, at: i * 0.08 })); this.tone(55, 2, { to: 30, v: 0.4 * v }); break;
@@ -116,6 +117,8 @@ const Music = {
   },
   apply() { if (SFX.musicOut) SFX.musicOut.gain.setTargetAtTime(this.on ? this.vol * 0.55 : 0, SFX.ac.currentTime, 0.3); },
   setOn(on) { this.on = on; this.apply(); },
+  // a dramatic silence: the music cuts out, then fades back in
+  cut(sec) { if (!SFX.musicOut) return; clearTimeout(this.cutT); SFX.musicOut.gain.cancelScheduledValues(SFX.ac.currentTime); SFX.musicOut.gain.setTargetAtTime(0, SFX.ac.currentTime, 0.05); this.cutT = setTimeout(() => this.apply(), sec * 1000); },
   setVol(v) { this.vol = v; this.apply(); },
   setZone(z, now) {
     z = clamp(z | 0, 0, this.STYLE.length - 1); if (z === this.zone) return; this.zone = z;

@@ -201,6 +201,7 @@ function buildHub() {
   // trees and flowers around the open middle
   for (let k = 0; k < 40; k++) { const x = (r() - 0.5) * 50, z = H.z0 + 6 + r() * 60; if (Math.abs(x) < 6 || (Math.abs(x - H.shop.x) < 7 && Math.abs(z - H.shop.z) < 5) || (Math.abs(x - H.sell.x) < 7 && Math.abs(z - H.sell.z) < 5) || Math.abs(z - H.board.z) < 3 || (x < -8 && x > -33 && z > -28 && z < -12) || (Math.abs(Math.abs(x) - 20) < 6 && Math.abs(z + 59) < 5)) continue; prop(mb, r() < 0.8 ? 'flower' : 'mushroomS', x, 0, z, r, Z0); }
   for (const [x, z] of [[-27, -69.5], [27, -69.5], [-24, -4], [24, -4], [27, -35], [-28, -47], [26, -48]]) { prop(mb, 'oak', x, 0, z, r, Z0); solid(x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
+  hubLampPosts(mb, solid);
   // a fountain on the right
   mb.box(20, 0, -20, 28, 0.8, -12, '#9aa0a8', 0, 0, true); mb.box(21, 0.8, -19, 27, 0.9, -13, '#4ab8ff', 0.35); mb.box(23.4, 0.8, -16.6, 24.6, 3, -15.4, '#b8bcc4'); mb.box(23, 3, -17, 25, 3.3, -15, '#4ab8ff', 0.4);
   solid(20, -20, 28, -12); HUBW.occ.push([H.x0 - 80, 0, H.z0 - 80, H.x1 + 80, WALL_H, H.z0]);
@@ -240,5 +241,6 @@ function envAt(z, t) {
   const nz = SS.ZONES[zi + 1]; e.next = nz ? ENVS[zi + 1].hor : e.hor; e.nextZ = nz ? nz.s : 1e6; e.nextK = nz ? 0.6 : 0;
   if (SS.ZONES[zi].glitch && Math.random() < 0.03) { e.top = C('#ff2ad8'); e.hor = C('#2affff'); }
   const w = typeof wxK === 'function' ? wxK() : null; if (w) weatherSky(e, w.k, w.a);
+  if (typeof nightK === 'function') { const n = nightK(); if (n > 0) nightSky(e, n); }
   return e;
 }

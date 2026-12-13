@@ -51,6 +51,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 .lbl .ps{color:#7af06a;font-size:13px}
 .lbl.plot{font-size:22px}.lbl.plot .ps{font-size:18px}
 .lbl.sign{font-size:26px}
+#announce{position:absolute;top:120px;left:50%;transform:translate(-50%,-260px);transition:transform .4s cubic-bezier(.2,1.4,.4,1);display:flex;gap:10px;align-items:center;background:rgba(20,16,40,.85);border:3px solid #ffd24a;border-radius:16px;padding:8px 16px;z-index:44;pointer-events:none;max-width:92vw}
+#announce.on{transform:translate(-50%,0)}#announce img{width:72px;height:72px}
+#viewer{position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:60}.vCard{background:#2a3352;border:4px solid #1b1830;border-radius:20px;padding:16px;text-align:center;color:#fff;max-width:92vw}
+#viewCv{width:min(300px,70vw);height:min(300px,70vw)}.mDots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}.mDots span{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+#tut{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(20,30,60,.88);border:3px solid #ffd21f;border-radius:16px;padding:10px 18px;text-align:center;color:#fff;z-index:30;max-width:min(560px,92vw)}
+#tut.pulse{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}.tStep{font-size:13px;color:#ffd21f}.tTxt{font-size:22px}.tSub{font-size:14px;opacity:.9}.tSkip{background:none;border:0;color:#9fb0d0;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;margin-top:4px}
+.conf{position:absolute;left:50%;top:45%;width:10px;height:14px;border-radius:2px;animation:conf 1.6s ease-out forwards}
+@keyframes conf{to{transform:translate(var(--dx),calc(var(--dy) + 600px)) rotate(var(--r));opacity:0}}
+#stick{transition:opacity .4s}#stick.idle{opacity:.35}
+@media (max-width:700px){#tut{top:auto;bottom:150px}}
 .lbl.bubL{z-index:3}.bub{background:#fff;color:#223;border-radius:12px;padding:5px 10px;font-size:15px;max-width:240px;white-space:normal;box-shadow:0 3px 0 rgba(0,0,0,.25);position:relative}
 .bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
 .lbl.fly{font-size:15px;opacity:.95}
@@ -345,6 +355,9 @@ details.note summary{cursor:pointer;font-weight:700}
 <div id="toast" style="opacity:0"></div>
 <div id="chatBar" class="hide"><input id="chatIn" maxlength="100" placeholder="Say something… (Enter to send)" autocomplete="off" aria-label="Chat message"><button class="gb sm green ol" id="chatGo">SEND</button></div>
 <div id="askBox"></div>
+<div id="announce"></div>
+<div id="viewer" class="hide" onclick="viewClose()"></div>
+<div id="tut" class="hide"></div>
 <div id="netBox" class="ol hide"><i></i><span id="netTxt">Reconnecting…</span></div>
 <div id="hatch" class="hide"></div>
 <div id="away" class="hide"></div>

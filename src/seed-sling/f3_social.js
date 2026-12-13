@@ -47,6 +47,7 @@ function otherLanded(m) {
   const o = G.others.get(m.id); let f = G.flyers.find(f => f.id === m.id && f.p == null);
   if (!f) { if (!o) return; f = { id: m.id, name: o.name, x: o.x || 0, z: -2, dist: m.dist, t: 0, T: flightTime(m.dist), seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 }; G.flyers.push(f); }
   f.goal = m.dist; f.p = m.p; f.m = m.m; f.d = SS.describe(m.p, m.m); f.life = f.d.rar.i >= SS.RAR.Rare.i ? 9 : 3;
+  if (f.d.total >= 1e6) { const d = f.d, nm = f.name; setTimeout(() => announceFind(nm, d, m.p, m.m), 3500); }
 }
 // a beam over another player's rare find, far down the canyon
 function drawFlyerBeam(f, t) {

@@ -19,8 +19,16 @@ let idxZone = -2;
 const nameHtml = (d) => d.muts.map(k => `<span style="color:${mutCol(k)}">${k}</span> `).join('') + esc(d.plant.name);
 
 /* ---------- version and "what's new" ---------- */
-const VERSION = '1.5';
+const VERSION = '1.6';
 const NEWS = [
+  ['1.6', [
+    '🌙 Day and night! Lamps light up the hub at dusk and fireflies come out. You can turn it off in Settings.',
+    '🦋 A livelier hub: butterflies, gardeners watering the flowers, a splashing fountain and spinning displays over the stands.',
+    '🎬 Huge finds now cut the music and play a heartbeat. Every Secret plant has its own cutscene.',
+    '📣 When someone finds a 1 in a million plant, everyone on the server sees it.',
+    '📖 Tap a plant you\'ve found in the Index to see it spin. 🎉 Confetti when you buy a seed.',
+    '🧭 New players get a short tutorial.',
+  ]],
   ['1.5', [
     '👀 See other players\' seeds fly down the canyon with their name above them. A rare find lights up a beam you can see from far away.',
     '🍀 Server luck! When anyone finds a Legendary or better, everyone on the server gets 1.5x luck for 60 seconds. Say thanks!',
@@ -267,7 +275,7 @@ function refreshPanel() {
     h += `<details class="note"><summary>🧬 Mutations (${SS.MUTS.length})</summary>${SS.MUTS.map(m => `<div class="kv"><span><b style="color:${m.col}">${m.k}</b> · ${esc(m.desc)}</span><b>1 in ${SS.fmt(m.n)} · ${m.v}x $</b></div>`).join('')}</details>`;
     h += `<div class="tabs">${['All', ...SS.RARITIES.map(r => r.k)].map((k, i) => `<button class="${idxFilter === i - 1 ? 'on' : ''}" style="font-size:13px;padding:6px 2px" onclick="idxFilter=${i - 1};refreshPanel()">${k}</button>`).join('')}</div>`;
     h += `<div class="row"><span>📍 Where it grows:</span><select class="opt" style="padding:6px;border-radius:8px;background:#1e2430;color:#fff;border:2px solid #000" onchange="idxZone=+this.value;refreshPanel()"><option value="-2" ${idxZone === -2 ? 'selected' : ''}>Everywhere</option><option value="-1" ${idxZone === -1 ? 'selected' : ''}>Any zone</option>${SS.ZONES.map((Z, i) => `<option value="${i}" ${idxZone === i ? 'selected' : ''}>Only in ${Z.name}</option>`).join('')}</select></div>`;
-    h += '<div class="grid">' + SS.PLANTS.filter(p => (idxFilter < 0 || p.r.i === idxFilter) && (idxZone === -2 || p.z === idxZone)).map(p => { const b = P.index[p.id] || 0, got = !!b; return `<div class="pc ${got ? '' : 'sil'}"><img src="${plantIcon(p.id, 0, 64, !got)}" alt=""><div class="rr" style="color:${p.r.col}">${p.r.k}</div><div class="nm ol">${got ? esc(p.name) : '???'}</div><div class="od">${SS.odds(p.odds)}</div>${p.z >= 0 ? `<div class="zt">📍 ${SS.ZONES[p.z].name}</div>` : ''}<div class="dots">${SS.MUTS.map((m, i) => `<i title="${m.k}" style="${b & (2 << i) ? 'background:' + m.col : ''}"></i>`).join('')}</div></div>`; }).join('') + '</div>';
+    h += '<div class="grid">' + SS.PLANTS.filter(p => (idxFilter < 0 || p.r.i === idxFilter) && (idxZone === -2 || p.z === idxZone)).map(p => { const b = P.index[p.id] || 0, got = !!b; return `<div class="pc ${got ? '' : 'sil'}" ${got ? `onclick="viewPlant(${p.id})" style="cursor:pointer"` : ''}><img src="${plantIcon(p.id, 0, 64, !got)}" alt=""><div class="rr" style="color:${p.r.col}">${p.r.k}</div><div class="nm ol">${got ? esc(p.name) : '???'}</div><div class="od">${SS.odds(p.odds)}</div>${p.z >= 0 ? `<div class="zt">📍 ${SS.ZONES[p.z].name}</div>` : ''}<div class="dots">${SS.MUTS.map((m, i) => `<i title="${m.k}" style="${b & (2 << i) ? 'background:' + m.col : ''}"></i>`).join('')}</div></div>`; }).join('') + '</div>';
   }
   if (id === 'rewards') {
     const left = 86400000 - (nowS() - P.daily.last), canClaim = left <= 0, streak = P.daily.streak, nextDay = (nowS() - P.daily.last < 2 * 86400000) ? streak + 1 : 1;
@@ -294,6 +302,7 @@ function refreshPanel() {
     h += P.throws >= SS.FAST_AFTER ? `<div class="opt"><span>⚡ Fast throw (the whole throw takes about 2 seconds; Rare and better still get their full moment)</span><button class="tg ${G.settings.fast ? 'on' : ''}" onclick="G.settings.fast=!G.settings.fast;saveSettings();refreshPanel()"></button></div>` : `<div class="opt" style="opacity:.55"><span>⚡ Fast throw unlocks after ${SS.FAST_AFTER} throws (${P.throws}/${SS.FAST_AFTER})</span></div>`;
     h += `<div class="opt"><span>🐢 Low graphics (smoother on Chromebooks and phones)</span><button class="tg ${QUALITY.low ? 'on' : ''}" onclick="setLowGraphics(!QUALITY.low);G.settings.low=QUALITY.low;saveSettings();refreshPanel()"></button></div>`;
     h += `<div class="opt" style="${QUALITY.low ? 'opacity:.5' : ''}"><span>🌗 Shadows${QUALITY.low ? ' (off in Low graphics)' : ''}</span><button class="tg ${QUALITY.shadows && !QUALITY.low ? 'on' : ''}" onclick="QUALITY.shadows=!QUALITY.shadows;G.settings.shadows=QUALITY.shadows;saveSettings();refreshPanel()" ${QUALITY.low ? 'disabled' : ''}></button></div>`;
+    h += `<div class="opt"><span>🌙 Day and night (nights are darker, with lamps and fireflies)</span><button class="tg ${G.settings.noNight ? '' : 'on'}" onclick="G.settings.noNight=!G.settings.noNight;saveSettings();refreshPanel()"></button></div>`;
     h += `<div class="opt"><span>🖱️ Camera speed</span><input type="range" min="0.3" max="2" step="0.1" value="${G.settings.sens || 1}" oninput="G.settings.sens=+this.value;saveSettings()"></div>`;
     if (G.guest) h += `<div class="opt"><span>Playing as a guest (progress is saved in this browser). <a href="/" style="color:#9fe0ff">Log in on Bluu</a> to save it to your account and join the leaderboards.</span></div>`;
     h += `<div class="opt"><span>📰 Seed Sling v${VERSION}</span><button class="gb sm ol" onclick="showNews(true)">WHAT'S NEW</button></div>`;
@@ -339,14 +348,14 @@ function showReveal(res) {
   SFX.play('rar', d.rar.i); if (res.first) setTimeout(() => SFX.play('new'), 300);
   if (d.rar.i >= SS.RAR.Rare.i) { $('rvOdds').classList.add('slam'); setTimeout(() => SFX.play('slam', 0.6), 350); }
   if (d.rar.i >= SS.RAR.Epic.i) vibrate([30, 40, 30]);
-  G.revealRes = res; G.revealAt = performance.now();
+  G.revealRes = res; G.revealAt = performance.now(); tutReveal();
 }
 function revealGo(what) {
   if (G.mode !== 'reveal' || performance.now() - G.revealAt < 350) return;
   const res = G.revealRes;
   if (what === 'sell' && res.u != null) send({ t: 'sell', u: res.u });
   if (what === 'plant' && res.u != null) send({ t: 'plant', u: res.u });
-  $('reveal').classList.add('hide'); document.body.classList.remove('revealing'); backToHub();
+  $('reveal').classList.add('hide'); document.body.classList.remove('revealing'); backToHub(); tutKeep(what);
 }
 window.devCut = (tier) => {   // dev only: play a cutscene where you stand, nothing is saved
   closePanel(); const want = tier === 3 ? 1e9 : tier === 2 ? 4.2e6 : 25000;
@@ -366,6 +375,8 @@ const Cut = {
     this.peak = tier === 3 ? 4.2 : tier === 2 ? 3.2 : 1.7; this.dur = this.peak + (tier === 3 ? 1.6 : 1.0);
     this.col = d.rar.col; this.cv.classList.remove('hide'); this.resize(); SFX.play('swoop'); if (tier === 2) SFX.play('glitch'); if (tier === 3) SFX.play('mega');
     this.text = tier >= 2 ? (tier === 3 ? 'THE IMPOSSIBLE IS GROWING…' : 'SOMETHING RARE IS GROWING…') : '';
+    this.sec = d.rar.k === 'Secret' ? SECRET_CUTS[d.plant.id] || null : null; if (this.sec) this.text = this.sec.text;
+    this.beatAt = 0.15; if (tier >= 2) Music.cut(this.dur + 0.4);
   },
   camAng() { const k = Math.min(1, this.t / this.peak); return (1 - Math.pow(1 - k, 3)) * Math.PI * 2 * (this.tier === 3 ? 1.5 : 1); },
   update(dt) {
@@ -374,8 +385,9 @@ const Cut = {
     this.fov = pre ? -14 * (t / this.peak) : -14 + Math.min(1, (t - this.peak) * 4) * 14;
     this.shake = pre ? 0.05 + 0.2 * Math.pow(t / this.peak, 2) * tier : Math.max(0, 0.6 - (t - this.peak));
     if (tier === 2 && pre && Math.random() < dt * 6) SFX.play('glitch', 0.5);
+    if (tier >= 2 && pre && t >= this.beatAt) { SFX.play('heart', 0.6 + 0.6 * t / this.peak); this.beatAt = t + lerp(0.9, 0.38, t / this.peak); vibrate(25); }
     const s = G.sprout, top = s ? GL.proj(s.x, plantHeight(s.d.plant.id, s.res.m) * 0.6, s.z) : null, cx = top ? top[0] : w / 2, cy = top ? top[1] : h / 2;
-    const col = tier === 3 ? `hsl(${(t * 160) % 360},100%,65%)` : this.col;
+    const sec = this.sec, col = sec ? sec.cols[Math.floor(t * 3) % sec.cols.length] : tier === 3 ? `hsl(${(t * 160) % 360},100%,65%)` : this.col;
     x.clearRect(0, 0, w, h);
     // darken the edges as it builds
     const k = Math.min(1, t / 0.6), g = x.createRadialGradient(cx, cy, 60, cx, cy, Math.max(w, h) * 0.8);
@@ -386,11 +398,12 @@ const Cut = {
     x.save(); x.translate(cx, cy); x.globalCompositeOperation = 'lighter';
     for (let i = 0; i < beams; i++) {
       const a = i / beams * Math.PI * 2 + t * (0.5 + tier * 0.3);
-      x.fillStyle = tier === 3 ? `hsla(${(i * 40 + t * 200) % 360},100%,60%,${0.22 * bk})` : col; if (tier !== 3) x.globalAlpha = 0.25 * bk;
+      x.fillStyle = sec ? sec.cols[i % sec.cols.length] : tier === 3 ? `hsla(${(i * 40 + t * 200) % 360},100%,60%,${0.22 * bk})` : col; if (tier !== 3 || sec) x.globalAlpha = 0.25 * bk;
       x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, Math.max(w, h), a, a + 0.07 + 0.05 * bk); x.closePath(); x.fill();
       if (tier === 2) { x.fillStyle = '#ff2ad8'; x.globalAlpha = 0.12 * bk; x.beginPath(); x.moveTo(4, 0); x.arc(4, 0, Math.max(w, h), a + 0.02, a + 0.08); x.fill(); x.fillStyle = '#2affff'; x.beginPath(); x.moveTo(-4, 0); x.arc(-4, 0, Math.max(w, h), a - 0.02, a + 0.05); x.fill(); }
     }
     x.restore(); x.globalAlpha = 1;
+    if (sec) secretFx(x, sec, t, w, h, cx, cy, Math.min(1, t / this.peak), pre);
     // glitch blocks
     if (tier === 2 && pre) for (let i = 0; i < 8; i++) if (Math.random() < 0.5) { x.fillStyle = ['#ff2ad8', '#2affff', '#ffffff', '#000000'][(Math.random() * 4) | 0]; x.globalAlpha = 0.5; x.fillRect(Math.random() * w, Math.random() * h, 20 + Math.random() * 200, 4 + Math.random() * 18); x.globalAlpha = 1; }
     // the build-up text
@@ -445,6 +458,7 @@ function drawWorld(dt, t) {
     }
     // pets following everyone, and the garden extras (bigger fence, decorations)
     const H = SS.HUB, P = G.prof;
+    drawHubLife(dt, t); drawTut(t);
     if (P) { updatePets(G.me, myPetList(), dt, t, me.x, me.z, me.yaw); if (P.fence || (P.deco & P.decoOn)) drawGardenExtras(G.plot, P.deco & P.decoOn, P.fence, t); }
     for (const o of G.others.values()) { if (o.pets && o.pets.length) updatePets(o, o.pets, dt, t, o.x, o.z, o.yaw); if (o.plot != null && (o.deco || o.fence)) drawGardenExtras(o.plot, o.deco || 0, o.fence, t); }
     // the gardens
@@ -590,7 +604,9 @@ function loop(now) {
     if (G.prof && G.prof.ips > 0) G.prof.money += G.prof.ips * dt * moneyMult();   // ticking up between the server's updates
     sendT -= dt; if (sendT <= 0 && G.ready) { sendT = 0.1; send({ t: 'p', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), yaw: +G.me.yaw.toFixed(2), mv: G.me.run > 0.1 ? 1 : 0, st: ['aim', 'wind', 'fly', 'land', 'sprout', 'reveal', 'cut'].includes(G.mode) ? 1 : 0 }); }
     $('touch').classList.toggle('hide', !(IS_TOUCH && G.mode === 'walk' && !G.panel));
-    hudTick(dt); beatTick();
+    hudTick(dt); beatTick(); viewTick(dt);
+    if (G.prof && !tut.tried) { tut.tried = 1; tutStart(); } else if (tut.step === 4) tutCheck();
+    if (IS_TOUCH) $('stick').classList.toggle('idle', !STICK.on && performance.now() - STICK.last > 2500);
   } else { G.camYaw += dt * 0.08; G.me.yaw = G.camYaw + Math.PI; }
   Cut.update(dt); perfTick(now);
   // thunderstorms: a bolt now and then lights up the sky
