@@ -1,0 +1,171 @@
+/* ============================================================
+   THE WORLD: the walled hub (shop, sell stand, pull-up bars, leaderboard, garden plots)
+   and the long canyon with its 11 zones. All static boxes, one mesh for the hub and one per zone.
+   ============================================================ */
+class MeshB {
+  constructor() { this.v = []; }
+  // axis-aligned box (optionally turned around y). pat: the blocky checker texture. noBottom: skip the face nobody sees
+  box(x0, y0, z0, x1, y1, z1, col, emit, rot, pat, noBottom) {
+    const c = typeof col === 'string' ? C(col) : col, e = (emit || 0) + (pat ? 2 : 0);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
+    const cs = Math.cos(rot || 0), sn = Math.sin(rot || 0);
+    for (const [n, q] of GL.CUBE) {
+      if (noBottom && n[1] < 0) continue;
+      const shade = n[1] > 0 ? 1 : n[1] < 0 ? 0.6 : n[0] ? 0.86 : 0.93;
+      const nx = n[0] * cs + n[2] * sn, nz = -n[0] * sn + n[2] * cs;
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const lx = q[i][0] * sx, lz = q[i][2] * sz;
+        this.v.push(cx + lx * cs + lz * sn, cy + q[i][1] * sy, cz - lx * sn + lz * cs, nx, n[1], nz, c[0] * shade, c[1] * shade, c[2] * shade, e);
+      }
+    }
+  }
+  // a box by center and size (handy for props)
+  cb(x, y, z, sx, sy, sz, col, emit, rot) { this.box(x - sx / 2, y, z - sz / 2, x + sx / 2, y + sy, z + sz / 2, col, emit, rot, false, true); }
+  build() { return GL.vao(new Float32Array(this.v)); }
+}
+const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const shade = (h, k) => C(h).map(v => Math.min(1, v * k));
+const WALL_H = 14, CW = 8;   // canyon walls are 14 high; the canyon floor is 16 wide (x from -8 to 8)
+
+/* ---------- props: little voxel things for the world ---------- */
+function prop(mb, kind, x, y, z, r, Z) {
+  const s = 0.8 + r() * 0.5, rot = (r() * 4 | 0) * Math.PI / 2;
+  switch (kind) {
+    case 'oak': { const h = 3 + r() * 2.5; mb.cb(x, y, z, 1, h, 1, '#7a4f2a'); const g = r() < 0.5 ? '#3fae3a' : '#4fc045'; mb.cb(x, y + h - 0.6, z, 4.2 * s, 2.2 * s, 4.2 * s, g); mb.cb(x, y + h + 1.2 * s, z, 2.8 * s, 1.6 * s, 2.8 * s, shade(g, 1.12)); break; }
+    case 'birch': { const h = 5 + r() * 3; mb.cb(x, y, z, 0.8, h, 0.8, '#eeeae0'); for (let k = 1; k < h; k += 1.3) mb.cb(x, y + k, z, 0.84, 0.25, 0.84, '#3a3a3a'); mb.cb(x, y + h - 1, z, 3 * s, 3 * s, 3 * s, '#9ad84a'); mb.cb(x, y + h + 1.6 * s, z, 1.8 * s, 1.2 * s, 1.8 * s, '#b0e860'); break; }
+    case 'pine': { mb.cb(x, y, z, 0.9, 2, 0.9, '#5a3a22'); for (let k = 0; k < 4; k++) { const w = (4.4 - k * 1) * s; mb.cb(x, y + 1.5 + k * 1.5 * s, z, w, 1.5 * s, w, '#2f6a4a'); mb.cb(x, y + 1.5 + k * 1.5 * s + 1.2 * s, z, w * 0.8, 0.35, w * 0.8, '#ffffff'); } break; }
+    case 'flower': { const c = ['#ff5a6e', '#ffd21f', '#ffffff', '#a05aff', '#4aa3ff', '#ff9a3a'][(r() * 6) | 0]; for (let k = 0; k < 3; k++) { const dx = (r() - 0.5) * 1.6, dz = (r() - 0.5) * 1.6; mb.cb(x + dx, y, z + dz, 0.15, 0.7, 0.15, '#3a9a3a'); mb.cb(x + dx, y + 0.7, z + dz, 0.45, 0.3, 0.45, c); } break; }
+    case 'bush': mb.cb(x, y, z, 2.2 * s, 1.2 * s, 1.8 * s, '#3a9a3a'); mb.cb(x + 0.3, y + 0.8 * s, z, 1.4 * s, 0.8 * s, 1.2 * s, '#4ab04a'); break;
+    case 'mushroomS': { const c = r() < 0.5 ? '#e8283c' : '#ff9a3a'; mb.cb(x, y, z, 0.35, 0.6, 0.35, '#f0e8d8'); mb.cb(x, y + 0.6, z, 1, 0.4, 1, c); mb.cb(x + 0.2, y + 0.95, z + 0.2, 0.2, 0.08, 0.2, '#ffffff'); break; }
+    case 'sunflower': { const h = 2.5 + r() * 1.5; mb.cb(x, y, z, 0.25, h, 0.25, '#4caf3c'); mb.cb(x, y + h, z, 1.6, 1.6, 0.3, '#ffcc1f', 0, rot); mb.cb(x, y + h + 0.4, z, 0.8, 0.8, 0.4, '#6a3a1a', 0, rot); break; }
+    case 'hay': mb.cb(x, y, z, 2.4, 1.4, 1.6, '#e8c860', 0, rot); mb.cb(x, y + 0.6, z, 2.45, 0.2, 1.65, '#b89a40', 0, rot); break;
+    case 'cactus': { const h = 2 + r() * 3; mb.cb(x, y, z, 0.9, h, 0.9, '#3e9b4a'); mb.cb(x + 0.8, y + h * 0.4, z, 0.7, 0.5, 0.6, '#3e9b4a'); mb.cb(x + 1.0, y + h * 0.4, z, 0.6, h * 0.4, 0.6, '#3e9b4a'); break; }
+    case 'rock': mb.cb(x, y, z, 2 * s, 1.1 * s, 1.6 * s, Z.dark ? '#5a4a6a' : '#9a8a7a', 0, rot); mb.cb(x + 0.3, y + 0.9 * s, z, 1.2 * s, 0.6 * s, 1 * s, Z.dark ? '#6a5a7a' : '#aa9a8a', 0, rot); break;
+    case 'skull': mb.cb(x, y, z, 2.6, 0.3, 0.4, '#f0e8d8', 0, rot); mb.cb(x, y, z, 0.4, 0.3, 1.6, '#f0e8d8', 0, rot); break;
+    case 'snowman': mb.cb(x, y, z, 1.6, 1.4, 1.6, '#ffffff'); mb.cb(x, y + 1.4, z, 1.1, 1, 1.1, '#ffffff'); mb.cb(x, y + 2.4, z, 0.8, 0.7, 0.8, '#ffffff'); mb.cb(x, y + 2.6, z - 0.5, 0.15, 0.15, 0.4, '#ff8a1f'); break;
+    case 'ice': for (let k = 0; k < 3; k++) mb.cb(x + (r() - 0.5) * 2, y, z + (r() - 0.5) * 2, 0.7, 1.5 + r() * 2.5, 0.7, '#bfefff', 0.25, r() * 3); break;
+    case 'crystal': { const c = ['#c07aff', '#7ef0ff', '#ff7ad8'][(r() * 3) | 0]; for (let k = 0; k < 4; k++) mb.cb(x + (r() - 0.5) * 2, y, z + (r() - 0.5) * 2, 0.8, 1.5 + r() * 3.5, 0.8, c, 0.7, r() * 3); break; }
+    case 'shroom': { const h = 4 + r() * 4, c = ['#ff5aa8', '#a05aff', '#3affc8'][(r() * 3) | 0]; mb.cb(x, y, z, 1, h, 1, '#f0e8d8'); mb.cb(x, y + h, z, 5 * s, 1, 5 * s, c, 0.2); mb.cb(x, y + h + 1, z, 3.4 * s, 0.8, 3.4 * s, c, 0.2); mb.cb(x + 1, y + h + 1.6, z, 0.6, 0.3, 0.6, '#ffffff', 0.6); break; }
+    case 'lava': mb.box(x - 1.6 * s, y - 0.05, z - 1.2 * s, x + 1.6 * s, y + 0.06, z + 1.2 * s, '#ff6a1a', 0.95); mb.box(x - 1.9 * s, y - 0.05, z - 1.5 * s, x + 1.9 * s, y + 0.03, z + 1.5 * s, '#2a1a1a'); break;
+    case 'ember': mb.cb(x, y, z, 1.4, 0.8, 1.4, '#2a1a1a'); mb.cb(x, y + 0.8, z, 0.6, 0.6, 0.6, '#ff8a2a', 0.9); break;
+    case 'cloud': { const cy = y + 3 + r() * 6; mb.cb(x, cy, z, 4 * s, 1.4, 2.6 * s, '#ffffff', 0.15); mb.cb(x + 1.2, cy + 0.8, z, 2.4 * s, 1.2, 2 * s, '#ffffff', 0.15); break; }
+    case 'island': { const cy = y + 4 + r() * 8; mb.cb(x, cy, z, 4, 1, 4, '#6fd24a'); mb.cb(x, cy - 1.4, z, 3, 1.4, 3, '#9a6a3e'); mb.cb(x, cy - 2.4, z, 1.6, 1, 1.6, '#9a6a3e'); mb.cb(x, cy + 1, z, 0.5, 1.6, 0.5, '#7a4f2a'); mb.cb(x, cy + 2.4, z, 2, 1.4, 2, '#4fc045'); break; }
+    case 'voidspike': { const h = 2 + r() * 6; mb.cb(x, y, z, 1.4, h, 1.4, '#1a0a30'); mb.cb(x, y + h, z, 0.8, 1.6, 0.8, '#c04aff', 0.9); break; }
+    case 'orb': mb.cb(x, y + 3 + r() * 6, z, 0.9, 0.9, 0.9, ['#c04aff', '#2affff', '#ff2ad8'][(r() * 3) | 0], 1, r() * 3); break;
+    case 'glitch': { const lane = y === 0, sx = Math.sign(x) || 1, big = lane ? 0.7 : 1.6; for (let k = 0; k < 4; k++) { const c = ['#ff2ad8', '#2affff', '#ffffff', '#14141f'][(r() * 4) | 0]; mb.cb(x + (lane ? sx * r() * 1.2 : (r() - 0.5) * 3), y + r() * (lane ? 2.5 : 4), z + (r() - 0.5) * 3, 0.5 + r() * big, 0.5 + r() * big, 0.5 + r() * big, c, c === '#14141f' ? 0 : 0.85); } break; }   // in the lane: smaller and kept by the walls, so they never hide a reveal
+  }
+}
+
+/* ---------- the canyon, one zone at a time ---------- */
+function buildZone(zi) {
+  const Z = SS.ZONES[zi], mb = new MeshB(), r = rng(1000 + zi * 77), z0 = Z.s, z1 = Z.e;
+  const gnd = C(Z.gnd), wall = C(Z.wall), top = C(Z.top);
+  mb.box(-CW, -1, z0, CW, 0, z1, gnd, 0, 0, true);
+  // a glowing line across the floor where the zone starts, and two flags on the walls
+  if (zi > 0) { mb.box(-CW, 0, z0 - 0.3, CW, 0.06, z0 + 0.3, Z.top, 0.8); for (const s of [-1, 1]) { mb.cb(s * (CW + 1), WALL_H, z0, 0.3, 4, 0.3, '#ffffff'); mb.cb(s * (CW + 1) - s * 0.9, WALL_H + 2.6, z0, 1.6, 1.2, 0.15, Z.top, 0.5); } }
+  for (const s of [-1, 1]) {
+    // the wall, the ground on top, and grass hanging over the edge
+    const xi = s * CW, xo = s * (CW + 6);
+    mb.box(Math.min(xi, xo), 0, z0, Math.max(xi, xo), WALL_H - 1, z1, wall, 0, 0, true);
+    mb.box(Math.min(xi, s * 70), WALL_H - 1, z0, Math.max(xi, s * 70), WALL_H, z1, top, 0, 0, true);
+    for (let z = z0; z < z1; z += 2) {
+      const d = 1 + Math.floor(r() * 3) * 1;
+      mb.box(Math.min(xi, xi - s * 0.3), WALL_H - 1 - d, z, Math.max(xi, xi - s * 0.3), WALL_H - 1, z + 2, top, 0, 0, true);
+      if (r() < 0.25) mb.box(Math.min(xi, xi - s * 0.3), WALL_H - 1 - d - 1, z, Math.max(xi, xi - s * 0.3), WALL_H - 1 - d, z + 1, top, 0, 0, true);
+    }
+    // props up on top
+    const n = Math.round(Z.len / 3.2);
+    for (let k = 0; k < n; k++) { const x = s * (CW + 2 + Math.pow(r(), 1.4) * 34), z = z0 + r() * Z.len; prop(mb, Z.props[(r() * Z.props.length) | 0], x, WALL_H, z, r, Z); }
+    // a few on the canyon floor along the walls
+    const m = Math.round(Z.len / 7);
+    for (let k = 0; k < m; k++) { const x = s * (CW - 1.2 - r() * 1.8), z = z0 + r() * Z.len, kind = Z.props[(r() * Z.props.length) | 0]; if (['oak', 'birch', 'pine', 'shroom', 'island', 'cloud'].includes(kind)) prop(mb, r() < 0.5 ? 'flower' : 'rock', x, 0, z, r, Z); else prop(mb, kind, x, 0, z, r, Z); }
+  }
+  // the end of the canyon: a glitching wall
+  if (zi === SS.ZONES.length - 1) { mb.box(-CW - 6, -1, z1, CW + 6, WALL_H + 20, z1 + 4, '#14141f', 0, 0, true); for (let k = 0; k < 40; k++) mb.cb((r() - 0.5) * 16, r() * 30, z1 - 0.2, 1 + r() * 2, 1 + r() * 2, 0.4, r() < 0.5 ? '#ff2ad8' : '#2affff', 0.9); }
+  const out = mb.build(); out.z0 = z0 - 4; out.z1 = z1 + 4; out.zi = zi; return out;
+}
+
+/* ---------- the hub ---------- */
+const HUBW = { boxes: [], signs: [] };
+function buildHub() {
+  const H = SS.HUB, mb = new MeshB(), r = rng(42), B = HUBW.boxes;
+  const solid = (x0, z0, x1, z1) => B.push({ x0, z0, x1, z1 });
+  const Z0 = SS.ZONES[0];
+  // floor
+  mb.box(H.x0, -1, H.z0, H.x1, 0, 0, C('#6fd24a'), 0, 0, true);
+  // the walls around the hub, the ground on top and hanging grass
+  const wall = C('#9a6a3e'), top = C('#5cc23a');
+  const W = (x0, z0, x1, z1) => { mb.box(x0, 0, z0, x1, WALL_H - 1, z1, wall, 0, 0, true); mb.box(x0, WALL_H - 1, z0, x1, WALL_H, z1, top, 0, 0, true); };
+  W(H.x0 - 70, H.z0 - 70, H.x1 + 70, H.z0); W(H.x0 - 70, H.z0, H.x0, 0); W(H.x1, H.z0, H.x1 + 70, 0);
+  W(H.x0 - 70, 0, -CW, 6); W(CW, 0, H.x1 + 70, 6);
+  // the ground beyond, behind the front wall (so the canyon rim continues)
+  mb.box(-70, WALL_H - 1, 6, -CW - 6, WALL_H, 20, top, 0, 0, true); mb.box(CW + 6, WALL_H - 1, 6, 70, WALL_H, 20, top, 0, 0, true);
+  const hang = (x0, z0, x1, z1, ax) => { const len = ax === 'x' ? x1 - x0 : z1 - z0; for (let k = 0; k < len; k += 2) { const d = 1 + Math.floor(r() * 3); if (ax === 'x') mb.box(x0 + k, WALL_H - 1 - d, z0, x0 + k + 2, WALL_H - 1, z1, top, 0, 0, true); else mb.box(x0, WALL_H - 1 - d, z0 + k, x1, WALL_H - 1, z0 + k + 2, top, 0, 0, true); } };
+  hang(H.x0, H.z0, H.x1, H.z0 + 0.3, 'x'); hang(H.x0, H.z0, H.x0 + 0.3, 0, 'z'); hang(H.x1 - 0.3, H.z0, H.x1, 0, 'z');
+  hang(H.x0, -0.3, -CW, 0, 'x'); hang(CW, -0.3, H.x1, 0, 'x');
+  for (let k = 0; k < 70; k++) { const side = k % 3, x = side === 0 ? (r() - 0.5) * 220 : (side === 1 ? -1 : 1) * (H.x1 + 3 + r() * 40), z = side === 0 ? H.z0 - 3 - r() * 40 : H.z0 + r() * 90; prop(mb, ['oak', 'oak', 'birch', 'flower', 'bush'][(r() * 5) | 0], x, WALL_H, z, r, Z0); }
+  // the launch strip and red arrows leading to it
+  mb.box(H.strip.x0, 0, H.strip.z0, H.strip.x1, 0.12, H.strip.z1 + 2, '#ffd21f', 0, 0, true);
+  mb.box(H.strip.x0 - 0.4, 0, H.strip.z0 - 0.4, H.strip.x1 + 0.4, 0.06, H.strip.z1 + 2, '#e8a010');
+  for (let z = -22; z < -11; z += 3) for (const s of [-1, 1]) mb.box(-0.1 + s * 0.6 - 0.5, 0, z, 0.1 + s * 0.6 + 0.5, 0.08, z + 0.5, '#e8283c', 0.2, s * 0.6);
+  // the seed shop (pink awning) and the sell stand (green awning)
+  const stand = (x, z, awn, label) => {
+    mb.box(x - 4, 0, z - 1.5, x + 4, 2, z + 1.5, '#b07a42', 0, 0, true); mb.box(x - 4.2, 2, z - 1.7, x + 4.2, 2.3, z + 1.7, '#8a5a2a');
+    for (const dx of [-3.8, 3.8]) mb.box(x + dx - 0.25, 2.3, z - 1.5, x + dx + 0.25, 5.2, z - 1, '#8a5a2a');
+    for (let k = 0; k < 8; k++) mb.box(x - 4.4 + k * 1.1, 5.2, z - 3, x - 3.3 + k * 1.1, 5.6, z + 0.2, k % 2 ? '#ffffff' : awn);
+    mb.box(x - 4.4, 4.9, z - 3.05, x + 4.4, 5.25, z - 2.9, awn);
+    mb.box(x - 2.6, 5.6, z - 0.6, x + 2.6, 7.2, z - 0.4, '#f8f0d8'); mb.box(x - 2.8, 5.5, z - 0.5, x + 2.8, 7.3, z - 0.2, '#6a4422');
+    HUBW.signs.push({ x, y: 6.4, z: z - 0.7, text: label, col: awn });
+    solid(x - 4.2, z - 1.7, x + 4.2, z + 1.7);
+  };
+  stand(H.shop.x, H.shop.z, '#ff3a7a', 'SEED SHOP'); stand(H.sell.x, H.sell.z, '#22b85a', 'SELL');
+  // crates of seeds on the shop counter and a coin pile on the sell stand
+  for (let k = 0; k < 5; k++) { mb.cb(H.shop.x - 3 + k * 1.5, 2.3, H.shop.z, 1.1, 0.7, 1.1, '#a8743a'); mb.cb(H.shop.x - 3 + k * 1.5, 3.0, H.shop.z, 0.9, 0.2, 0.9, SS.SEEDS[k * 2].col); }
+  for (let k = 0; k < 6; k++) mb.cb(H.sell.x - 2 + (k % 3) * 0.9, 2.3 + Math.floor(k / 3) * 0.3, H.sell.z + (k % 2) * 0.5, 0.7, 0.3, 0.7, '#ffcf1f', 0.2);
+  // the leaderboard
+  const bd = H.board; for (const dx of [-7, 7]) { mb.box(bd.x + dx - 0.4, 0, bd.z - 0.4, bd.x + dx + 0.4, 11, bd.z + 0.4, '#5a3a22'); solid(bd.x + dx - 0.5, bd.z - 0.5, bd.x + dx + 0.5, bd.z + 0.5); }
+  mb.box(bd.x - 7.5, 2.5, bd.z - 0.3, bd.x + 7.5, 11, bd.z + 0.2, '#2a2f7a'); mb.box(bd.x - 7.8, 10.8, bd.z - 0.5, bd.x + 7.8, 11.6, bd.z + 0.4, '#ffb01f');
+  HUBW.board = { x: bd.x, y: 11, z: bd.z - 0.35 };
+  // the pull-up bars: chunky wooden posts and a crossbar
+  for (const b of H.bars) {
+    for (const dx of [-1.6, 1.6]) { mb.box(b.x + dx - 0.35, 0, b.z - 0.35, b.x + dx + 0.35, 4, b.z + 0.35, '#a8743a', 0, 0, true); mb.box(b.x + dx - 0.45, 4, b.z - 0.45, b.x + dx + 0.45, 4.5, b.z + 0.45, '#8a5a2a'); mb.box(b.x + dx - 0.6, 0, b.z - 0.6, b.x + dx + 0.6, 0.4, b.z + 0.6, '#8a8a8a'); for (const dz of [-1, 1]) mb.box(b.x + dx - 0.15, 0, b.z + dz * 0.4 - 0.15, b.x + dx + 0.15, 1.6, b.z + dz * 1.1 + 0.15, '#8a5a2a', 0, 0); solid(b.x + dx - 0.45, b.z - 0.45, b.x + dx + 0.45, b.z + 0.45); }
+    mb.box(b.x - 1.6, 3.55, b.z - 0.14, b.x + 1.6, 3.83, b.z + 0.14, '#6a4422'); mb.box(b.x - 0.8, 3.5, b.z - 0.18, b.x - 0.4, 3.88, b.z + 0.18, '#3a2a1a'); mb.box(b.x + 0.4, 3.5, b.z - 0.18, b.x + 0.8, 3.88, b.z + 0.18, '#3a2a1a');
+    mb.box(b.x - 2.2, 0, b.z - 1.4, b.x + 2.2, 0.05, b.z + 1.4, '#c78bff', 0.25);
+  }
+  HUBW.signs.push({ x: H.bars[1].x, y: 5.8, z: H.bars[1].z, text: '💪 STRENGTH', col: '#a05aff' });
+  // garden plots: farmland, a fence with a gap, slot mounds, a lamp
+  H.plots.forEach((pl, i) => {
+    const x0 = pl.x - 8, x1 = pl.x + 8, z0 = pl.z - 5, z1 = pl.z + 5;
+    mb.box(x0, 0, z0, x1, 0.1, z1, '#7a5a3a', 0, 0, true);
+    for (let k = 0; k < SS.SLOTS_MAX; k++) { const p = SS.slotPos(i, k); mb.box(p.x - 0.8, 0.1, p.z - 0.8, p.x + 0.8, 0.28, p.z + 0.8, '#5a3e24'); }
+    const fence = (ax, a0, a1, c) => { for (let a = a0; a <= a1 + 0.01; a += 2) { const [px, pz] = ax === 'x' ? [a, c] : [c, a]; mb.box(px - 0.18, 0, pz - 0.18, px + 0.18, 1.3, pz + 0.18, '#a8743a'); } if (ax === 'x') { mb.box(a0, 0.5, c - 0.08, a1, 0.7, c + 0.08, '#c08a4a'); mb.box(a0, 1.0, c - 0.08, a1, 1.15, c + 0.08, '#c08a4a'); } else { mb.box(c - 0.08, 0.5, a0, c + 0.08, 0.7, a1, '#c08a4a'); mb.box(c - 0.08, 1.0, a0, c + 0.08, 1.15, a1, '#c08a4a'); } };
+    const inner = pl.side < 0 ? x1 : x0, outer = pl.side < 0 ? x0 : x1;
+    fence('x', x0, x1, z0); fence('x', x0, x1, z1); fence('z', z0, z1, outer); fence('z', z0, pl.z - 1.6, inner); fence('z', pl.z + 1.6, z1, inner);
+    mb.box(inner - 0.3, 0, z1 - 0.3, inner + 0.3, 3.2, z1 + 0.3, '#5a3a22'); mb.box(inner - 0.45, 3.2, z1 - 0.45, inner + 0.45, 3.9, z1 + 0.45, '#ffe28a', 0.9); mb.box(inner - 0.5, 3.9, z1 - 0.5, inner + 0.5, 4.1, z1 + 0.5, '#3a2a1a');
+  });
+  // trees and flowers around the open middle
+  for (let k = 0; k < 40; k++) { const x = (r() - 0.5) * 50, z = H.z0 + 6 + r() * 60; if (Math.abs(x) < 6 || (Math.abs(x - H.shop.x) < 7 && Math.abs(z - H.shop.z) < 5) || (Math.abs(x - H.sell.x) < 7 && Math.abs(z - H.sell.z) < 5) || Math.abs(z - H.board.z) < 3 || (x < -10 && x > -35 && Math.abs(z + 16) < 4)) continue; prop(mb, r() < 0.8 ? 'flower' : 'mushroomS', x, 0, z, r, Z0); }
+  for (const [x, z] of [[-30, -66], [30, -66], [-24, -4], [24, -4], [28, -30], [-30, -42], [26, -48]]) { prop(mb, 'oak', x, 0, z, r, Z0); solid(x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
+  // a fountain on the right
+  mb.box(20, 0, -20, 28, 0.8, -12, '#9aa0a8', 0, 0, true); mb.box(21, 0.8, -19, 27, 0.9, -13, '#4ab8ff', 0.35); mb.box(23.4, 0.8, -16.6, 24.6, 3, -15.4, '#b8bcc4'); mb.box(23, 3, -17, 25, 3.3, -15, '#4ab8ff', 0.4);
+  solid(20, -20, 28, -12);
+  const out = mb.build(); out.z0 = H.z0 - 80; out.z1 = 20; return out;
+}
+
+/* ---------- sky, sun and fog: blended between zones as the camera moves ---------- */
+const SUN = (() => { const v = [0.42, 0.78, -0.46], l = Math.hypot(...v); return v.map(x => x / l); })();
+function zoneEnv(zi) {
+  const Z = SS.ZONES[zi], d = Z.dark || 0;
+  return { top: C(Z.skyT), hor: C(Z.skyH), fog: C(Z.fog), sky: mix3(C(Z.skyT), [1, 1, 1], 0.55).map(v => v * 0.62), gnd: mix3(C(Z.gnd), [0.5, 0.45, 0.4], 0.5).map(v => v * 0.45), sunC: mix3([1.02, 0.96, 0.86], C(Z.skyH), 0.25).map(v => v * (1 - d * 0.55)), amb: 1 - d * 0.25, stars: Z.stars || 0, clouds: Z.stars ? 0 : 1 };
+}
+let ENVS = null;
+function envAt(z, t) {
+  if (!ENVS) ENVS = SS.ZONES.map((zz, i) => zoneEnv(i));
+  let zi = SS.zoneAt(Math.max(0, z)), k = 0;
+  const Z = SS.ZONES[zi]; if (zi < SS.ZONES.length - 1 && z > Z.e - 30) k = (z - (Z.e - 30)) / 30;
+  const a = ENVS[zi], b = ENVS[Math.min(SS.ZONES.length - 1, zi + 1)], m = (x, y) => Array.isArray(x) ? mix3(x, y, k) : lerp(x, y, k);
+  const e = {}; for (const key in a) e[key] = m(a[key], b[key]);
+  e.sun = SUN; e.fogR = [70, 240]; e.zone = zi;
+  if (SS.ZONES[zi].glitch && Math.random() < 0.03) { e.top = C('#ff2ad8'); e.hor = C('#2affff'); }
+  return e;
+}

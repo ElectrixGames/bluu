@@ -11,4 +11,5 @@ want=${1:-all}
 [ "$want" = all ] || [ "$want" = bluucraft ]  && build bluucraft a.html c1_core.js c2_tex.js c3_world.js c3b_structs.js c4_mesh.js c5_gl.js c6_ents.js c7_systems.js c8_player.js c9_ui.js c10_audio.js c11_main.js c13_net.js c12_boot.js
 [ "$want" = all ] || [ "$want" = juke-rush ]  && build juke-rush a.html b_gl.js c_models.js d_audio.js e_game.js f_ui.js
 [ "$want" = all ] || [ "$want" = rune-mines ] && build rune-mines a.html b_gl.js c_world.js d_char.js e_audio.js f_cut.js g_game.js h_ui.js
+[ "$want" = all ] || [ "$want" = seed-sling ] && build seed-sling a.html b_gl.js c_world.js d_models.js e_audio.js f_game.js g_ui.js
 exit 0

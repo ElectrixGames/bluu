@@ -185,6 +185,17 @@ const ART = {
     <path d="M160 30 L140 84 L158 84 L146 126 L184 70 L165 70 L178 30Z" fill="#ffe14a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
     <circle cx="160" cy="118" r="14" fill="#fff6c0" opacity=".85"/>
     <text x="160" y="190" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="28" fill="#fff" stroke="#0d3f78" stroke-width="5" paint-order="stroke">LIGHTNING DUELS</text></svg>`,
+  seed: `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ssk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fe8"/><stop offset="1" stop-color="#bfe4ff"/></linearGradient></defs>
+    <rect width="320" height="200" fill="url(#ssk)"/>
+    <path d="M0 40 L110 108 L110 200 L0 200Z" fill="#9a6a3e"/><path d="M320 40 L210 108 L210 200 L320 200Z" fill="#8a5c34"/>
+    <g fill="#5cc23a"><path d="M0 34 L114 104 L114 112 L104 108 L104 118 L92 100 L92 110 L80 92 L70 96 L60 80 L48 84 L40 66 L26 64 L18 50 L0 48Z"/><path d="M320 34 L206 104 L206 112 L216 108 L216 118 L228 100 L228 110 L240 92 L250 96 L260 80 L272 84 L280 66 L294 64 L302 50 L320 48Z"/></g>
+    <path d="M110 108 L210 108 L250 200 L70 200Z" fill="#6fd24a"/><path d="M146 108 L174 108 L176 116 L144 116Z" fill="#f0c878"/><path d="M140 118 L180 118 L184 128 L136 128Z" fill="#eef6ff"/>
+    <path d="M128 200 L192 200 L178 156 L142 156Z" fill="#ffd21f"/>
+    <path d="M60 150 Q150 10 236 96" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 8" opacity=".9"/>
+    <g transform="translate(236 96) rotate(30)"><ellipse rx="13" ry="17" fill="#8a5a36" stroke="#fff" stroke-width="3"/><path d="M0 -17 L-7 -29 M0 -17 L7 -29" stroke="#5ac03a" stroke-width="5" stroke-linecap="round"/></g>
+    <g transform="translate(262 150)"><rect x="-3" y="-30" width="6" height="30" fill="#4caf3c"/><g fill="#ffcc1f"><circle cx="0" cy="-38" r="14"/></g><circle cx="0" cy="-38" r="7" fill="#6a3a1a"/></g>
+    <rect x="214" y="12" width="88" height="26" rx="8" fill="#a05aff" stroke="#1b1830" stroke-width="3"/><text x="258" y="31" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="16" fill="#fff">1 IN 4.2M</text>
+    <text x="160" y="190" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="34" fill="#7af06a" stroke="#1b1830" stroke-width="6" paint-order="stroke">SEED SLING</text></svg>`,
   mine: `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="rmg" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#3b1d63"/><stop offset="1" stop-color="#0b0a14"/></radialGradient></defs>
     <rect width="320" height="200" fill="url(#rmg)"/>
     <g fill="#5a3a24"><rect x="0" y="150" width="40" height="50"/><rect x="40" y="160" width="40" height="40" fill="#4a4d55"/><rect x="240" y="155" width="40" height="45" fill="#7a1f2a"/><rect x="280" y="145" width="40" height="55" fill="#2a2d5a"/><rect x="0" y="0" width="34" height="34" fill="#4a4d55"/><rect x="286" y="0" width="34" height="40" fill="#5a3a24"/></g>
@@ -249,6 +260,9 @@ const GAMES = [
   { id: 'arena', name: 'Arena Clash', url: '/arena-clash', tag: 'Shooter', short: 'Guns, building and big battles. Free-for-all, teams, Battle Royale and more.',
     desc: 'A fast blocky shooter with building. Jump into free-for-all, Team Deathmatch, Capture the Flag, King of the Hill, Gun Game, Battle Royale or 1v1 duels. Earn Clash Crystals to unlock guns and skins, climb the ranked ladder, and make your own maps.',
     chips: ['🔫 13+ weapons', '🧱 Building', '🏆 Ranked', '👥 Up to 8 players', '🤖 Practice vs bots'] },
+  { id: 'seed', name: 'Seed Sling', url: '/seed-sling', tag: 'RNG', isNew: true, short: 'Throw a seed down a giant canyon, grow rare plants and train your strength to reach the luckiest zones.',
+    desc: 'A throwing and gardening RNG game. Walk onto the launch strip, stop the power meter and watch your seed fly down a canyon through 11 zones, from the Meadow to the Glitch End. The farther it lands, the luckier the plant that sprouts: 45 voxel plants from a 1 in 2 Sprout to a 1 in 10B Null Sprout, with stacking mutations like Big, Golden, Frozen, Molten, Rainbow, Huge and Glitched. Plant your best finds to earn money every second (even while you are away), buy luckier seeds, and train on the pull-up bar to throw farther. Daily rewards, Free Luck, server events, cutscenes for big pulls and leaderboards.',
+    chips: ['🌱 45 plants', '🏞️ 11 zones', '✨ 7 mutations', '💪 Pull-up training', '💵 Gardens that earn', '👥 12 per server'] },
   { id: 'mine', name: 'Rune Mines', url: '/rune-mines', tag: 'RNG', isNew: true, short: 'Dig down through 30 layers, reveal gems and chase 1 in a quadrillion odds with magic-circle cutscenes.',
     desc: 'A block-mining RNG game. Break blocks in a shared mine to reveal gems with real odds, from a 1 in 2 Dirt Shard to the 1 in 1Qa Cosmic Infinity Emblem. Gems roll stacking mutations like Shiny, Inferno, Frozen, Colossal, Rex and Abyssal, and rare pulls play a full magic-circle cutscene. Sell gems for coins, upgrade your pickaxe and pouch, drink luck potions, forge Relic Gauntlets, complete the Gem Index and rebirth to open the abyssal layers 23 to 30. Server events, global flex banners and leaderboards for the rarest pulls.',
     chips: ['⛏️ 30 layers + ???', '🎲 155 gems', '🔮 Magic circle cutscenes', '✨ 6 mutations', '🌌 Rebirths', '👥 Shared mine'] },
@@ -298,6 +312,7 @@ function statsCard(id, inModal) {
   const a = ME.arena, d = ME.duels;
   const box = (title, nums) => `<div class="stat"${inModal ? ' style="box-shadow:none;background:#f8fbff;margin-bottom:16px"' : ''}><h4>${title}</h4><div class="nums">${nums.map(([v, l]) => '<div><b' + (String(v).length > 6 ? ' class="sm"' : '') + '>' + esc(v) + '</b><span>' + l + '</span></div>').join('')}</div></div>`;
   if (id === 'arena') return box('🔫 Arena Clash', [[a.wins, 'Wins'], [a.kills, 'Kills'], [a.rank, 'Rank']]);
+  if (id === 'seed') { const s = ME.seed || {}; return box('🌱 Seed Sling', [['$' + fmtBig(s.ips || 0) + '/s', 'Garden'], [s.rarest ? '1 in ' + fmtBig(s.rarest) : '-', 'Rarest'], [fmtBig(s.throws || 0), 'Throws']]); }
   if (id === 'mine') { const s = ME.mine || {}; return box('⛏️ Rune Mines', [[fmtBig(s.mined || 0), 'Gems mined'], [s.rarest ? '1 in ' + fmtBig(s.rarest) : '-', 'Rarest'], [s.reb || 0, 'Rebirths']]); }
   if (id === 'juke') { const s = ME.juke || {}; return box('🏃 Juke Rush', [[s.wins || 0, 'Wins'], [s.escapes || 0, 'Escapes'], [s.lvl || 1, 'Level']]); }
   if (id === 'craft') { const s = ME.craft || {}; return box('⛏️ Bluucraft', [[s.mined || 0, 'Mined'], [s.mobs || 0, 'Mobs'], [s.boss ? '✓' : '–', 'Wyrm']]); }
@@ -314,7 +329,7 @@ function renderMe() {
     $('meName').innerHTML = esc(ME.username) + (ME.dev ? '<span class="dev">DEV</span>' : '');
     $('hello').innerHTML = 'Welcome back, <em>' + esc(ME.username) + '</em>!';
     $('heroSub').textContent = 'Pick a game and jump in. Your stats are saved to your account in every game.';
-    $('statsBox').innerHTML = '<div class="stats">' + statsCard('mine') + statsCard('juke') + statsCard('craft') + statsCard('dash') + statsCard('iso') + statsCard('slap') + statsCard('arena') + statsCard('duels') + '</div>';
+    $('statsBox').innerHTML = '<div class="stats">' + statsCard('seed') + statsCard('mine') + statsCard('juke') + statsCard('craft') + statsCard('dash') + statsCard('iso') + statsCard('slap') + statsCard('arena') + statsCard('duels') + '</div>';
   } else {
     $('hello').innerHTML = 'Play games with your <em>friends</em>.';
     $('heroSub').textContent = 'Free games, right in your browser. One Bluu account works in every game, and your stats follow you everywhere.';
@@ -326,7 +341,7 @@ function openProfile() {
   const since = ME.created ? new Date(ME.created).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
   $('profSheet').innerHTML = `<div class="av" style="background:${avColor(ME.username)}">${esc(ME.username[0].toUpperCase())}</div><h3>${esc(ME.username)}${ME.dev ? '<span class="dev">DEV</span>' : ''}</h3>
     <div style="color:var(--muted);font-size:14px">${since ? 'Joined ' + since + ' · ' : ''}💎 ${ME.arena.crystals} Clash Crystals · Friend code <b>${esc(ME.uid)}</b></div>
-    <div class="stats">${statsCard('mine', true)}${statsCard('juke', true)}${statsCard('craft', true)}${statsCard('dash', true)}${statsCard('iso', true)}${statsCard('slap', true)}${statsCard('arena', true)}${statsCard('duels', true)}</div>
+    <div class="stats">${statsCard('seed', true)}${statsCard('mine', true)}${statsCard('juke', true)}${statsCard('craft', true)}${statsCard('dash', true)}${statsCard('iso', true)}${statsCard('slap', true)}${statsCard('arena', true)}${statsCard('duels', true)}</div>
     <button class="btn plain" id="logout" style="width:100%">Log out</button>`;
   $('profModal').hidden = false;
 }
