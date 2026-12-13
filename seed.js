@@ -18,7 +18,7 @@ module.exports = function seedSling(wss, bluu) {
   /* ---------- save data ---------- */
   function fresh() {
     return { money: 0, strength: 0, barLvl: 1, barReps: 0, seeds: { owned: [0], eq: 0 }, inv: [], garden: new Array(SS.SLOTS0).fill(null), slots: SS.SLOTS0, uid: 1, index: {}, throws: 0, best: null, boosts: {}, lucky: 0, useLucky: false, daily: { last: 0, streak: 0 }, ips: 0, lastSeen: 0,
-      rb: 0, gems: 0, pots: { luck: 0, money: 0, str: 0 }, belt: 0, pets: [], petEq: [], petSlots: SS.PET_SLOTS0, spr: 0, fence: false, deco: 0, decoOn: 0, st: {}, ach: [], title: -1, trail: -1, q: null };
+      rb: 0, gems: 0, pots: { luck: 0, money: 0, str: 0 }, belt: 0, pets: [], petEq: [], petSlots: SS.PET_SLOTS0, spr: 0, fence: false, deco: 0, decoOn: 0, st: {}, ach: [], title: -1, trail: -1, q: null, likes: 0, lk: { d: 0, n: [] } };
   }
   const ST_KEYS = ['reps', 'beat', 'perfect', 'rings', 'dist', 'mut', 'earned', 'hatch', 'shiny', 'huge', 'sold', 'quests'];
   const okPlant = (p, m) => Number.isInteger(p) && p >= 0 && p < NP && Number.isInteger(m) && m >= 0 && m <= ALLBITS;
@@ -63,8 +63,10 @@ module.exports = function seedSling(wss, bluu) {
     P.q = null; const qq = q.q;
     if (qq && typeof qq === 'object' && Array.isArray(qq.l) && Array.isArray(qq.wl)) P.q = { d: int(qq.d, 0, 1e7), l: [0, 1, 2].map(j => [int(qq.l[j] && qq.l[j][0], 0, 1e9), qq.l[j] && qq.l[j][1] ? 1 : 0]), w: int(qq.w, 0, 1e7), wl: [int(qq.wl[0], 0, 1e9), qq.wl[1] ? 1 : 0] };
     ensureQ(P);
+    // 1.5: likes on your garden, and who you liked today
+    P.likes = int(q.likes, 0, 1e9); P.lk = { d: int(q.lk && q.lk.d, 0, 1e7), n: (q.lk && Array.isArray(q.lk.n) ? q.lk.n : []).map(x => clean(x, 16)).filter(Boolean).slice(0, 60) };
     P.ips = SS.incomeOf(P.garden);
-    P.v = 3;   // save version: 1 = the first release, 2 = 1.3 (more plants, mutations and seeds), 3 = 1.4 (all the fields above start empty on older saves)
+    P.v = 4;   // save version: 1 = the first release, 2 = 1.3 (more plants, mutations and seeds), 3 = 1.4 (all the fields above start empty on older saves), 4 = 1.5 (likes)
     return P;
   }
   // today's and this week's quests: progress resets when the day (or week) changes
@@ -101,7 +103,7 @@ module.exports = function seedSling(wss, bluu) {
   function luckParts(p, zone, lucky) {
     const P = p.prof;
     return { seed: SS.SEEDS[P.seeds.eq].luck, zone: SS.ZONES[zone].luck, free: boostOn(P, 'luck') ? SS.FREE_LUCK.mult : 1, event: EV && EV.k === 'luck' ? 2 : 1, lucky: lucky ? SS.LUCKY_THROW : 1, index: SS.indexBonus(P.index),
-      rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index) };
+      rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index), server: p.room && p.room.luck && p.room.luck.until > now() ? SS.SERVER_LUCK.mult : 1 };
   }
   // garden money: events, sprinklers, rebirths, pets, potions and fertiliser (live = false: only the permanent ones, for offline earnings)
   const moneyMult = (P, live) => (live !== false ? (EV && EV.k === 'money' ? 2 : 1) * (boostOn(P, 'money') ? 2 : 1) * (boostOn(P, 'fert') ? SS.FERT.mult : 1) : 1) * SS.sprMult(P.spr) * SS.rebirthMoney(P.rb) * SS.petBoost(P, 'money');
@@ -113,7 +115,7 @@ module.exports = function seedSling(wss, bluu) {
   function broadcast(r, m, except) { const s = JSON.stringify(m); for (const p of r.players.values()) if (p !== except) send(p, s); }
   function everyone(m) { const s = JSON.stringify(m); for (const r of rooms.values()) for (const p of r.players.values()) send(p, s); }
   function feed(r, text, col) { const m = { k: 'feed', text, col }; r.feed.push(m); if (r.feed.length > 20) r.feed.shift(); broadcast(r, m); }
-  function pinfo(p) { const P = p.prof; return { id: p.id, name: p.name, dev: p.dev, plot: p.plot, seed: P.seeds.eq, garden: P.garden.map(g => g ? [g.p, g.m] : null), ips: P.ips, bar: p.bar, str: P.strength, rb: P.rb, title: P.title, pets: P.pets.filter(q => P.petEq.includes(q.u)).map(q => [q.k, q.s, q.h]), deco: P.deco & P.decoOn, fence: P.fence }; }
+  function pinfo(p) { const P = p.prof; return { id: p.id, name: p.name, dev: p.dev, plot: p.plot, seed: P.seeds.eq, garden: P.garden.map(g => g ? [g.p, g.m] : null), ips: P.ips, bar: p.bar, str: P.strength, rb: P.rb, title: P.title, pets: P.pets.filter(q => P.petEq.includes(q.u)).map(q => [q.k, q.s, q.h]), deco: P.deco & P.decoOn, fence: P.fence, likes: P.likes }; }
   function join(p) {
     if (p.room) leave(p);
     let r = null; for (const x of rooms.values()) if (x.players.size < MAXP && (!r || x.players.size > r.players.size)) r = x;
@@ -123,11 +125,11 @@ module.exports = function seedSling(wss, bluu) {
     const order = [2, 8, 3, 9, 1, 7, 4, 10, 0, 6, 5, 11]; p.plot = order.find(i => !used.has(i));
     p.room = r; r.players.set(p.id, p);
     p.x = SS.HUB.spawn.x; p.z = SS.HUB.spawn.z; p.lastPos = now(); p.grace = now() + 3000; p.bar = -1; p.repTok = 3; p.repT = now(); p.lastThrow = 0;
-    send(p, { k: 'welcome', id: p.id, plot: p.plot, players: [...r.players.values()].filter(q => q !== p).map(pinfo), feed: r.feed.slice(-6), ev: evMsg(), wx: wxMsg(), top: topCache.list, nextEv: Math.max(0, (nextEv - now()) / 1000) });
+    send(p, { k: 'welcome', id: p.id, plot: p.plot, sluck: sluckMsg(r), players: [...r.players.values()].filter(q => q !== p).map(pinfo), feed: r.feed.slice(-6), ev: evMsg(), wx: wxMsg(), top: topCache.list, nextEv: Math.max(0, (nextEv - now()) / 1000) });
     broadcast(r, { k: 'pinfo', p: pinfo(p) }, p);
     feed(r, p.name + ' joined the server.');
   }
-  function leave(p) { const r = p.room; if (!r) return; p.room = null; r.players.delete(p.id); broadcast(r, { k: 'gone', id: p.id }); if (!r.players.size) rooms.delete(r.id); else feed(r, p.name + ' left.'); }
+  function leave(p) { const r = p.room; if (!r) return; if (p.trade) tradeEnd(p.trade, p.name + ' left.'); p.room = null; r.players.delete(p.id); broadcast(r, { k: 'gone', id: p.id }); if (!r.players.size) rooms.delete(r.id); else feed(r, p.name + ' left.'); }
   const near = (p, x, z, d) => Math.hypot(p.x - x, p.z - z) <= d;
   const refresh = (p) => { if (p.room) broadcast(p.room, { k: 'pinfo', p: pinfo(p) }); };
 
@@ -152,6 +154,7 @@ module.exports = function seedSling(wss, bluu) {
     const rings = SS.makeRings(Math.random, base, perk.ring), rb = perk.rb || 1, bn = perk.bn || 0;
     const go = { k: 'go', tid, dist: base, rings, perfect, combo, streak: p.streak, rb, bn };
     p.flight = { tid, base, rings, rb, bn, mut: perk.mut || 1, lucky, at: t, go }; send(p, go);
+    if (p.room) broadcast(p.room, { k: 'olaunch', id: p.id, dist: base }, p);   // everyone sees your seed fly
   }
   function land(p, m) {
     const f = p.flight, tid = int(m.tid, 0, 1e9);
@@ -161,7 +164,7 @@ module.exports = function seedSling(wss, bluu) {
     const P = p.prof, hits = [...new Set((Array.isArray(m.hits) ? m.hits : []).map(h => int(h, -1, 99)))].filter(h => h >= 0 && h < f.rings.length).sort((a, b) => a - b);
     const dist = +Math.max(4, Math.min(SS.CANYON - 3, SS.flightPath(f.base, f.rings, hits, f.rb, f.bn).dist)).toFixed(2);
     const zone = SS.zoneAt(dist), L = luckParts(p, zone, f.lucky);
-    const luck = L.seed * L.zone * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones;
+    const luck = L.seed * L.zone * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones * L.server;
     let pm;
     if (p.force) { pm = p.force; p.force = null; } else pm = SS.roll(luck, zone, null, WX && WX.k, f.mut);
     const [pid, bits] = pm, d = SS.describe(pid, bits);
@@ -181,6 +184,9 @@ module.exports = function seedSling(wss, bluu) {
     p.lastTid = tid; p.lastRes = res; send(p, res);
     const r = p.room, tier = SS.cutTier(d);
     if (r) broadcast(r, { k: 'othrow', id: p.id, dist, p: pid, m: bits }, p);
+    if (r && d.rar.i >= SS.RAR.Legendary.i) {   // a Legendary or better find: everyone on this server gets luckier for a minute
+      r.luck = { until: now() + SS.SERVER_LUCK.dur * 1000, by: p.name }; broadcast(r, { k: 'sluck', sluck: sluckMsg(r) });
+    }
     if (r && (d.rar.i >= SS.RAR.Epic.i || d.total >= 1e4)) feed(r, '🌱 ' + p.name + ' found ' + d.name + ' (' + SS.odds(d.total) + ') in ' + SS.ZONES[zone].name + '!', d.rar.col);
     if (tier >= 2) everyone({ k: 'flex', name: p.name, p: pid, m: bits, zone });
   }
@@ -206,6 +212,38 @@ module.exports = function seedSling(wss, bluu) {
     send(p, { k: 'rep', strength: P.strength, barLvl: P.barLvl, barReps: P.barReps, gain, up, beat, q: P.q, away: p.away ? p.away.n : -1 });
     if (up && p.room && P.barLvl % 5 === 0) feed(p.room, '💪 ' + p.name + ' reached bar level ' + P.barLvl + '!', '#c78bff');
   }
+
+  /* ---------- 1.5: server luck, trading, likes, chat ---------- */
+  const sluckMsg = (r) => r && r.luck && r.luck.until > now() ? { t: (r.luck.until - now()) / 1000, by: r.luck.by } : null;
+  // trading: both offer plants and pets, both accept, a 5-second countdown, then the server checks everything again and swaps
+  function tradeSide(T, q) {
+    const o = T.off.get(q.id), P = q.prof;
+    return { id: q.id, name: q.name, acc: !!T.acc.get(q.id),
+      plants: o.plants.map(u => P.inv.find(i => i.u === u)).filter(Boolean).map(i => [i.u, i.p, i.m]),
+      pets: o.pets.map(u => P.pets.find(x => x.u === u)).filter(Boolean).map(x => [x.u, x.k, x.s, x.h]) };
+  }
+  function tradeSend(T) { const go = T.goAt ? Math.max(0, (T.goAt - now()) / 1000) : null; for (const q of [T.a, T.b]) send(q, { k: 'trade', me: tradeSide(T, q), them: tradeSide(T, q === T.a ? T.b : T.a), go }); }
+  function tradeEnd(T, why, done) { clearTimeout(T.timer); for (const q of [T.a, T.b]) { if (q.trade === T) q.trade = null; send(q, { k: 'tradeEnd', why, done: !!done }); } }
+  function tradeUnaccept(T) { T.acc.set(T.a.id, false); T.acc.set(T.b.id, false); if (T.goAt) { clearTimeout(T.timer); T.goAt = 0; } }
+  function tradeDo(T) {
+    const A = T.a, B = T.b; if (A.trade !== T || B.trade !== T) return;
+    const PA = A.prof, PB = B.prof, oa = T.off.get(A.id), ob = T.off.get(B.id);
+    const has = (P, o) => o.plants.every(u => P.inv.some(i => i.u === u)) && o.pets.every(u => P.pets.some(x => x.u === u));
+    if (!has(PA, oa) || !has(PB, ob)) return tradeEnd(T, 'Something changed, so the trade was cancelled.');
+    if (!oa.plants.length && !oa.pets.length && !ob.plants.length && !ob.pets.length) return tradeEnd(T, 'Nothing to trade.');
+    if (PA.inv.length - oa.plants.length + ob.plants.length > SS.INV_MAX || PB.inv.length - ob.plants.length + oa.plants.length > SS.INV_MAX) return tradeEnd(T, 'Someone\'s inventory is too full.');
+    if (PA.pets.length - oa.pets.length + ob.pets.length > SS.PET_MAX || PB.pets.length - ob.pets.length + oa.pets.length > SS.PET_MAX) return tradeEnd(T, 'Someone\'s pet bag is too full.');
+    const take = (P, o) => { const g = { plants: P.inv.filter(i => o.plants.includes(i.u)), pets: P.pets.filter(x => o.pets.includes(x.u)) }; P.inv = P.inv.filter(i => !o.plants.includes(i.u)); P.pets = P.pets.filter(x => !o.pets.includes(x.u)); P.petEq = P.petEq.filter(u => !o.pets.includes(u)); return g; };
+    const give = (P, g) => {
+      for (const it of g.plants) { P.inv.push({ u: P.uid++, p: it.p, m: it.m, lk: true }); P.index[it.p] = (P.index[it.p] || 0) | (it.m ? 0 : 1) | (it.m << 1); const d = SS.describe(it.p, it.m); if (!P.best || d.total > P.best.total) P.best = { p: it.p, m: it.m, total: d.total }; }
+      for (const x of g.pets) P.pets.push({ u: P.uid++, k: x.k, s: x.s, h: x.h });
+    };
+    const ga = take(PA, oa), gb = take(PB, ob); give(PA, gb); give(PB, ga);
+    push(A); push(B); refresh(A); refresh(B); save(A); save(B);
+    tradeEnd(T, 'Trade complete!', true);
+    if (A.room) feed(A.room, '🤝 ' + A.name + ' and ' + B.name + ' traded!', '#7af0ff');
+  }
+  const uList = (v, n) => [...new Set((Array.isArray(v) ? v : []).map(u => int(u, 0, 1e12)))].slice(0, n);
 
   /* ---------- shop, garden, boosts ---------- */
   function act(p, m) {
@@ -281,6 +319,47 @@ module.exports = function seedSling(wss, bluu) {
         p.bar = i; p.x = B.x; p.z = B.z + 0.4; refresh(p); send(p, { k: 'onbar', i }); return;
       }
       case 'unbar': if (p.bar >= 0) { p.bar = -1; p.grace = now() + 1500; refresh(p); } return;
+      /* ---------- 1.5 ---------- */
+      case 'chat': {
+        const text = clean(m.text, 100); if (!text || !r) return;
+        if (now() - (p.lastChat || 0) < 700) return; p.lastChat = now();
+        broadcast(r, { k: 'chat', id: p.id, name: p.name, dev: p.dev, text }); r.feed.push({ k: 'feed', text: p.name + ': ' + text, col: '#ffffff' }); if (r.feed.length > 20) r.feed.shift(); return;
+      }
+      case 'like': {   // like another player's garden: once a day each, standing at their plot
+        const q = r && r.players.get(int(m.id, 0, 1e9)); if (!q || q === p) return;
+        const pl = SS.HUB.plots[q.plot]; if (!pl || !near(p, pl.x, pl.z, 16)) return send(p, { k: 'err', m: 'Walk over to ' + q.name + '\'s garden to like it.' });
+        const day = SS.dayOf(now()); if (P.lk.d !== day) P.lk = { d: day, n: [] };
+        if (P.lk.n.includes(q.name)) return send(p, { k: 'err', m: 'You already liked ' + q.name + '\'s garden today.' });
+        if (P.lk.n.length >= 60) return; P.lk.n.push(q.name); p.dirty = true;
+        q.prof.likes++; push(q); refresh(q); send(p, { k: 'fx', f: 'buy', text: '❤️ You liked ' + q.name + '\'s garden!' }); send(q, { k: 'liked', name: p.name, likes: q.prof.likes });
+        feed(r, '❤️ ' + p.name + ' liked ' + q.name + '\'s garden!', '#ff7ab0'); return;
+      }
+      case 'tradeReq': {
+        const q = r && r.players.get(int(m.id, 0, 1e9)); if (!q || q === p) return;
+        if (p.trade || q.trade) return send(p, { k: 'err', m: (p.trade ? 'You are' : q.name + ' is') + ' already trading.' });
+        if (now() - (p.lastTreq || 0) < 3000) return; p.lastTreq = now();
+        q.tradeAsk = { from: p.id, at: now() }; send(q, { k: 'tradeAsk', id: p.id, name: p.name }); send(p, { k: 'fx', f: 'buy', text: 'Trade request sent to ' + q.name }); return;
+      }
+      case 'tradeAns': {
+        const q = r && r.players.get(int(m.id, 0, 1e9)), A = p.tradeAsk; p.tradeAsk = null;
+        if (!q || !A || A.from !== q.id || now() - A.at > 30000) return;
+        if (!m.ok) return send(q, { k: 'err', m: p.name + ' said no to trading.' });
+        if (p.trade || q.trade) return send(p, { k: 'err', m: 'One of you is already trading.' });
+        const T = { a: q, b: p, off: new Map([[q.id, { plants: [], pets: [] }], [p.id, { plants: [], pets: [] }]]), acc: new Map(), goAt: 0, timer: null };
+        p.trade = q.trade = T; tradeSend(T); return;
+      }
+      case 'tradeSet': {
+        const T = p.trade; if (!T) return;
+        const plants = uList(m.plants, SS.TRADE_MAX).filter(u => P.inv.some(i => i.u === u)), pets = uList(m.pets, SS.TRADE_MAX).filter(u => P.pets.some(x => x.u === u));
+        T.off.set(p.id, { plants, pets }); tradeUnaccept(T); tradeSend(T); return;
+      }
+      case 'tradeAcc': {
+        const T = p.trade; if (!T) return; T.acc.set(p.id, !!m.on);
+        if (T.acc.get(T.a.id) && T.acc.get(T.b.id)) { if (!T.goAt) { T.goAt = now() + SS.TRADE_WAIT * 1000; T.timer = setTimeout(() => tradeDo(T), SS.TRADE_WAIT * 1000); } }
+        else if (T.goAt) { clearTimeout(T.timer); T.goAt = 0; }
+        tradeSend(T); return;
+      }
+      case 'tradeX': if (p.trade) tradeEnd(p.trade, p.name + ' cancelled the trade.'); return;
       /* ---------- 1.4 ---------- */
       case 'belt': {
         if (P.belt >= SS.BELT_MAX) return; const c = SS.beltCost(P.belt); if (P.money < c) return send(p, { k: 'err', m: 'Not enough money.' });
@@ -405,8 +484,8 @@ module.exports = function seedSling(wss, bluu) {
   }
   function endWeather() { if (!WX) return; WX = null; nextWx = now() + gap(); everyone({ k: 'wx', wx: null }); }
 
-  /* ---------- leaderboards: money per second, rarest find, most throws ---------- */
-  let topCache = { t: 0, list: { ips: [], best: [], throws: [] } };
+  /* ---------- leaderboards: richest, rarest find, strongest, most throws, longest throw, most liked garden ---------- */
+  let topCache = { t: 0, list: { money: [], best: [], str: [], throws: [], dist: [], likes: [], ips: [] } };
   async function refreshTop() {
     const A = bluu.accounts; if (!A || !A.col) return;
     try {
@@ -414,7 +493,11 @@ module.exports = function seedSling(wss, bluu) {
       const ips = (await q('seed.ips')).map(a => [a.username, a.seed.ips]);
       const best = (await q('seed.best.total')).map(a => [a.username, a.seed.best.p, a.seed.best.m]);
       const throws = (await q('seed.throws')).map(a => [a.username, a.seed.throws]);
-      topCache = { t: now(), list: { ips, best, throws } };
+      const money = (await q('seed.money')).map(a => [a.username, a.seed.money]);
+      const str = (await q('seed.strength')).map(a => [a.username, a.seed.strength]);
+      const dist = (await q('seed.st.dist')).map(a => [a.username, a.seed.st.dist]);
+      const likes = (await q('seed.likes')).map(a => [a.username, a.seed.likes]);
+      topCache = { t: now(), list: { money, best, str, throws, dist, likes, ips } };
       everyone({ k: 'top', top: topCache.list });
     } catch (e) { }
   }

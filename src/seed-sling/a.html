@@ -51,6 +51,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 .lbl .ps{color:#7af06a;font-size:13px}
 .lbl.plot{font-size:22px}.lbl.plot .ps{font-size:18px}
 .lbl.sign{font-size:26px}
+.lbl.bubL{z-index:3}.bub{background:#fff;color:#223;border-radius:12px;padding:5px 10px;font-size:15px;max-width:240px;white-space:normal;box-shadow:0 3px 0 rgba(0,0,0,.25);position:relative}
+.bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.lbl.fly{font-size:15px;opacity:.95}
+#chatBar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;z-index:40;width:min(560px,92vw)}
+#chatBar input{flex:1;font:inherit;font-size:18px;padding:10px 14px;border-radius:12px;border:3px solid #223;outline:none}
+#askBox{position:absolute;top:70px;left:50%;transform:translate(-50%,calc(-100% - 90px));transition:transform .3s;max-width:94vw;flex-wrap:wrap;justify-content:center;background:#2a3a6a;border:3px solid #223;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:45;color:#fff;font-size:18px}
+#askBox.on{transform:translate(-50%,0)}
+.trade{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.tSide{flex:1;background:rgba(0,0,0,.25);border:3px solid transparent;border-radius:12px;padding:8px;min-height:110px}
+.tSide.acc{border-color:#7af06a;background:rgba(60,160,60,.25)}.tHead{font-size:20px;margin-bottom:6px}.tItems{display:flex;flex-wrap:wrap;gap:6px}
+.ti{width:72px;text-align:center;font-size:11px;line-height:1.1}.ti img{width:40px;height:40px;display:block;margin:0 auto}.ti b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tEmpty{opacity:.6;font-size:14px;padding:20px 0}.tMid{align-self:center;font-size:30px}.tgrid .pc{cursor:pointer}.meRow{background:rgba(255,210,74,.2);border-radius:8px}
+@media (max-width:700px){.trade{flex-direction:column}.tMid{transform:rotate(90deg);text-align:center}#chatBar{bottom:auto;top:56px}}
 /* boards and signs drawn flat onto their 3D panels (a CSS perspective transform from four projected corners) */
 .qd{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;pointer-events:none;backface-visibility:hidden}
 .board{width:560px;height:303px;padding:12px 18px;font-family:Rubik,system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:18px;display:flex;flex-direction:column}
@@ -291,7 +303,7 @@ details.note summary{cursor:pointer;font-weight:700}
   #rvBtns .gb{font-size:22px;padding:10px 26px;min-width:160px}
   #rvNote{bottom:calc(7vh + 128px);max-width:92vw;text-align:center;border-radius:12px}
   #panelHead h2{font-size:26px}#panelHead .ic{font-size:30px}
-  .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:52px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 170px)}
+  .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:96px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 150px);gap:6px}#topLeft .pill{padding:5px 9px;font-size:14px}
   .daily{grid-template-columns:repeat(4,1fr)}
   #barInfo{top:50px;font-size:13px;max-width:96vw}#hGems{font-size:14px!important;padding-left:32px}#beatTxt{font-size:16px}
   #hatch .egg{width:150px;height:190px}#hatch .pr img{width:170px;height:170px}.achs{grid-template-columns:1fr}
@@ -304,7 +316,7 @@ details.note summary{cursor:pointer;font-weight:700}
 <div id="splash"><div class="seedArt">🌱</div><h1 class="ol3">SEED<span>SLING</span></h1><div class="sub ol">Throw a seed down a giant canyon. The farther it flies, the luckier the zone. Grow rare plants, plant them in your garden and train on the pull-up bar to throw even farther.</div><button class="gb green ol" id="playBtn" disabled>▶ PLAY</button><div id="splashStatus" class="ol">Connecting…</div><a href="/" class="ol">← Back to Bluu</a></div>
 <div id="hud" class="hide">
   <div id="labels"></div>
-  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><button class="pill ol" id="musBtn" aria-label="Music on or off">🎵</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
+  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><button class="pill ol" id="musBtn" aria-label="Music on or off">🎵</button><button class="pill ol" id="chatBtn" aria-label="Chat">💬</button><button class="pill ol" id="plBtn" aria-label="Players">👥</button><button class="pill ol" id="topBtn" aria-label="Leaderboards">🏅</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
   <div id="feed"></div>
   <div id="evBar"></div>
   <div id="flex"></div>
@@ -331,6 +343,8 @@ details.note summary{cursor:pointer;font-weight:700}
 <canvas id="cut" class="hide"></canvas>
 <div id="flash"></div>
 <div id="toast" style="opacity:0"></div>
+<div id="chatBar" class="hide"><input id="chatIn" maxlength="100" placeholder="Say something… (Enter to send)" autocomplete="off" aria-label="Chat message"><button class="gb sm green ol" id="chatGo">SEND</button></div>
+<div id="askBox"></div>
 <div id="netBox" class="ol hide"><i></i><span id="netTxt">Reconnecting…</span></div>
 <div id="hatch" class="hide"></div>
 <div id="away" class="hide"></div>

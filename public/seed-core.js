@@ -539,9 +539,13 @@
     }
   }
 
+  /* ---------- 1.5: playing together ---------- */
+  const SERVER_LUCK = { mult: 1.5, dur: 60 };   // someone finds a Legendary or better: everyone on the server, for a minute
+  const TRADE_MAX = 8, TRADE_WAIT = 5;          // up to 8 plants and 8 pets a side; 5 seconds after both accept
+
   return { HUB, onStrip, slotPos, fmt, money, parseNum, odds, RARITIES, RAR, PLANTS, MUTS, MUT, mutNames, WEATHER, WEATHER_DUR, WEATHER_GAP, mutCan, mutBoost, ZONES, CANYON, zoneAt, powerOf, throwPower, distOf, strengthFor, repsNeed,
     PERFECT, PERFECT_BOOST, comboMult, perfectAt, perkOf, throwPowerFull, LAUNCH, RING_BONUS, RING_R, arcH, makeRings, flightPath, segPos, FAST_AFTER: 50, COOLDOWN: 1800, SEEDS, SLOTS0, SLOTS_MAX, slotCost, INV_MAX, FREE_LUCK, LUCKY_THROW, EVENTS, DAILY, INDEX_STEPS, indexFound, indexBonus, describe, valueOf, sellPrice, cutTier, roll, incomeOf,
     BAR_TIERS, BEAT, BEAT_WIN, BELT_MAX, beltCost, beltMult, PET_KINDS, PETS, EGGS, SHINY, HUGE, PET_MAX, PET_SLOTS0, PET_SLOTS_MAX, petSlotGems, petPower, rollEgg, petBoost,
     SLOTS_BASE, FENCE_COST, SPR_MAX, sprCost, sprMult, FERT, fertCost, DECOS, rebirthCost, rebirthMoney, rebirthLuck, REBIRTH_SEED, buyable, topSeed,
-    ZONE_PLANTS, zoneFound, zoneDone, zoneLuck, POTIONS, POTION_DUR, QUESTS, WEEKLY, Q_REWARDS, W_REWARD, dayOf, weekOf, questsFor, potionOf, ACHS, statOf };
+    ZONE_PLANTS, zoneFound, zoneDone, zoneLuck, POTIONS, POTION_DUR, QUESTS, WEEKLY, Q_REWARDS, W_REWARD, dayOf, weekOf, questsFor, potionOf, ACHS, statOf, SERVER_LUCK, TRADE_MAX, TRADE_WAIT };
 });

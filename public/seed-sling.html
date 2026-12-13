@@ -51,6 +51,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 .lbl .ps{color:#7af06a;font-size:13px}
 .lbl.plot{font-size:22px}.lbl.plot .ps{font-size:18px}
 .lbl.sign{font-size:26px}
+.lbl.bubL{z-index:3}.bub{background:#fff;color:#223;border-radius:12px;padding:5px 10px;font-size:15px;max-width:240px;white-space:normal;box-shadow:0 3px 0 rgba(0,0,0,.25);position:relative}
+.bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.lbl.fly{font-size:15px;opacity:.95}
+#chatBar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;z-index:40;width:min(560px,92vw)}
+#chatBar input{flex:1;font:inherit;font-size:18px;padding:10px 14px;border-radius:12px;border:3px solid #223;outline:none}
+#askBox{position:absolute;top:70px;left:50%;transform:translate(-50%,calc(-100% - 90px));transition:transform .3s;max-width:94vw;flex-wrap:wrap;justify-content:center;background:#2a3a6a;border:3px solid #223;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:45;color:#fff;font-size:18px}
+#askBox.on{transform:translate(-50%,0)}
+.trade{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.tSide{flex:1;background:rgba(0,0,0,.25);border:3px solid transparent;border-radius:12px;padding:8px;min-height:110px}
+.tSide.acc{border-color:#7af06a;background:rgba(60,160,60,.25)}.tHead{font-size:20px;margin-bottom:6px}.tItems{display:flex;flex-wrap:wrap;gap:6px}
+.ti{width:72px;text-align:center;font-size:11px;line-height:1.1}.ti img{width:40px;height:40px;display:block;margin:0 auto}.ti b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tEmpty{opacity:.6;font-size:14px;padding:20px 0}.tMid{align-self:center;font-size:30px}.tgrid .pc{cursor:pointer}.meRow{background:rgba(255,210,74,.2);border-radius:8px}
+@media (max-width:700px){.trade{flex-direction:column}.tMid{transform:rotate(90deg);text-align:center}#chatBar{bottom:auto;top:56px}}
 /* boards and signs drawn flat onto their 3D panels (a CSS perspective transform from four projected corners) */
 .qd{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;pointer-events:none;backface-visibility:hidden}
 .board{width:560px;height:303px;padding:12px 18px;font-family:Rubik,system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:18px;display:flex;flex-direction:column}
@@ -291,7 +303,7 @@ details.note summary{cursor:pointer;font-weight:700}
   #rvBtns .gb{font-size:22px;padding:10px 26px;min-width:160px}
   #rvNote{bottom:calc(7vh + 128px);max-width:92vw;text-align:center;border-radius:12px}
   #panelHead h2{font-size:26px}#panelHead .ic{font-size:30px}
-  .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:52px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 170px)}
+  .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:96px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 150px);gap:6px}#topLeft .pill{padding:5px 9px;font-size:14px}
   .daily{grid-template-columns:repeat(4,1fr)}
   #barInfo{top:50px;font-size:13px;max-width:96vw}#hGems{font-size:14px!important;padding-left:32px}#beatTxt{font-size:16px}
   #hatch .egg{width:150px;height:190px}#hatch .pr img{width:170px;height:170px}.achs{grid-template-columns:1fr}
@@ -304,7 +316,7 @@ details.note summary{cursor:pointer;font-weight:700}
 <div id="splash"><div class="seedArt">🌱</div><h1 class="ol3">SEED<span>SLING</span></h1><div class="sub ol">Throw a seed down a giant canyon. The farther it flies, the luckier the zone. Grow rare plants, plant them in your garden and train on the pull-up bar to throw even farther.</div><button class="gb green ol" id="playBtn" disabled>▶ PLAY</button><div id="splashStatus" class="ol">Connecting…</div><a href="/" class="ol">← Back to Bluu</a></div>
 <div id="hud" class="hide">
   <div id="labels"></div>
-  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><button class="pill ol" id="musBtn" aria-label="Music on or off">🎵</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
+  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><button class="pill ol" id="musBtn" aria-label="Music on or off">🎵</button><button class="pill ol" id="chatBtn" aria-label="Chat">💬</button><button class="pill ol" id="plBtn" aria-label="Players">👥</button><button class="pill ol" id="topBtn" aria-label="Leaderboards">🏅</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
   <div id="feed"></div>
   <div id="evBar"></div>
   <div id="flex"></div>
@@ -331,6 +343,8 @@ details.note summary{cursor:pointer;font-weight:700}
 <canvas id="cut" class="hide"></canvas>
 <div id="flash"></div>
 <div id="toast" style="opacity:0"></div>
+<div id="chatBar" class="hide"><input id="chatIn" maxlength="100" placeholder="Say something… (Enter to send)" autocomplete="off" aria-label="Chat message"><button class="gb sm green ol" id="chatGo">SEND</button></div>
+<div id="askBox"></div>
 <div id="netBox" class="ol hide"><i></i><span id="netTxt">Reconnecting…</span></div>
 <div id="hatch" class="hide"></div>
 <div id="away" class="hide"></div>
@@ -1588,7 +1602,7 @@ function onMsg(m) {
       G.myId = m.id; G.plot = m.plot; G.ready = true; G.others.clear();
       for (const p of m.players) addOther(p);
       $('feed').innerHTML = ''; for (const f of m.feed) addFeed(f);
-      setEvent(m.ev, true); setWeather(m.wx, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
+      setEvent(m.ev, true); setWeather(m.wx, true); setSluck(m.sluck, true); G.trade = null; if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
       $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
       if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again (a new connection starts a fresh throw)
       // the old connection landed a seed that was in the air (it's saved): this new one can't answer for it
@@ -1607,7 +1621,14 @@ function onMsg(m) {
     case 'feed': addFeed(m); break;
     case 'go': onGo(m); break;
     case 'res': onThrowResult(m); break;
-    case 'othrow': { const o = G.others.get(m.id); if (o) G.flyers.push({ x: o.x || 0, z: -2, dist: m.dist, t: 0, T: flightTime(m.dist), p: m.p, m: m.m, seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 }); break; }
+    case 'olaunch': otherLaunch(m); break;
+    case 'othrow': otherLanded(m); break;
+    case 'sluck': setSluck(m.sluck); break;
+    case 'chat': onChat(m); break;
+    case 'liked': SFX.play('new'); toast('❤️ ' + m.name + ' liked your garden! (' + SS.fmt(m.likes) + (m.likes === 1 ? ' like)' : ' likes)')); break;
+    case 'tradeAsk': tradeAsk(m); break;
+    case 'trade': onTrade(m); break;
+    case 'tradeEnd': onTradeEnd(m); break;
     case 'rep': onRep(m); break;
     case 'onbar': startBar(m.i); break;
     case 'planted': SFX.play('plant'); if (m.slot === -1) toast('🌱 Your best plants are now in your garden.'); break;
@@ -1667,11 +1688,11 @@ const evLeft = () => G.ev ? G.ev.t - (performance.now() - G.evAt) / 1000 : 0;
 const boostLeft = (k) => G.prof ? Math.max(0, ((G.prof.boosts[k] || 0) - nowS()) / 1000) : 0;
 // every luck multiplier (the zone one comes from where the seed lands)
 function luckParts(lucky) {
-  const P = G.prof; if (!P) return { seed: 1, free: 1, event: 1, lucky: 1, index: 1, rebirth: 1, pets: 1, zones: 1 };
+  const P = G.prof; if (!P) return { seed: 1, free: 1, event: 1, lucky: 1, index: 1, rebirth: 1, pets: 1, zones: 1, server: 1 };
   return { seed: SS.SEEDS[P.seeds.eq].luck, free: boostLeft('luck') > 0 ? SS.FREE_LUCK.mult : 1, event: G.ev && G.ev.k === 'luck' && evLeft() > 0 ? 2 : 1, lucky: lucky ? SS.LUCKY_THROW : 1, index: SS.indexBonus(P.index),
-    rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index) };
+    rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index), server: sluckLeft() > 0 ? SS.SERVER_LUCK.mult : 1 };
 }
-const luckTot = (L) => L.seed * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones;
+const luckTot = (L) => L.seed * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones * L.server;
 const luckNow = () => luckTot(luckParts(G.prof && G.prof.useLucky && G.prof.lucky > 0));
 // the same multipliers the server uses (it decides; these are for showing)
 const strMult = () => { const P = G.prof; return (G.ev && G.ev.k === 'power' && evLeft() > 0 ? 2 : 1) * (boostLeft('str') > 0 ? 2 : 1) * (P ? SS.beltMult(P.belt) * SS.petBoost(P, 'str') : 1); };
@@ -1715,11 +1736,18 @@ function moveMe(dt) {
     else if (d(H.altar.x, H.altar.z + 3.4) < 4.5) pr = { id: 'rebirth', text: 'Rebirth' };
     else H.bars.forEach((b, i) => { if (!pr && d(b.x, b.z) < 2.8) { const T = SS.BAR_TIERS[b.tier], ok = G.prof && G.prof.strength >= T.need; pr = { id: 'bar', i, text: ok ? T.name + ' · ' + T.mult + 'x' : '🔒 ' + T.name + ' · needs ' + SS.fmt(T.need) + ' 💪' }; } });
     const pl = H.plots[G.plot]; if (!pr && pl && Math.abs(me.x - pl.x) < 9 && Math.abs(me.z - pl.z) < 6) pr = { id: 'plants', text: 'My Garden' };
+    // someone else's garden: like it (once a day each)
+    if (!pr) for (const o of G.others.values()) { const q = H.plots[o.plot]; if (q && Math.abs(me.x - q.x) < 9 && Math.abs(me.z - q.z) < 6) { const done = G.prof && G.prof.lk && G.prof.lk.d === SS.dayOf(nowS()) && G.prof.lk.n.includes(o.name); pr = { id: 'like', i: o.id, text: done ? '❤️ You liked ' + o.name + '\'s garden today' : '❤️ Like ' + o.name + '\'s garden' }; break; } }
   }
-  if ((pr && pr.id + pr.i) !== (G.prompt && G.prompt.id + G.prompt.i)) { G.prompt = pr; $('prompt').classList.toggle('hide', !pr); if (pr) $('promptTxt').textContent = pr.text; }
+  if ((pr && pr.id + pr.i + pr.text) !== (G.prompt && G.prompt.id + G.prompt.i + G.prompt.text)) { G.prompt = pr; $('prompt').classList.toggle('hide', !pr); if (pr) $('promptTxt').textContent = pr.text; }
 }
 function usePrompt() {
   const pr = G.prompt; if (!pr || G.mode !== 'walk') return; SFX.init();
+  if (pr.id === 'like') {
+    const o = G.others.get(pr.i), P = G.prof, day = SS.dayOf(nowS()); send({ t: 'like', id: pr.i });
+    if (o && P && P.lk && !(P.lk.d === day && P.lk.n.includes(o.name))) { if (P.lk.d !== day) P.lk = { d: day, n: [] }; P.lk.n.push(o.name); SFX.play('buy'); bigPop('❤️', '#ff6a8a'); }
+    return;
+  }
   if (pr.id === 'bar') { const T = SS.BAR_TIERS[SS.HUB.bars[pr.i].tier]; if (G.prof && G.prof.strength < T.need) { SFX.play('deny'); return toast('The ' + T.name + ' needs ' + SS.fmt(T.need) + ' strength. Train on an easier bar first!'); } send({ t: 'bar', i: pr.i }); } else openPanel(pr.id);
 }
 
@@ -1965,7 +1993,7 @@ function updateOthers(dt) {
     o.x = nx; o.z = nz; o.yaw = c.yaw; o.run = lerp(o.run, Math.min(1, sp / 9), 0.2); o.phase += dt * sp * 1.25;
     if (o.bar >= 0) { const B = SS.HUB.bars[o.bar]; if (B) { o.x = B.x; o.z = B.z + 0.3; o.k = Math.max(0, Math.sin(performance.now() / 160 + o.id)); } }
   }
-  for (let i = G.flyers.length - 1; i >= 0; i--) { const f = G.flyers[i]; f.t += dt; if (f.t > f.T + 2) G.flyers.splice(i, 1); }
+  for (let i = G.flyers.length - 1; i >= 0; i--) { const f = G.flyers[i]; f.t += dt; if (f.goal) f.dist = lerp(f.dist, f.goal, Math.min(1, dt * 2)); if (f.t > f.T + (f.p == null ? 30 : f.life || 3)) G.flyers.splice(i, 1); }
 }
 
 /* ---------- camera ---------- */
@@ -2018,6 +2046,7 @@ addEventListener('keydown', (e) => {
   if (G.mode === 'aim' && (k === 'KeyS' || k === 'ArrowDown')) backToHub();
   if (k === 'KeyI') togglePanel('index'); if (k === 'KeyP' || k === 'KeyG') togglePanel('plants'); if (k === 'KeyB') togglePanel('shop'); if (k === 'KeyR') togglePanel('rewards'); if (k === 'KeyQ') togglePanel('quests'); if (k === 'KeyF') togglePanel('pets');
   if (k === 'Enter' && G.mode === 'reveal') revealGo(false);
+  else if ((k === 'Enter' || k === 'Slash') && (G.mode === 'walk' || G.mode === 'bar') && !G.panel) { e.preventDefault(); chatOpen(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -2241,6 +2270,138 @@ function nameTag(o, name) {
 }
 const slotCap = (P) => P.fence ? SS.SLOTS_MAX : SS.SLOTS_BASE;
 /* ============================================================
+   PLAYING TOGETHER (1.5): other players' seeds flying, server-wide luck, chat bubbles,
+   liking gardens, trading plants and pets, and the leaderboards
+   ============================================================ */
+const PANELS15 = {
+  players: { title: 'Players Here', ic: '👥', head: 'blue' }, top: { title: 'Leaderboards', ic: '🏅', head: 'yellow' }, trade: { title: 'Trade', ic: '🤝', head: 'blue' },
+};
+// the boards: [key, title, how to show a value]
+const BOARDS = [
+  ['money', '💵 RICHEST', (r) => SS.money(r[1])],
+  ['best', '🌟 RAREST FIND', (r) => { const d = SS.describe(r[1], r[2]); return `<span style="color:${d.rar.col}">${esc(d.plant.name)}</span> ${SS.odds(d.total)}`; }],
+  ['str', '💪 STRONGEST', (r) => SS.fmt(r[1])],
+  ['throws', '🌱 MOST THROWS', (r) => SS.fmt(r[1])],
+  ['dist', '📏 LONGEST THROW', (r) => Math.round(r[1]) + ' m'],
+  ['likes', '❤️ MOST LIKED GARDEN', (r) => SS.fmt(r[1]) + ' ❤️'],
+];
+let topTab = 0;
+// everyone on this server, for when there are no saved boards (guests, or no database)
+function hereRows(k) {
+  const P = G.prof, all = [{ name: G.name, money: P ? P.money : 0, str: P ? P.strength : 0, likes: P ? P.likes : 0, ips: P ? P.ips : 0 }, ...[...G.others.values()].map(o => ({ name: o.name, str: o.str || 0, likes: o.likes || 0, ips: o.ips || 0 }))];
+  const key = { money: 'ips', str: 'str', likes: 'likes' }[k]; if (!key) return null;
+  return all.sort((a, b) => b[key] - a[key]).map(r => [r.name, r[key]]);
+}
+function boardRows(i) {
+  const [k, title, show] = BOARDS[i], T = G.top || {}, rows = T[k] || [];
+  if (rows.length) return { title, rows: rows.map(r => [r[0], show(r)]) };
+  const here = hereRows(k); if (!here) return { title, rows: [] };
+  return { title: title + ' HERE', rows: here.map(r => [r[0], k === 'money' ? SS.money(r[1]) + '/s' : k === 'likes' ? SS.fmt(r[1]) + ' ❤️' : SS.fmt(r[1])]) };
+}
+
+/* ---------- server-wide luck ---------- */
+function setSluck(s, quiet) {
+  const was = G.sluck && sluckLeft() > 0; G.sluck = s ? { t: s.t, by: s.by, at: performance.now() } : null;
+  if (s && !quiet) { showBanner('🍀 SERVER LUCK!', SS.SERVER_LUCK.mult + 'x luck for everyone for ' + SS.SERVER_LUCK.dur + 's. Thanks, ' + s.by + '!', '#7cf27c', 4200); SFX.play('luck'); }
+  if (G.prof) renderHUD();
+}
+const sluckLeft = () => G.sluck ? G.sluck.t - (performance.now() - G.sluck.at) / 1000 : 0;
+const sluckChip = () => sluckLeft() > 0 ? `<div class="evChip ol" style="background:#3ac04a">🍀 ${SS.SERVER_LUCK.mult}x Server Luck · ${fmtT(sluckLeft())}</div>` : '';
+
+/* ---------- other players' seeds ---------- */
+function otherLaunch(m) {
+  const o = G.others.get(m.id); if (!o) return;
+  G.flyers = G.flyers.filter(f => f.id !== m.id || f.p != null);   // one seed in the air per player
+  G.flyers.push({ id: m.id, name: o.name, x: o.x || 0, z: -2, dist: m.dist, goal: m.dist, t: 0, T: flightTime(m.dist), p: null, m: 0, seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 });
+}
+function otherLanded(m) {
+  const o = G.others.get(m.id); let f = G.flyers.find(f => f.id === m.id && f.p == null);
+  if (!f) { if (!o) return; f = { id: m.id, name: o.name, x: o.x || 0, z: -2, dist: m.dist, t: 0, T: flightTime(m.dist), seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 }; G.flyers.push(f); }
+  f.goal = m.dist; f.p = m.p; f.m = m.m; f.d = SS.describe(m.p, m.m); f.life = f.d.rar.i >= SS.RAR.Rare.i ? 9 : 3;
+}
+// a beam over another player's rare find, far down the canyon
+function drawFlyerBeam(f, t) {
+  const k = clamp((f.t - f.T) / 0.6, 0, 1) * clamp((f.T + f.life - f.t) / 1.5, 0, 1); if (k <= 0) return;
+  const col = C(f.d.rar.col), w = 0.6 + f.d.rar.i * 0.25, h = 70 * k;
+  P(R3.mul(R3.t(f.lx, h / 2, f.dist), R3.mul(R3.ry(t), R3.s(w, h, w))), col, 1, 0.45 * k);
+  P(R3.mul(R3.t(f.lx, h / 2, f.dist), R3.mul(R3.ry(-t * 1.4), R3.s(w * 0.4, h, w * 0.4))), [1, 1, 1], 1, 0.6 * k);
+}
+
+/* ---------- chat ---------- */
+G.bubbles = new Map();
+function onChat(m) {
+  addFeed({ text: m.name + (m.dev ? ' 🛠' : '') + ': ' + m.text, col: '#ffffff' });
+  G.bubbles.set(m.id, { text: m.text, until: performance.now() + 5000 + m.text.length * 60 });
+  if (m.id !== G.myId) SFX.play('tick', 1.5);
+}
+function chatOpen() {
+  if (!G.started) return; const bar = $('chatBar'), inp = $('chatIn');
+  bar.classList.remove('hide'); inp.value = ''; inp.focus(); for (const k in keys) keys[k] = false;
+}
+function chatClose() { $('chatBar').classList.add('hide'); $('chatIn').blur(); }
+function chatSend() { const v = $('chatIn').value.trim(); if (v) send({ t: 'chat', text: v.slice(0, 100) }); chatClose(); }
+$('chatIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); chatSend(); } if (e.key === 'Escape') chatClose(); });
+$('chatGo').onclick = chatSend; $('chatBtn').onclick = () => { SFX.init(); chatOpen(); };
+$('plBtn').onclick = () => togglePanel('players'); $('topBtn').onclick = () => togglePanel('top');
+
+/* ---------- trading ---------- */
+let tradePick = 'plants';
+function tradeAsk(m) {
+  const el = $('askBox'); SFX.play('new');
+  el.innerHTML = `<span class="ol">🤝 <b>${esc(m.name)}</b> wants to trade!</span><button class="gb sm green ol" id="askY">ACCEPT</button><button class="gb sm red ol" id="askN">NO</button>`;
+  el.classList.add('on'); clearTimeout(tradeAsk.h); tradeAsk.h = setTimeout(() => el.classList.remove('on'), 25000);
+  $('askY').onclick = () => { el.classList.remove('on'); send({ t: 'tradeAns', id: m.id, ok: 1 }); };
+  $('askN').onclick = () => { el.classList.remove('on'); send({ t: 'tradeAns', id: m.id, ok: 0 }); };
+}
+function onTrade(m) {
+  const first = !G.trade; G.trade = m; G.trade.goAt = m.go != null ? performance.now() + m.go * 1000 : 0;
+  if (first) { if (G.mode === 'bar') stopBar(); SFX.play('open'); G.panel = null; openPanel('trade'); }
+  else if (G.panel === 'trade') refreshPanel();
+  if (m.go != null && m.go > 0) SFX.play('tick', 2);
+}
+function onTradeEnd(m) {
+  G.trade = null; if (G.panel === 'trade') closePanel();
+  if (m.done) { SFX.play('buy'); bigPop('🤝 ' + m.why, '#7af0ff'); } else { SFX.play('deny'); toast(m.why); }
+}
+function tradeToggle(kind, u) {
+  const T = G.trade; if (!T) return; const mine = { plants: T.me.plants.map(x => x[0]), pets: T.me.pets.map(x => x[0]) };
+  const L = mine[kind], i = L.indexOf(u); if (i >= 0) L.splice(i, 1); else { if (L.length >= SS.TRADE_MAX) return toast('Up to ' + SS.TRADE_MAX + ' of each.'); L.push(u); }
+  send({ t: 'tradeSet', plants: mine.plants, pets: mine.pets }); SFX.play('click');
+}
+window.tradeToggle = tradeToggle;
+const tradeItems = (side) => {
+  const pl = side.plants.map(([u, p, m]) => { const d = SS.describe(p, m); return `<div class="ti" title="${esc(d.name)}"><img src="${plantIcon(p, m, 40)}" alt=""><b style="color:${d.rar.col}">${esc(d.name)}</b><small>${SS.odds(d.total)}</small></div>`; });
+  const pe = side.pets.map(([u, k, s, h]) => { const p = SS.PETS[k]; return `<div class="ti"><img src="${petIcon(k, s, 40)}" alt=""><b style="color:${p.r.col}">${esc(petName({ k, s, h }))}</b><small>${petBoostTxt({ k, s, h })}</small></div>`; });
+  const all = pl.concat(pe); return all.length ? all.join('') : '<div class="tEmpty">Nothing yet</div>';
+};
+function panel15(id, P) {
+  let h = '';
+  if (id === 'players') {
+    const list = [...G.others.values()];
+    h += `<div class="note">Walk into someone's garden to like it ❤️ (once a day each). Trade plants and pets safely: both of you accept, then a ${SS.TRADE_WAIT}-second countdown runs and the server swaps them.</div>`;
+    if (!list.length) h += `<div class="note">Nobody else is on this server right now.</div>`;
+    h += list.map(o => `<div class="kv"><span>${o.rb ? '<span style="color:#ffb05a">🔥' + o.rb + '</span> ' : ''}<b>${esc(o.name)}</b>${o.dev ? ' 🛠' : ''}${o.title >= 0 && SS.ACHS[o.title] && SS.ACHS[o.title].title ? ' <small style="color:#ffd24a">' + esc(SS.ACHS[o.title].title) + '</small>' : ''} · <small>🌱 ${SS.money(o.ips || 0)}/s · ❤️ ${SS.fmt(o.likes || 0)} · 💪 ${SS.fmt(o.str || 0)}</small></span><button class="gb sm green ol" onclick="send({t:'tradeReq',id:${o.id}})">🤝 TRADE</button></div>`).join('');
+  }
+  if (id === 'top') {
+    h += `<div class="tabs" style="flex-wrap:wrap">${BOARDS.map((B, i) => `<button class="${topTab === i ? 'on' : ''}" style="font-size:14px;padding:6px 4px;min-width:30%" onclick="topTab=${i};refreshPanel()">${B[1]}</button>`).join('')}</div>`;
+    const { title, rows } = boardRows(topTab);
+    h += `<div class="lil ol" style="font-size:24px;text-align:center;margin-bottom:8px">${title}</div>`;
+    h += rows.length ? rows.slice(0, 10).map((r, i) => `<div class="kv ${r[0] === G.name ? 'meRow' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} <b>${esc(r[0])}</b></span><b>${r[1]}</b></div>`).join('') : `<div class="note">Nobody on this board yet. Log in on Bluu to be on the saved leaderboards.</div>`;
+    if (G.guest) h += `<div class="note" style="margin-top:8px">You're playing as a guest, so you're not on the saved boards. <a href="/" style="color:#9fe0ff">Log in on Bluu</a> to join them.</div>`;
+  }
+  if (id === 'trade' && G.trade) {
+    const T = G.trade, left = T.goAt ? Math.max(0, (T.goAt - performance.now()) / 1000) : 0;
+    h += `<div class="trade"><div class="tSide ${T.me.acc ? 'acc' : ''}"><div class="tHead ol">You ${T.me.acc ? '✅' : ''}</div><div class="tItems">${tradeItems(T.me)}</div></div><div class="tMid ol">⇄</div><div class="tSide ${T.them.acc ? 'acc' : ''}"><div class="tHead ol">${esc(T.them.name)} ${T.them.acc ? '✅' : ''}</div><div class="tItems">${tradeItems(T.them)}</div></div></div>`;
+    h += `<div class="row" style="justify-content:center">${T.goAt && left > 0 ? `<span class="lil ol" style="font-size:28px;color:#7af06a">Trading in ${Math.ceil(left)}…</span>` : ''}<button class="gb ${T.me.acc ? 'gray' : 'green'} ol" style="font-size:22px" onclick="send({t:'tradeAcc',on:${!T.me.acc}})">${T.me.acc ? 'UN-ACCEPT' : '✅ ACCEPT'}</button><button class="gb red ol" style="font-size:22px" onclick="send({t:'tradeX'})">CANCEL</button></div>`;
+    h += `<div class="note" style="margin-top:8px">Tap your plants or pets below to add or take them away (up to ${SS.TRADE_MAX} of each). Any change un-accepts for both of you. Plants you get arrive locked 🔒.</div>`;
+    h += `<div class="tabs"><button class="${tradePick === 'plants' ? 'on' : ''}" onclick="tradePick='plants';refreshPanel()">🎒 Plants (${P.inv.length})</button><button class="${tradePick === 'pets' ? 'on' : ''}" onclick="tradePick='pets';refreshPanel()">🐾 Pets (${P.pets.length})</button></div>`;
+    const inOffer = new Set([...T.me.plants.map(x => x[0]), ...T.me.pets.map(x => x[0])]);
+    if (tradePick === 'plants') h += '<div class="grid tgrid">' + P.inv.slice().sort((a, b) => SS.valueOf(b.p, b.m) - SS.valueOf(a.p, a.m)).map(it => { const d = SS.describe(it.p, it.m); return `<div class="pc ${inOffer.has(it.u) ? 'eq' : ''}" onclick="tradeToggle('plants',${it.u})"><img src="${plantIcon(it.p, it.m, 48)}" alt=""><div class="rr" style="color:${d.rar.col}">${d.rar.k}</div><div class="nm ol">${esc(d.name)}</div><div class="od">${SS.odds(d.total)}</div></div>`; }).join('') + '</div>';
+    else h += '<div class="grid tgrid">' + P.pets.map(q => { const p = SS.PETS[q.k]; return `<div class="pc ${inOffer.has(q.u) ? 'eq' : ''}" onclick="tradeToggle('pets',${q.u})"><img src="${petIcon(q.k, q.s, 48)}" alt=""><div class="rr" style="color:${p.r.col}">${p.r.k}</div><div class="nm ol">${esc(petName(q))}</div><div class="od">${petBoostTxt(q)}</div></div>`; }).join('') + '</div>';
+  }
+  return h;
+}
+/* ============================================================
    HUD, LABELS, MENUS, THE REVEAL, CUTSCENES, DRAWING and the main loop
    ============================================================ */
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2261,8 +2422,16 @@ let idxZone = -2;
 const nameHtml = (d) => d.muts.map(k => `<span style="color:${mutCol(k)}">${k}</span> `).join('') + esc(d.plant.name);
 
 /* ---------- version and "what's new" ---------- */
-const VERSION = '1.4';
+const VERSION = '1.5';
 const NEWS = [
+  ['1.5', [
+    '👀 See other players\' seeds fly down the canyon with their name above them. A rare find lights up a beam you can see from far away.',
+    '🍀 Server luck! When anyone finds a Legendary or better, everyone on the server gets 1.5x luck for 60 seconds. Say thanks!',
+    '🤝 Safe trading of plants and pets. Open 👥 Players and tap TRADE. You both accept, then a 5-second countdown runs before anything swaps.',
+    '❤️ Walk into someone\'s garden to like it (once a day each). Most liked gardens get their own leaderboard.',
+    '🏅 New leaderboards: richest, rarest find, strongest, most throws, longest throw and most liked. See them on the hub boards or the 🏅 button.',
+    '💬 Chat! Press Enter or tap 💬. Messages pop up in bubbles over your head.',
+  ]],
   ['1.4', [
     '🐾 Pets! Hatch eggs at the new Egg Shop. Pets follow you and boost your luck, money, strength or throw distance. Look out for Shiny (1.5x) and Huge (3x) pets!',
     '💪 Five tiers of pull-up bar: wood, iron, gold, crystal and cosmic, each with a bigger strength multiplier. Tap when the gold ring closes on the button for 2x pull-ups, and buy a weight belt for +25% per level.',
@@ -2331,10 +2500,10 @@ function hudTick(dt) {
   else { const n = G.nextEv - (performance.now() - G.nextEvAt) / 1000; if (n > 0) chips.push(`<div class="evNext ol">Next event in ${fmtT(n)}</div>`); }
   if (G.wx && wxLeft() > 0) { const W = SS.WEATHER[G.wx.k]; chips.push(`<div class="evChip ol" style="background:${W.col};color:#fff">${W.icon} ${W.name} · ${fmtT(wxLeft())}</div>`); }
   if (boostLeft('str') > 0) chips.push(`<div class="evChip ol" style="background:#c78bff">💪 2x Strength · ${fmtT(boostLeft('str'))}</div>`);
-  chips.push(awayChip());
+  chips.push(sluckChip(), awayChip());
   const html = chips.join(''); if (html !== hudTick.last) { $('evBar').innerHTML = html; hudTick.last = html; }
   if (G.mode === 'bar') renderBar();
-  if (['rewards', 'details', 'quests', 'upgrades'].includes(G.panel)) refreshPanel();
+  if (['rewards', 'details', 'quests', 'upgrades', 'trade'].includes(G.panel)) refreshPanel();
 }
 function renderBar() {
   const P = G.prof; if (!P) return; const need = SS.repsNeed(P.barLvl);
@@ -2408,12 +2577,19 @@ function labels(dt) {
     for (const o of G.others.values()) if (o.plot != null) owners.set(o.plot, o);
     H.plots.forEach((pl, i) => {
       const o = owners.get(i);
-      lbl('plot' + i, o ? `${o.me ? 'Your Garden' : esc(o.name) + "'s Garden"}<div class="ps">${SS.money(o.ips || 0)}/s</div>` : `Empty Plot<div class="ps">$0/s</div>`, pl.x, 5.2, pl.z, 'plot', o ? 80 : 45, o ? (o.me ? 3 : 2) : 0);
+      lbl('plot' + i, o ? `${o.me ? 'Your Garden' : esc(o.name) + "'s Garden"}<div class="ps">${SS.money(o.ips || 0)}/s${(o.me ? (G.prof && G.prof.likes) : o.likes) ? ' · ❤️ ' + SS.fmt(o.me ? G.prof.likes : o.likes) : ''}</div>` : `Empty Plot<div class="ps">$0/s</div>`, pl.x, 5.2, pl.z, 'plot', o ? 80 : 45, o ? (o.me ? 3 : 2) : 0);
       if (o) (o.garden || []).forEach((g, k) => { if (!g) return; const p = SS.slotPos(i, k), d = SS.describe(g[0], g[1]), h = plantHeight(g[0], g[1]); lbl('pl' + i + '_' + k, `<span style="color:${d.rar.col}">${esc(d.name)}</span><div class="ps">${SS.money(d.value)}/s</div>`, p.x, h + 0.7, p.z, '', 24, 1); });
     });
     for (const s of HUBW.signs) lbl('sg' + s.text, `<span style="color:#fff">${esc(s.text)}</span>`, s.x, s.y + 1.4, s.z, 'sign', 70, 4);
     for (const o of G.others.values()) lbl('nm' + o.id, nameTag(o, o.name), o.x, (o.bar >= 0 ? 4.6 : 2.6), o.z, '', 40, 5);
+    for (const [id, b] of G.bubbles) { if (performance.now() > b.until) { G.bubbles.delete(id); continue; } const o = id === G.myId ? G.me : G.others.get(id); if (o) lbl('bb' + id, `<div class="bub">${esc(b.text)}</div>`, o.x, 3.3, o.z, 'bubL', 45, 8); }
     const P = G.prof; if (P && (P.rb || P.title >= 0) && G.mode === 'walk') lbl('nmMe', nameTag({ rb: P.rb, title: P.title, dev: G.dev }, G.name), G.me.x, 2.6, G.me.z, 'me', 40, 6);
+  }
+  // other players' seeds down the canyon: their name, then what they found
+  for (const f of G.flyers) {
+    const u = Math.min(1, f.t / f.T); if (Math.abs(f.dist - G.me.z) > 400 && inHub) continue;
+    const x = lerp(f.x, f.lx, u), y = u < 1 ? lerp(2, 0.3, u) + 4 * Math.min(70, 6 + f.dist * 0.16) * u * (1 - u) : 3, z = lerp(f.z, f.dist, u);
+    lbl('fl' + f.id, u >= 1 && f.d ? `${esc(f.name)}: <span style="color:${f.d.rar.col}">${esc(f.d.name)}</span>${f.d.rar.i >= 2 ? '<div class="ps">' + SS.odds(f.d.total) + '</div>' : ''}` : esc(f.name), x, y + 1.4, z, 'fly', 160, 2);
   }
   placeLabels();
   if (G.sprout && G.mode !== 'walk') {
@@ -2421,18 +2597,12 @@ function labels(dt) {
     if (p) T.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`;
   }
   for (const e of LBL.values()) if (!e.used && e.el.style.display !== 'none') e.el.style.display = 'none';
-  boardT += dt; if (boardT > 8) { boardT = 0; boardTab = (boardTab + 1) % 3; }
+  boardT += dt; if (boardT > 8) { boardT = 0; boardTab = (boardTab + 1) % BOARDS.length; }
   drawQuads(inHub);
 }
 function boardHtml() {
-  const T = G.top || { ips: [], best: [], throws: [] }, tab = boardTab;
-  const title = ['💵 RICHEST GARDENS', '🌟 RAREST FINDS', '🌱 MOST THROWS'][tab];
-  let rows = tab === 0 ? T.ips.map(([n, v]) => [n, SS.money(v) + '/s']) : tab === 1 ? T.best.map(([n, p, m]) => { const d = SS.describe(p, m); return [n, `<span style="color:${d.rar.col}">${esc(d.plant.name)}</span> ${SS.odds(d.total)}`]; }) : T.throws.map(([n, v]) => [n, SS.fmt(v)]);
-  if (!rows.length) {   // no saved boards (guests or no database): show this server
-    const here = [{ name: G.name, ips: G.prof ? G.prof.ips : 0 }, ...[...G.others.values()].map(o => ({ name: o.name, ips: o.ips || 0 }))].sort((a, b) => b.ips - a.ips);
-    return `<h3>💵 RICHEST HERE</h3>` + here.slice(0, 8).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r.name)}</b><span>${SS.money(r.ips)}/s</span></div>`).join('');
-  }
-  return `<h3>${title}</h3>` + rows.slice(0, 8).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r[0])}</b><span>${r[1]}</span></div>`).join('');
+  const { title, rows } = boardRows(boardTab);
+  return `<h3>${title}</h3>` + (rows.length ? rows.slice(0, 8).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r[0])}</b><span>${r[1]}</span></div>`).join('') : '<div class="empty">Nobody here yet!</div>');
 }
 
 /* ---------- menus ---------- */
@@ -2440,17 +2610,17 @@ const PANELS = {
   shop: { title: 'Seed Shop', ic: '📦', head: '' }, plants: { title: 'Plants', ic: '🌿', head: 'yellow' }, sell: { title: 'Sell Stand', ic: '💵', head: 'green' },
   index: { title: 'Plant Index', ic: '📘', head: 'blue' }, rewards: { title: 'Daily Rewards', ic: '📅', head: '' }, details: { title: 'Luck Details', ic: '🎲', head: 'purple' }, settings: { title: 'Settings', ic: '⚙️', head: 'gray' },
 };
-Object.assign(PANELS, PANELS14);
+Object.assign(PANELS, PANELS14, PANELS15);
 let plantTab = 'inv', idxFilter = -1;
 function openPanel(id) {
-  if (G.mode === 'bar' && id !== 'settings') stopBar();
-  if (!['walk', 'bar'].includes(G.mode) && id !== 'settings' && id !== 'details') return;
+  if (G.mode === 'bar' && !['settings', 'top', 'players'].includes(id)) stopBar();
+  if (!['walk', 'bar'].includes(G.mode) && !['settings', 'details', 'trade', 'top', 'players'].includes(id)) return;
   G.panel = id; const D = PANELS[id]; SFX.play('open');
   $('panelTitle').textContent = D.title; $('panelIc').textContent = D.ic; $('panelHead').className = D.head;
   if (id === 'sell' || id === 'plants') plantTab = 'inv';
   $('panel').classList.remove('hide'); $('panelBody').scrollTop = 0; refreshPanel();
 }
-function closePanel() { G.panel = null; $('panel').classList.add('hide'); }
+function closePanel() { if (G.panel === 'trade' && G.trade) send({ t: 'tradeX' }); G.panel = null; $('panel').classList.add('hide'); }
 function togglePanel(id) { if (G.panel === id) closePanel(); else openPanel(id); }
 $('panelX').onclick = closePanel; $('panel').addEventListener('pointerdown', (e) => { if (e.target.id === 'panel') closePanel(); });
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => togglePanel(b.dataset.p));
@@ -2513,7 +2683,7 @@ function refreshPanel() {
   }
   if (id === 'details') {
     const L = luckParts(P.useLucky && P.lucky > 0), tot = luckTot(L);
-    h += `<div class="kv"><span>🌰 ${SS.SEEDS[P.seeds.eq].name}</span><b>${fmtMult(L.seed)}x</b></div><div class="kv"><span>🍀 Free Luck / daily boost</span><b>${fmtMult(L.free)}x</b></div><div class="kv"><span>⚡ Server event</span><b>${fmtMult(L.event)}x</b></div><div class="kv"><span>🎯 Lucky Throw</span><b>${fmtMult(L.lucky)}x</b></div><div class="kv"><span>📘 Index bonus</span><b>${fmtMult(L.index)}x</b></div><div class="kv"><span>🔥 Rebirths (${P.rb || 0})</span><b>${fmtMult(L.rebirth)}x</b></div><div class="kv"><span>🐾 Pets</span><b>${fmtMult(L.pets)}x</b></div><div class="kv"><span>📍 Zone sets</span><b>${fmtMult(L.zones)}x</b></div><div class="kv" style="background:rgba(160,90,255,.4)"><span>Total, before the zone</span><b>${fmtMult(tot)}x</b></div>`;
+    h += `<div class="kv"><span>🌰 ${SS.SEEDS[P.seeds.eq].name}</span><b>${fmtMult(L.seed)}x</b></div><div class="kv"><span>🍀 Free Luck / daily boost</span><b>${fmtMult(L.free)}x</b></div><div class="kv"><span>⚡ Server event</span><b>${fmtMult(L.event)}x</b></div><div class="kv"><span>🎯 Lucky Throw</span><b>${fmtMult(L.lucky)}x</b></div><div class="kv"><span>📘 Index bonus</span><b>${fmtMult(L.index)}x</b></div><div class="kv"><span>🔥 Rebirths (${P.rb || 0})</span><b>${fmtMult(L.rebirth)}x</b></div><div class="kv"><span>🐾 Pets</span><b>${fmtMult(L.pets)}x</b></div><div class="kv"><span>📍 Zone sets</span><b>${fmtMult(L.zones)}x</b></div><div class="kv"><span>🍀 Server luck${sluckLeft() > 0 ? ' (thanks ' + esc(G.sluck.by) + '!)' : ''}</span><b>${fmtMult(L.server)}x</b></div><div class="kv" style="background:rgba(160,90,255,.4)"><span>Total, before the zone</span><b>${fmtMult(tot)}x</b></div>`;
     if (G.wx && wxLeft() > 0) { const W = SS.WEATHER[G.wx.k]; h += `<div class="kv" style="background:rgba(80,140,255,.3)"><span>${W.icon} ${W.name}: ${esc(W.desc)}</span><b>${fmtT(wxLeft())}</b></div>`; }
     else h += `<div class="kv"><span>🌦️ Weather</span><b>Clear</b></div>`;
     const pk = SS.SEEDS[P.seeds.eq].perk; if (pk) h += `<div class="kv"><span>✨ Seed perk</span><b>${esc(pk.text)}</b></div>`;
@@ -2541,6 +2711,7 @@ function refreshPanel() {
     }
   }
   if (PANELS14[id]) h += panel14(id, P);
+  if (PANELS15[id]) h += panel15(id, P);
   body.innerHTML = h; body.scrollTop = keepY; const r2 = body.querySelector('.seeds'); if (r2) r2.scrollLeft = keepX;
 }
 window.saveSettings = () => store.set('seedsling.settings', G.settings);
@@ -2698,7 +2869,7 @@ function drawWorld(dt, t) {
   for (const f of G.flyers) {
     const u = Math.min(1, f.t / f.T), x = lerp(f.x, f.lx, u), y = lerp(2, 0.3, u) + 4 * Math.min(70, 6 + f.dist * 0.16) * u * (1 - u), zz = lerp(f.z, f.dist, u);
     if (Math.abs(zz - cam.eye[2]) > 200) continue;
-    if (u < 1) drawSeedAt(R3.t(x, y, zz), f.seed, 1.4, t * 2); else drawPlant(f.lx, 0, f.dist, f.p, f.m, t, clamp((f.t - f.T) / 1, 0, 1), 0);
+    if (u < 1) drawSeedAt(R3.t(x, y, zz), f.seed, 1.4, t * 2); else if (f.p != null) { drawPlant(f.lx, 0, f.dist, f.p, f.m, t, clamp((f.t - f.T) / 1, 0, 1), 0); if (f.d && f.d.rar.i >= SS.RAR.Rare.i) drawFlyerBeam(f, t); }
   }
   drawParts(dt); drawLeaves(dt, cam.at[0], cam.at[2], [SS.ZONES[env.zone].top, '#8ad84a'], SS.ZONES[env.zone].fx);
   const wk = wxK(); if (wk && (inHub || env.zone !== 12)) drawWeather(dt, cam.eye[0], cam.eye[1], cam.eye[2], wk.k, wk.a);

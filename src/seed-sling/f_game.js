@@ -41,7 +41,7 @@ function onMsg(m) {
       G.myId = m.id; G.plot = m.plot; G.ready = true; G.others.clear();
       for (const p of m.players) addOther(p);
       $('feed').innerHTML = ''; for (const f of m.feed) addFeed(f);
-      setEvent(m.ev, true); setWeather(m.wx, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
+      setEvent(m.ev, true); setWeather(m.wx, true); setSluck(m.sluck, true); G.trade = null; if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
       $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
       if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again (a new connection starts a fresh throw)
       // the old connection landed a seed that was in the air (it's saved): this new one can't answer for it
@@ -60,7 +60,14 @@ function onMsg(m) {
     case 'feed': addFeed(m); break;
     case 'go': onGo(m); break;
     case 'res': onThrowResult(m); break;
-    case 'othrow': { const o = G.others.get(m.id); if (o) G.flyers.push({ x: o.x || 0, z: -2, dist: m.dist, t: 0, T: flightTime(m.dist), p: m.p, m: m.m, seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 }); break; }
+    case 'olaunch': otherLaunch(m); break;
+    case 'othrow': otherLanded(m); break;
+    case 'sluck': setSluck(m.sluck); break;
+    case 'chat': onChat(m); break;
+    case 'liked': SFX.play('new'); toast('❤️ ' + m.name + ' liked your garden! (' + SS.fmt(m.likes) + (m.likes === 1 ? ' like)' : ' likes)')); break;
+    case 'tradeAsk': tradeAsk(m); break;
+    case 'trade': onTrade(m); break;
+    case 'tradeEnd': onTradeEnd(m); break;
     case 'rep': onRep(m); break;
     case 'onbar': startBar(m.i); break;
     case 'planted': SFX.play('plant'); if (m.slot === -1) toast('🌱 Your best plants are now in your garden.'); break;
@@ -120,11 +127,11 @@ const evLeft = () => G.ev ? G.ev.t - (performance.now() - G.evAt) / 1000 : 0;
 const boostLeft = (k) => G.prof ? Math.max(0, ((G.prof.boosts[k] || 0) - nowS()) / 1000) : 0;
 // every luck multiplier (the zone one comes from where the seed lands)
 function luckParts(lucky) {
-  const P = G.prof; if (!P) return { seed: 1, free: 1, event: 1, lucky: 1, index: 1, rebirth: 1, pets: 1, zones: 1 };
+  const P = G.prof; if (!P) return { seed: 1, free: 1, event: 1, lucky: 1, index: 1, rebirth: 1, pets: 1, zones: 1, server: 1 };
   return { seed: SS.SEEDS[P.seeds.eq].luck, free: boostLeft('luck') > 0 ? SS.FREE_LUCK.mult : 1, event: G.ev && G.ev.k === 'luck' && evLeft() > 0 ? 2 : 1, lucky: lucky ? SS.LUCKY_THROW : 1, index: SS.indexBonus(P.index),
-    rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index) };
+    rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index), server: sluckLeft() > 0 ? SS.SERVER_LUCK.mult : 1 };
 }
-const luckTot = (L) => L.seed * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones;
+const luckTot = (L) => L.seed * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones * L.server;
 const luckNow = () => luckTot(luckParts(G.prof && G.prof.useLucky && G.prof.lucky > 0));
 // the same multipliers the server uses (it decides; these are for showing)
 const strMult = () => { const P = G.prof; return (G.ev && G.ev.k === 'power' && evLeft() > 0 ? 2 : 1) * (boostLeft('str') > 0 ? 2 : 1) * (P ? SS.beltMult(P.belt) * SS.petBoost(P, 'str') : 1); };
@@ -168,11 +175,18 @@ function moveMe(dt) {
     else if (d(H.altar.x, H.altar.z + 3.4) < 4.5) pr = { id: 'rebirth', text: 'Rebirth' };
     else H.bars.forEach((b, i) => { if (!pr && d(b.x, b.z) < 2.8) { const T = SS.BAR_TIERS[b.tier], ok = G.prof && G.prof.strength >= T.need; pr = { id: 'bar', i, text: ok ? T.name + ' · ' + T.mult + 'x' : '🔒 ' + T.name + ' · needs ' + SS.fmt(T.need) + ' 💪' }; } });
     const pl = H.plots[G.plot]; if (!pr && pl && Math.abs(me.x - pl.x) < 9 && Math.abs(me.z - pl.z) < 6) pr = { id: 'plants', text: 'My Garden' };
+    // someone else's garden: like it (once a day each)
+    if (!pr) for (const o of G.others.values()) { const q = H.plots[o.plot]; if (q && Math.abs(me.x - q.x) < 9 && Math.abs(me.z - q.z) < 6) { const done = G.prof && G.prof.lk && G.prof.lk.d === SS.dayOf(nowS()) && G.prof.lk.n.includes(o.name); pr = { id: 'like', i: o.id, text: done ? '❤️ You liked ' + o.name + '\'s garden today' : '❤️ Like ' + o.name + '\'s garden' }; break; } }
   }
-  if ((pr && pr.id + pr.i) !== (G.prompt && G.prompt.id + G.prompt.i)) { G.prompt = pr; $('prompt').classList.toggle('hide', !pr); if (pr) $('promptTxt').textContent = pr.text; }
+  if ((pr && pr.id + pr.i + pr.text) !== (G.prompt && G.prompt.id + G.prompt.i + G.prompt.text)) { G.prompt = pr; $('prompt').classList.toggle('hide', !pr); if (pr) $('promptTxt').textContent = pr.text; }
 }
 function usePrompt() {
   const pr = G.prompt; if (!pr || G.mode !== 'walk') return; SFX.init();
+  if (pr.id === 'like') {
+    const o = G.others.get(pr.i), P = G.prof, day = SS.dayOf(nowS()); send({ t: 'like', id: pr.i });
+    if (o && P && P.lk && !(P.lk.d === day && P.lk.n.includes(o.name))) { if (P.lk.d !== day) P.lk = { d: day, n: [] }; P.lk.n.push(o.name); SFX.play('buy'); bigPop('❤️', '#ff6a8a'); }
+    return;
+  }
   if (pr.id === 'bar') { const T = SS.BAR_TIERS[SS.HUB.bars[pr.i].tier]; if (G.prof && G.prof.strength < T.need) { SFX.play('deny'); return toast('The ' + T.name + ' needs ' + SS.fmt(T.need) + ' strength. Train on an easier bar first!'); } send({ t: 'bar', i: pr.i }); } else openPanel(pr.id);
 }
 
@@ -418,7 +432,7 @@ function updateOthers(dt) {
     o.x = nx; o.z = nz; o.yaw = c.yaw; o.run = lerp(o.run, Math.min(1, sp / 9), 0.2); o.phase += dt * sp * 1.25;
     if (o.bar >= 0) { const B = SS.HUB.bars[o.bar]; if (B) { o.x = B.x; o.z = B.z + 0.3; o.k = Math.max(0, Math.sin(performance.now() / 160 + o.id)); } }
   }
-  for (let i = G.flyers.length - 1; i >= 0; i--) { const f = G.flyers[i]; f.t += dt; if (f.t > f.T + 2) G.flyers.splice(i, 1); }
+  for (let i = G.flyers.length - 1; i >= 0; i--) { const f = G.flyers[i]; f.t += dt; if (f.goal) f.dist = lerp(f.dist, f.goal, Math.min(1, dt * 2)); if (f.t > f.T + (f.p == null ? 30 : f.life || 3)) G.flyers.splice(i, 1); }
 }
 
 /* ---------- camera ---------- */
@@ -471,6 +485,7 @@ addEventListener('keydown', (e) => {
   if (G.mode === 'aim' && (k === 'KeyS' || k === 'ArrowDown')) backToHub();
   if (k === 'KeyI') togglePanel('index'); if (k === 'KeyP' || k === 'KeyG') togglePanel('plants'); if (k === 'KeyB') togglePanel('shop'); if (k === 'KeyR') togglePanel('rewards'); if (k === 'KeyQ') togglePanel('quests'); if (k === 'KeyF') togglePanel('pets');
   if (k === 'Enter' && G.mode === 'reveal') revealGo(false);
+  else if ((k === 'Enter' || k === 'Slash') && (G.mode === 'walk' || G.mode === 'bar') && !G.panel) { e.preventDefault(); chatOpen(); }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
