@@ -41,7 +41,7 @@ function onMsg(m) {
       G.myId = m.id; G.plot = m.plot; G.ready = true; G.others.clear();
       for (const p of m.players) addOther(p);
       $('feed').innerHTML = ''; for (const f of m.feed) addFeed(f);
-      setEvent(m.ev, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
+      setEvent(m.ev, true); setWeather(m.wx, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
       $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
       if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again (a new connection starts a fresh throw)
       // the old connection landed a seed that was in the air (it's saved): this new one can't answer for it
@@ -73,6 +73,7 @@ function onMsg(m) {
       toast(m.why === 'cooldown' ? 'Catch your breath! Throw again in a moment.' : m.why === 'strip' ? 'Step onto the yellow strip to throw.' : 'That throw didn\'t go through. Try again!');
       if (G.mode === 'aim' || G.mode === 'wind') backToHub(); if (m.why === 'cooldown') G.lastThrowAt = performance.now(); break;
     }
+    case 'wx': setWeather(m.wx); break;
     case 'event': setEvent(m.ev); if (m.nextEv != null) { G.nextEv = m.nextEv; G.nextEvAt = performance.now(); } break;
     case 'flex': flexBanner(m); break;
     case 'top': G.top = m.top; break;
@@ -93,6 +94,23 @@ function setEvent(ev, quiet) {
   if (ev && !quiet && (!was || was.k !== ev.k)) { const E = SS.EVENTS[ev.k]; showBanner(E.icon + ' ' + E.name.toUpperCase() + '!', E.desc + ' (5 minutes)', E.col, 5000); SFX.play('event'); }
   if (!ev && was) toast(SS.EVENTS[was.k].name + ' is over.');
 }
+// weather: the same for everyone; it changes the sky, adds particles and makes some mutations likelier
+function setWeather(wx, quiet) {
+  const was = G.wx; G.wx = wx; G.wxAt = performance.now();
+  if (wx && (!was || was.k !== wx.k)) { G.wxSince = performance.now(); const W = SS.WEATHER[wx.k]; if (!quiet) { showBanner(W.icon + ' ' + W.name.toUpperCase() + '!', W.desc + ' (3 minutes)', W.col, 5000); SFX.play('weather', wx.k); } }
+  if (!wx && was) { G.wxEnd = performance.now(); G.wxLast = was.k; if (!quiet) toast(SS.WEATHER[was.k].icon + ' ' + SS.WEATHER[was.k].name + ' is over.'); }
+  if (G.prof) renderHUD();
+}
+const wxLeft = () => G.wx ? G.wx.t - (performance.now() - G.wxAt) / 1000 : 0;
+// how strong the weather looks right now (fades in and out over 4 seconds)
+function wxK() {
+  const n = performance.now();
+  if (G.wx && wxLeft() > 0) return { k: G.wx.k, a: Math.min(1, (n - (G.wxSince || 0)) / 4000, Math.max(0, wxLeft() / 4)) };
+  if (G.wxLast && G.wxEnd) { const a = 1 - (n - G.wxEnd) / 4000; if (a > 0) return { k: G.wxLast, a }; }
+  return null;
+}
+const myPerk = () => SS.perkOf(G.prof ? G.prof.seeds.eq : 0);
+const ringR = () => SS.RING_R * (myPerk().rr || 1);
 const evLeft = () => G.ev ? G.ev.t - (performance.now() - G.evAt) / 1000 : 0;
 const boostLeft = (k) => G.prof ? Math.max(0, ((G.prof.boosts[k] || 0) - nowS()) / 1000) : 0;
 // every luck multiplier (the zone one comes from where the seed lands)
@@ -159,7 +177,7 @@ function startAim() {
   // stay where you stepped on (the server checks you're on the strip), just lined up with the canyon
   $('banner').classList.remove('on');
   const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = clamp(me.x, -2.2, 2.2); me.z = clamp(me.z, -9.6, -1.6); me.vx = me.vz = 0; me.yaw = Math.PI; me.run = 0;
-  G.aim = { t: 0, done: false }; $('meter').classList.remove('hide'); $('meterBonus').textContent = '+' + SS.fmt(Math.round(G.prof.strength / 100));
+  G.aim = { t: 0, done: false }; $('meter').classList.remove('hide'); $('meterGold').style.height = ((1 - SS.perfectAt(myPerk())) * 100) + '%'; $('meterBonus').textContent = '+' + SS.fmt(Math.round(G.prof.strength / 100));
   $('aimHint').classList.remove('hide'); netBox(null); comboChip();
   SFX.play('aim'); closePanel();
 }
@@ -177,7 +195,7 @@ function tapThrow() {
   G.wind = { from, to, runT: fast ? 0 : Math.min(0.55, run / 15), throwT: fast ? 0.2 : 0.38, released: false, fast };
   G.mode = 'wind'; G.modeT = 0;
   $('meter').classList.add('hide'); $('aimHint').classList.add('hide');
-  const perfect = acc >= SS.PERFECT;
+  const perfect = acc >= SS.perfectAt(myPerk());
   if (perfect) {   // a gold flash, a ding, and the streak goes up (the server has the final say on the combo)
     G.streak = (G.streak || 0) + 1; SFX.play('perfect'); if (G.streak > 1) SFX.play('combo', G.streak);
     flash('#ffd24a', 0.55); bigPop('PERFECT!', '#ffd24a'); vibrate(30);
@@ -209,8 +227,8 @@ function onGo(m) {
 }
 const flightTime = (dist) => 1.4 + Math.sqrt(dist) * 0.2;
 function beginFlight() {
-  const g = G.go, path = SS.flightPath(g.dist, g.rings, []);
-  G.fly = { tid: g.tid, base: g.dist, rings: g.rings, hits: [], path, seg: 0, u: 0, t: 0, x: clamp(G.me.x * 0.5, -2, 2), vx: 0, done: 0, trail: [], zoneSeen: 0, skip: false, fast: G.wind.fast, boostT: 0, spin: 0 };
+  const g = G.go, path = SS.flightPath(g.dist, g.rings, [], g.rb, g.bn);
+  G.fly = { tid: g.tid, base: g.dist, rings: g.rings, rb: g.rb || 1, bn: g.bn || 0, hits: [], path, seg: 0, u: 0, t: 0, x: clamp(G.me.x * 0.5, -2, 2), vx: 0, done: 0, trail: [], zoneSeen: 0, skip: false, fast: G.wind.fast, boostT: 0, spin: 0 };
   G.fly.pos = { x: G.fly.x, y: SS.LAUNCH.y, z: SS.LAUNCH.z };
   G.mode = 'fly'; G.modeT = 0; G.ts = 1;
   $('skipHint').classList.toggle('hide', G.fly.fast || !g.rings.length && false); $('skipBtn').classList.toggle('hide', G.fly.fast);
@@ -233,8 +251,8 @@ function updateFly(rdt) {
   while (f.done < f.path.rings.length) {
     const r = f.path.rings[f.done]; if (r.seg !== f.seg || r.u > f.u) break;
     const k = f.done; f.done++;
-    if (Math.abs(f.x - r.x) < SS.RING_R) {
-      f.hits.push(k); f.path = SS.flightPath(f.base, f.rings, f.hits); f.seg = f.path.segs.length - 1; f.u = 0; f.boostT = 1;
+    if (Math.abs(f.x - r.x) < ringR()) {
+      f.hits.push(k); f.path = SS.flightPath(f.base, f.rings, f.hits, f.rb, f.bn); f.seg = f.path.segs.length - 1; f.u = 0; f.boostT = 1;
       SFX.play('ring'); bigPop('BOOST! +' + Math.round(f.base * SS.RING_BONUS) + 'm', '#7af0ff'); flash('#7af0ff', 0.3); G.shake = 0.25; vibrate(20);
       puff(r.x, r.y, r.z, 30, ['#7af0ff', '#ffffff', '#ffe066'], { sp: 9, life: 0.7, size: 0.25, emit: 1, grav: 0, drag: 2 });
       break;
@@ -260,12 +278,21 @@ function land() {
   const msg = { t: 'land', tid: f.tid, hits: f.hits };
   G.pend = { msg, at: performance.now(), start: performance.now(), tries: 1 }; send(msg);
   G.mode = 'land'; G.modeT = 0;
-  G.landing = { x: f.x, z: f.path.dist, t: 0, T: f.fast ? 0.12 : 0.62, dug: false, b1: false, b2: false };
+  // a bouncy seed (a perk) hops on from where the arc ends to where it really lands
+  const extra = f.fast ? 0 : f.bn || 0;
+  G.landing = { x: f.x, z: f.path.dist, z0: f.path.end, t: 0, T: (f.fast ? 0.12 : 0.62) + extra * 0.22, hop: extra * 0.22, dug: false, b1: false, b2: false, bx: 0 };
 }
 // bounce, bounce, dig in
 function updateLand(dt) {
-  const L = G.landing, f = G.fly; L.t += dt; const t = L.t;
-  let y = 0.3, dz = 0;
+  const L = G.landing, f = G.fly; L.t += dt; let t = L.t;
+  let y = 0.3, dz = 0, zb = L.z;
+  if (L.hop > 0) {   // the extra hops first
+    const k = Math.min(1, t / L.hop), n = Math.round(L.hop / 0.22), h = (k * n) % 1;
+    zb = lerp(L.z0, Math.max(L.z0, L.z - 1.25), k); y = 0.3 + 1.6 * 4 * h * (1 - h);
+    const b = Math.floor(k * n); if (b > L.bx && k < 1) { L.bx = b; SFX.play('bounce', 1.2); puff(L.x, 0.3, zb, 5, '#ffffff', { sp: 3, life: 0.4, size: 0.2, grav: 10 }); }
+    t -= L.hop; if (t < 0) { f.pos = { x: L.x, y, z: zb }; return; }
+    zb = L.z;
+  }
   if (!f.fast) {
     if (t < 0.3) { const k = t / 0.3; y = 0.3 + 1.2 * 4 * k * (1 - k); dz = 0.9 * k; }
     else if (t < 0.5) { const k = (t - 0.3) / 0.2; y = 0.3 + 0.4 * 4 * k * (1 - k); dz = 0.9 + 0.35 * k; }
@@ -273,12 +300,12 @@ function updateLand(dt) {
     if (!L.b1 && t > 0.01) { L.b1 = true; SFX.play('bounce'); puff(L.x, 0.3, L.z, 6, [SS.ZONES[SS.zoneAt(L.z)].gnd, '#ffffff'], { sp: 3, life: 0.4, size: 0.2, grav: 10 }); }
     if (!L.b2 && t > 0.3) { L.b2 = true; SFX.play('bounce', 0.6); }
   }
-  f.pos = { x: L.x, y, z: L.z - 1.25 + dz };
-  if (!L.dug && t >= L.T - 0.1) {
+  f.pos = { x: L.x, y, z: zb - 1.25 + dz };
+  if (!L.dug && t >= L.T - L.hop - 0.1) {
     L.dug = true; SFX.play('land'); G.shake = 0.35;
     const Z = SS.ZONES[SS.zoneAt(L.z)]; puff(L.x, 0.3, L.z, 30, [Z.gnd, Z.wall, '#ffffff'], { sp: 6.5, up: 0.9, life: 0.9, size: 0.42, grav: 12, drag: 2 });
   }
-  if (t >= L.T && G.res) startSprout();
+  if (t >= L.T - L.hop && G.res) startSprout();
 }
 function onThrowResult(m) {
   const mine = G.pend && G.pend.msg.t === 'land' && G.pend.msg.tid === m.tid;

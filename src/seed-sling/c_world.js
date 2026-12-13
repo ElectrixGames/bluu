@@ -66,6 +66,19 @@ function prop(mb, kind, x, y, z, r, Z) {
     case 'island': { const cy = y + 4 + r() * 8; mb.cb(x, cy, z, 4, 1, 4, '#6fd24a'); mb.cb(x, cy - 1.4, z, 3, 1.4, 3, '#9a6a3e'); mb.cb(x, cy - 2.4, z, 1.6, 1, 1.6, '#9a6a3e'); mb.cb(x, cy + 1, z, 0.5, 1.6, 0.5, '#7a4f2a'); mb.cb(x, cy + 2.4, z, 2, 1.4, 2, '#4fc045'); break; }
     case 'voidspike': { const h = 2 + r() * 6; mb.cb(x, y, z, 1.4, h, 1.4, '#1a0a30'); mb.cb(x, y + h, z, 0.8, 1.6, 0.8, '#c04aff', 0.9); break; }
     case 'orb': mb.cb(x, y + 3 + r() * 6, z, 0.9, 0.9, 0.9, ['#c04aff', '#2affff', '#ff2ad8'][(r() * 3) | 0], 1, r() * 3); break;
+    // late-game zones
+    case 'lolli': { const h = 3 + r() * 4, c = ['#ff4a8a', '#5ad8ff', '#ffd21f', '#7af06a'][(r() * 4) | 0]; mb.cb(x, y, z, 0.3, h, 0.3, '#f4f0e8'); mb.cb(x, y + h, z, 2.4 * s, 2.4 * s, 0.5, c, 0.1, rot); mb.cb(x, y + h + 0.7 * s, z, 1.2 * s, 1 * s, 0.56, '#ffffff', 0.1, rot); break; }
+    case 'cane': { const h = 3 + r() * 3; for (let k = 0; k < h; k += 0.6) mb.cb(x, y + k, z, 0.6, 0.6, 0.6, (k / 0.6 | 0) % 2 ? '#ff2a3a' : '#ffffff'); mb.cb(x + 0.6, y + h, z, 1.8, 0.6, 0.6, '#ff2a3a', 0, rot); mb.cb(x + 1.2, y + h - 1, z, 0.6, 1, 0.6, '#ffffff', 0, rot); break; }
+    case 'gumdrop': for (let k = 0; k < 3; k++) { const c = ['#ff5a8a', '#5ad8ff', '#ffd21f', '#7af06a', '#c07aff'][(r() * 5) | 0], dx = (r() - 0.5) * 2.4, dz = (r() - 0.5) * 2.4; mb.cb(x + dx, y, z + dz, 1.2 * s, 0.8 * s, 1.2 * s, c, 0.15); mb.cb(x + dx, y + 0.8 * s, z + dz, 0.7 * s, 0.4 * s, 0.7 * s, c, 0.15); } break;
+    case 'kelp': { const n = 2 + (r() * 3 | 0); for (let k = 0; k < n; k++) { const dx = (r() - 0.5) * 2, h = 4 + r() * 8; for (let q = 0; q < h; q += 1) mb.cb(x + dx + Math.sin(q * 0.6 + k) * 0.3, y + q, z + (r() - 0.5) * 0.4, 0.35, 1, 0.35, q % 3 === 2 ? '#c8a03a' : '#3a8a4a'); } break; }
+    case 'coralP': { const c = ['#ff6ab0', '#ff9a5a', '#c07aff', '#ffe066'][(r() * 4) | 0]; mb.cb(x, y, z, 1.2, 1.2, 1.2, c); for (let k = 0; k < 4; k++) mb.cb(x + (r() - 0.5) * 1.6, y + 1, z + (r() - 0.5) * 1.6, 0.4, 1 + r() * 2.4, 0.4, c, 0.1); break; }
+    case 'clamP': mb.cb(x, y, z, 2 * s, 0.6, 1.6 * s, '#8aa0c8', 0, rot); mb.cb(x, y + 0.6, z, 1.6 * s, 0.4, 1.2 * s, '#6a80a8', 0, rot); mb.cb(x, y + 0.5, z, 0.5, 0.5, 0.5, '#ffffff', 0.8); break;
+    case 'gearP': { const R = 1.4 + r() * 1.4, cy = y + R + 0.2, c = r() < 0.5 ? '#c8963a' : '#8a7a6a'; mb.cb(x, cy - R * 0.7, z, R * 1.4, R * 1.4, 0.5, c, 0, rot); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; mb.cb(x + Math.cos(a) * R * (rot % Math.PI ? 0 : 1), cy + Math.sin(a) * R - 0.3, z + Math.cos(a) * R * (rot % Math.PI ? 1 : 0), 0.6, 0.6, 0.6, c); } mb.cb(x, cy - 0.3, z, 0.5, 0.5, 0.7, '#3a2a1a', 0, rot); break; }
+    case 'pipe': { const h = 2 + r() * 5; mb.cb(x, y, z, 0.8, h, 0.8, '#a0703a'); mb.cb(x, y + h, z, 1, 0.3, 1, '#c8963a'); mb.cb(x + 0.9, y + h - 0.5, z, 1.8, 0.6, 0.6, '#a0703a', 0, rot); if (r() < 0.4) mb.cb(x, y + h * 0.5, z - 0.45, 0.5, 0.5, 0.1, '#ffcf3a', 0.8); break; }
+    case 'pillar': { const h = 2 + r() * 6; mb.cb(x, y, z, 1.4, 0.5, 1.4, '#a8a090'); mb.cb(x, y + 0.5, z, 1, h, 1, '#c8c0b0'); if (r() < 0.5) mb.cb(x, y + 0.5 + h, z, 1.4, 0.5, 1.4, '#a8a090'); else mb.cb(x + 1.4, y, z + 0.4, 1, 0.6, 2.4, '#c8c0b0', 0, rot); break; }
+    case 'icespire': { const h = 4 + r() * 7; mb.cb(x, y, z, 1.6, h, 1.6, '#bfefff', 0.2, rot); mb.cb(x, y + h, z, 1, 2, 1, '#e8fbff', 0.4, rot); mb.cb(x + 1, y, z, 0.8, h * 0.5, 0.8, '#9fe6ff', 0.2); break; }
+    case 'ringP': { const cy = y + 4 + r() * 8, R = 1.4 + r() * 1.6, c = r() < 0.5 ? '#7a4aff' : '#ff9a3a'; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; mb.cb(x + Math.cos(a) * R, cy + Math.sin(a) * R, z, 0.4, 0.4, 0.4, c, 0.9); } break; }
+    case 'shard': { const h = 2 + r() * 6; mb.cb(x, y, z, 0.9, h, 0.9, '#05020c', 0, r() * 3); mb.cb(x, y + h, z, 0.5, 1.2, 0.5, r() < 0.5 ? '#7a4aff' : '#ffffff', 0.9, r() * 3); break; }
     case 'glitch': { const lane = y === 0, sx = Math.sign(x) || 1, big = lane ? 0.7 : 1.6; for (let k = 0; k < 4; k++) { const c = ['#ff2ad8', '#2affff', '#ffffff', '#14141f'][(r() * 4) | 0]; mb.cb(x + (lane ? sx * r() * 1.2 : (r() - 0.5) * 3), y + r() * (lane ? 2.5 : 4), z + (r() - 0.5) * 3, 0.5 + r() * big, 0.5 + r() * big, 0.5 + r() * big, c, c === '#14141f' ? 0 : 0.85); } break; }   // in the lane: smaller and kept by the walls, so they never hide a reveal
   }
 }
@@ -87,6 +100,8 @@ function buildZone(zi) {
       mb.box(Math.min(xi, xi - s * 0.3), WALL_H - 1 - d, z, Math.max(xi, xi - s * 0.3), WALL_H - 1, z + 2, top, 0, 0, true);
       if (r() < 0.25) mb.box(Math.min(xi, xi - s * 0.3), WALL_H - 1 - d - 1, z, Math.max(xi, xi - s * 0.3), WALL_H - 1 - d, z + 1, top, 0, 0, true);
     }
+    // stripes on the inside of the wall (the late zones each have their own)
+    if (Z.band) for (let y = 1.5; y < WALL_H - 4; y += 3) mb.box(Math.min(xi, xi - s * 0.12), y, z0, Math.max(xi, xi - s * 0.12), y + 0.7, z1, Z.band[0], Z.band[1], 0, false, true);
     // props up on top
     const n = Math.round(Z.len / 3.2);
     for (let k = 0; k < n; k++) { const x = s * (CW + 2 + Math.pow(r(), 1.4) * 34), z = z0 + r() * Z.len; prop(mb, Z.props[(r() * Z.props.length) | 0], x, WALL_H, z, r, Z); }
@@ -94,8 +109,15 @@ function buildZone(zi) {
     const m = Math.round(Z.len / 7);
     for (let k = 0; k < m; k++) { const x = s * (CW - 1.2 - r() * 1.8), z = z0 + r() * Z.len, kind = Z.props[(r() * Z.props.length) | 0]; if (['oak', 'birch', 'pine', 'shroom', 'island', 'cloud'].includes(kind)) prop(mb, r() < 0.5 ? 'flower' : 'rock', x, 0, z, r, Z); else prop(mb, kind, x, 0, z, r, Z); }
   }
-  // the end of the canyon: a glitching wall
-  if (zi === SS.ZONES.length - 1) { mb.box(-CW - 6, -1, z1, CW + 6, WALL_H + 20, z1 + 4, '#14141f', 0, 0, true); for (let k = 0; k < 40; k++) mb.cb((r() - 0.5) * 16, r() * 30, z1 - 0.2, 1 + r() * 2, 1 + r() * 2, 0.4, r() < 0.5 ? '#ff2ad8' : '#2affff', 0.9); }
+  // aurora ribbons hanging in the sky
+  if (Z.aurora) for (let k = 0; k < 7; k++) { const zz = z0 + 20 + k * (Z.len - 40) / 6, yy = 48 + r() * 16, c = ['#3affb0', '#4ad0ff', '#d070ff'][k % 3]; for (let q = -6; q <= 6; q++) mb.box(q * 9 - 4.5, yy + Math.sin(q * 0.7 + k) * 4, zz + Math.sin(q * 0.5) * 6, q * 9 + 4.5, yy + Math.sin(q * 0.7 + k) * 4 + 7, zz + Math.sin(q * 0.5) * 6 + 0.4, c, 0.85); }
+  // the end of the canyon: the Singularity itself, a black hole with a glowing ring
+  if (zi === SS.ZONES.length - 1) {
+    mb.box(-CW - 6, -1, z1, CW + 6, WALL_H + 30, z1 + 4, '#05020c', 0, 0, true);
+    for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2, R = 11 + (k % 2) * 1.2; mb.cb(Math.cos(a) * R * 1.4, 16 + Math.sin(a) * R, z1 - 0.4, 1.6, 1.2, 0.6, k % 4 < 2 ? '#ff9a3a' : '#ffe0a0', 0.95, a); }
+    for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; mb.cb(Math.cos(a) * 7.5, 16 + Math.sin(a) * 7.5, z1 - 0.6, 0.8, 0.8, 0.4, '#7a4aff', 0.9, a); }
+    for (let k = 0; k < 30; k++) mb.cb((r() - 0.5) * 60, 20 + r() * 40, z1 + 2 + r() * 20, 0.6, 0.6, 0.6, '#ffffff', 1);
+  }
   const out = mb.build(); for (const m of out) m.zi = zi; return out;
 }
 
@@ -174,6 +196,21 @@ function zoneEnv(zi) {
   const Z = SS.ZONES[zi], d = Z.dark || 0;
   return { top: C(Z.skyT), hor: C(Z.skyH), fog: C(Z.fog), sky: mix3(C(Z.skyT), [1, 1, 1], 0.55).map(v => v * 0.62), gnd: mix3(C(Z.gnd), [0.5, 0.45, 0.4], 0.5).map(v => v * 0.45), sunC: mix3([1.02, 0.96, 0.86], C(Z.skyH), 0.25).map(v => v * (1 - d * 0.55)), amb: 1 - d * 0.25, stars: Z.stars || 0, clouds: Z.stars ? 0 : 1 };
 }
+// weather changes the sky: [top, horizon, fog weight, sun x, ambient x, stars]
+const WX_SKY = {
+  rain: ['#56667c', '#8a96a8', 0.5, 0.45, 0.78, 0], storm: ['#262c3a', '#465064', 0.6, 0.28, 0.6, 0],
+  snow: ['#8a9ab0', '#e4ecf4', 0.55, 0.7, 0.92, 0], sun: ['#3a90f0', '#fff0b0', 0.3, 1.25, 1.1, 0],
+  meteor: ['#080c26', '#3a3a7a', 0.55, 0.4, 0.62, 1], blood: ['#240006', '#a01a1a', 0.6, 0.45, 0.6, 1],
+};
+function weatherSky(e, k, a) {
+  const W = WX_SKY[k]; if (!W) return; a *= 0.85;
+  e.top = mix3(e.top, C(W[0]), a); e.hor = mix3(e.hor, C(W[1]), a); e.fog = mix3(e.fog, C(W[1]), a * W[2]); e.next = mix3(e.next, C(W[1]), a);
+  e.sunC = e.sunC.map(v => v * lerp(1, W[3], a)); e.amb = e.amb * lerp(1, W[4], a); if (W[5]) e.stars = Math.max(e.stars, a);
+  e.sky = e.sky.map(v => v * lerp(1, W[4], a)); e.gnd = e.gnd.map(v => v * lerp(1, W[4], a));
+  if (k === 'blood') { e.sunC = mix3(e.sunC, [0.9, 0.25, 0.2], a * 0.6); e.sky = mix3(e.sky, [0.5, 0.1, 0.1], a * 0.5); }
+  if (k === 'meteor') e.sky = mix3(e.sky, [0.2, 0.22, 0.5], a * 0.5);
+  if (k === 'storm' && G.bolt > 0) { const f = G.bolt; e.top = mix3(e.top, [0.85, 0.9, 1], f * 0.7); e.hor = mix3(e.hor, [0.95, 0.97, 1], f * 0.7); e.amb *= 1 + f * 0.8; }
+}
 let ENVS = null;
 function envAt(z, t) {
   if (!ENVS) ENVS = SS.ZONES.map((zz, i) => zoneEnv(i));
@@ -185,5 +222,6 @@ function envAt(z, t) {
   // the next zone's colours, glowing at the far end of the canyon to pull you onward
   const nz = SS.ZONES[zi + 1]; e.next = nz ? ENVS[zi + 1].hor : e.hor; e.nextZ = nz ? nz.s : 1e6; e.nextK = nz ? 0.6 : 0;
   if (SS.ZONES[zi].glitch && Math.random() < 0.03) { e.top = C('#ff2ad8'); e.hor = C('#2affff'); }
+  const w = typeof wxK === 'function' ? wxK() : null; if (w) weatherSky(e, w.k, w.a);
   return e;
 }

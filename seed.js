@@ -39,12 +39,13 @@ module.exports = function seedSling(wss, bluu) {
     const seen = new Set(); const uniq = (it) => { if (!it || seen.has(it.u)) return null; seen.add(it.u); return it; };
     P.garden = P.garden.map(uniq); P.inv = P.inv.filter(uniq);
     const maxU = Math.max(0, ...P.inv.map(i => i.u), ...P.garden.filter(Boolean).map(i => i.u)); if (P.uid <= maxU) P.uid = maxU + 1;
-    P.index = {}; if (q.index && typeof q.index === 'object') for (const k in q.index) { const id = +k, b = int(q.index[k], 0, 255); if (Number.isInteger(id) && id >= 0 && id < NP && b) P.index[id] = b; }
+    P.index = {}; if (q.index && typeof q.index === 'object') for (const k in q.index) { const id = +k, b = int(q.index[k], 0, (ALLBITS << 1) | 1); if (Number.isInteger(id) && id >= 0 && id < NP && b) P.index[id] = b; }
     P.best = q.best && okPlant(q.best.p, q.best.m) ? { p: q.best.p, m: q.best.m, total: SS.describe(q.best.p, q.best.m).total } : null;
     P.boosts = {}; const b = q.boosts || {};
     for (const k of ['luck', 'str', 'freeAt']) if (num(b[k]) > 0) P.boosts[k] = Math.min(num(b[k]), now() + 86400000 * 2);
     P.daily = { last: Math.min(now(), Math.max(0, num(q.daily && q.daily.last))), streak: int(q.daily && q.daily.streak, 0, 9999) };
     P.ips = SS.incomeOf(P.garden);
+    P.v = 2;   // save version: 1 = the first release, 2 = 1.3 (more plants, mutations and seeds; old saves need no changes)
     return P;
   }
   async function save(p) {
@@ -80,7 +81,7 @@ module.exports = function seedSling(wss, bluu) {
     const order = [2, 8, 3, 9, 1, 7, 4, 10, 0, 6, 5, 11]; p.plot = order.find(i => !used.has(i));
     p.room = r; r.players.set(p.id, p);
     p.x = SS.HUB.spawn.x; p.z = SS.HUB.spawn.z; p.lastPos = now(); p.grace = now() + 3000; p.bar = -1; p.repTok = 3; p.repT = now(); p.lastThrow = 0;
-    send(p, { k: 'welcome', id: p.id, plot: p.plot, players: [...r.players.values()].filter(q => q !== p).map(pinfo), feed: r.feed.slice(-6), ev: evMsg(), top: topCache.list, nextEv: Math.max(0, (nextEv - now()) / 1000) });
+    send(p, { k: 'welcome', id: p.id, plot: p.plot, players: [...r.players.values()].filter(q => q !== p).map(pinfo), feed: r.feed.slice(-6), ev: evMsg(), wx: wxMsg(), top: topCache.list, nextEv: Math.max(0, (nextEv - now()) / 1000) });
     broadcast(r, { k: 'pinfo', p: pinfo(p) }, p);
     feed(r, p.name + ' joined the server.');
   }
@@ -99,14 +100,15 @@ module.exports = function seedSling(wss, bluu) {
     if (p.bar >= 0) { p.bar = -1; refresh(p); }   // throwing means you've let go of the bar
     if (p.flight) land(p, { tid: p.flight.tid, hits: [] });   // a seed still in the air lands where it was going
     p.lastThrow = t;
-    const acc = Math.max(0, Math.min(1, num(m.acc))), perfect = acc >= SS.PERFECT, streak = p.streak || 0;
-    const combo = perfect ? SS.comboMult(streak) : 1; p.streak = perfect ? streak + 1 : 0;
+    const perk = SS.perkOf(P.seeds.eq);   // late seeds: longer throws, more rings, a wider PERFECT band …
+    const acc = Math.max(0, Math.min(1, num(m.acc))), perfect = acc >= SS.perfectAt(perk), streak = p.streak || 0;
+    const combo = perfect ? SS.comboMult(streak, perk.combo) : 1; p.streak = perfect ? streak + 1 : 0;
     const lucky = !!m.lucky && P.lucky > 0; if (lucky) { P.lucky--; push(p); }
-    let base = SS.distOf(SS.throwPowerFull(acc, P.strength, streak)) * (0.96 + Math.random() * 0.08);
+    let base = SS.distOf(SS.throwPowerFull(acc, P.strength, streak, perk)) * (0.96 + Math.random() * 0.08) * (perk.dist || 1);
     base = +Math.max(4, Math.min(SS.CANYON - 3, base)).toFixed(2);
-    const rings = SS.makeRings(Math.random, base);
-    const go = { k: 'go', tid, dist: base, rings, perfect, combo, streak: p.streak };
-    p.flight = { tid, base, rings, lucky, at: t, go }; send(p, go);
+    const rings = SS.makeRings(Math.random, base, perk.ring), rb = perk.rb || 1, bn = perk.bn || 0;
+    const go = { k: 'go', tid, dist: base, rings, perfect, combo, streak: p.streak, rb, bn };
+    p.flight = { tid, base, rings, rb, bn, mut: perk.mut || 1, lucky, at: t, go }; send(p, go);
   }
   function land(p, m) {
     const f = p.flight, tid = int(m.tid, 0, 1e9);
@@ -114,11 +116,11 @@ module.exports = function seedSling(wss, bluu) {
     if (tid !== f.tid) return;
     p.flight = null;
     const P = p.prof, hits = [...new Set((Array.isArray(m.hits) ? m.hits : []).map(h => int(h, -1, 99)))].filter(h => h >= 0 && h < f.rings.length).sort((a, b) => a - b);
-    const dist = +Math.max(4, Math.min(SS.CANYON - 3, SS.flightPath(f.base, f.rings, hits).dist)).toFixed(2);
+    const dist = +Math.max(4, Math.min(SS.CANYON - 3, SS.flightPath(f.base, f.rings, hits, f.rb, f.bn).dist)).toFixed(2);
     const zone = SS.zoneAt(dist), L = luckParts(p, zone, f.lucky);
     const luck = L.seed * L.zone * L.free * L.event * L.lucky * L.index;
     let pm;
-    if (p.force) { pm = p.force; p.force = null; } else pm = SS.roll(luck, zone);
+    if (p.force) { pm = p.force; p.force = null; } else pm = SS.roll(luck, zone, null, WX && WX.k, f.mut);
     const [pid, bits] = pm, d = SS.describe(pid, bits);
     P.throws++;
     const had = P.index[pid] || 0, first = !had;   // index bits: 1 = found plain, 2 << k = found with mutation k
@@ -129,7 +131,7 @@ module.exports = function seedSling(wss, bluu) {
     if (P.inv.length >= SS.INV_MAX) { sold = SS.sellPrice(pid, bits); P.money += sold; }
     else { u = P.uid++; P.inv.push({ u, p: pid, m: bits, lk: d.total >= 1e6 }); }
     push(p);
-    const res = { k: 'res', tid, p: pid, m: bits, zone, dist, hits: hits.length, u, sold, first, newVariant, luck, lucky: f.lucky };
+    const res = { k: 'res', tid, p: pid, m: bits, zone, dist, hits: hits.length, u, sold, first, newVariant, luck, lucky: f.lucky, wx: WX ? WX.k : null };
     p.lastTid = tid; p.lastRes = res; send(p, res);
     const r = p.room, tier = SS.cutTier(d);
     if (r) broadcast(r, { k: 'othrow', id: p.id, dist, p: pid, m: bits }, p);
@@ -238,6 +240,7 @@ module.exports = function seedSling(wss, bluu) {
     if (m.c === 'force') { const pid = int(m.p, 0, NP - 1), b = int(m.m, 0, ALLBITS); p.force = [pid, b]; send(p, { k: 'fx', f: 'buy', text: 'Next throw: ' + SS.describe(pid, b).name }); }
     if (m.c === 'event') { if (m.v === 'end') endEvent(); else startEvent(SS.EVENTS[m.v] ? m.v : null, 300); }
     if (m.c === 'lucky') { P.lucky += 5; push(p); }
+    if (m.c === 'weather') { if (m.v === 'end') endWeather(); else startWeather(SS.WEATHER[m.v] ? m.v : null); }
     if (m.c === 'reset') { p.prof = fresh(); push(p); refresh(p); }
   }
 
@@ -250,6 +253,17 @@ module.exports = function seedSling(wss, bluu) {
     everyone({ k: 'event', ev: evMsg() });
   }
   function endEvent() { if (!EV) return; EV = null; nextEv = now() + (780 + Math.random() * 240) * 1000; everyone({ k: 'event', ev: null, nextEv: (nextEv - now()) / 1000 }); }
+
+  /* ---------- weather: every 4 to 7 minutes, for 3 minutes, the same on every server ---------- */
+  let WX = null;
+  const gap = () => (SS.WEATHER_GAP[0] + Math.random() * (SS.WEATHER_GAP[1] - SS.WEATHER_GAP[0])) * 1000;
+  let nextWx = now() + gap();
+  const wxMsg = () => WX ? { k: WX.k, t: (WX.until - now()) / 1000 } : null;
+  function startWeather(k) {
+    const keys = Object.keys(SS.WEATHER); k = k || keys[(Math.random() * keys.length) | 0];
+    WX = { k, until: now() + SS.WEATHER_DUR * 1000 }; everyone({ k: 'wx', wx: wxMsg() });
+  }
+  function endWeather() { if (!WX) return; WX = null; nextWx = now() + gap(); everyone({ k: 'wx', wx: null }); }
 
   /* ---------- leaderboards: money per second, rarest find, most throws ---------- */
   let topCache = { t: 0, list: { ips: [], best: [], throws: [] } };
@@ -271,6 +285,7 @@ module.exports = function seedSling(wss, bluu) {
   setInterval(() => {
     const t = now(); tickN++;
     if (EV && t > EV.until) endEvent(); if (!EV && t > nextEv) startEvent();
+    if (WX && t > WX.until) endWeather(); if (!WX && t > nextWx) startWeather();
     const earn = t - moneyT >= 1000; const dt = (t - moneyT) / 1000; if (earn) moneyT = t;
     for (const r of rooms.values()) {
       broadcast(r, { k: 's', p: [...r.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +(p.yaw || 0).toFixed(2), p.mv ? 1 : 0, p.st || 0]) });

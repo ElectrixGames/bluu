@@ -63,6 +63,8 @@ const SFX = {
       case 'rep': this.tone(260 + Math.random() * 30, 0.09, { to: 420, type: 'triangle', v: 0.12 * v }); this.noise(0.05, { f: 2400, q: 2, v: 0.04 * v }); break;
       case 'level': this.arp([523, 659, 784, 1047, 1319], 0.06, { type: 'square', v: 0.08 * v, dur: 0.3 }); this.tone(130, 0.5, { to: 260, type: 'sawtooth', v: 0.06 * v }); break;
       case 'luck': this.tone(600, 0.5, { to: 1200, type: 'sine', v: 0.12 * v }); this.arp([784, 988, 1175], 0.08, { type: 'triangle', v: 0.08 * v, at: 0.2 }); break;
+      case 'thunder': this.noise(1.8, { ft: 'lowpass', f: 900, fto: 60, q: 0.7, v: 0.55 * (v || 1), a: 0.02 }); this.tone(55, 1.4, { to: 32, v: 0.3 }); break;
+      case 'weather': this.tone(392, 0.5, { to: 523, type: 'triangle', v: 0.08, a: 0.05 }); this.tone(523, 0.7, { to: 784, type: 'sine', v: 0.06, at: 0.15 }); this.noise(1, { f: 1500, fto: 400, q: 0.6, v: 0.12, a: 0.3 }); break;
       case 'event': this.tone(220, 0.9, { to: 440, type: 'sawtooth', v: 0.07 * v, a: 0.1 }); this.tone(330, 0.9, { to: 660, type: 'sawtooth', v: 0.05 * v, a: 0.1 }); break;
       case 'flex': this.arp([880, 1109, 1319, 1760], 0.06, { type: 'square', v: 0.05 * v, dur: 0.3 }); break;
       // cutscene sounds
@@ -93,6 +95,11 @@ const Music = {
     { key: 7, bpm: 104, L: ['pad', 'bell', 'arp', 'pluck'] },              // Sky Islands
     { key: 6, bpm: 90, L: ['drone', 'pad', 'bell'] },                      // Void Rift
     { key: 11, bpm: 124, L: ['drone', 'kick', 'hat', 'glitch', 'arp'] },   // Glitch End
+    { key: 5, bpm: 116, L: ['pad', 'bass', 'pluck', 'bell', 'hat'] },     // Candy Coast
+    { key: 8, bpm: 84, L: ['pad', 'drone', 'bell', 'bass'] },              // Deep Ocean
+    { key: 10, bpm: 112, L: ['bass', 'kick', 'hat', 'pluck', 'arp'] },     // Clockwork Ruins
+    { key: 2, bpm: 88, L: ['pad', 'bell', 'arp', 'drone'] },               // Aurora Peaks
+    { key: 6, bpm: 100, L: ['drone', 'pad', 'lead', 'kick', 'glitch'] },   // The Singularity
   ],
   start() {
     const A = SFX.ac; if (!A || this.timer) return;

@@ -15,11 +15,19 @@ function flexBanner(m) {
 const fmtT = (s) => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const fmtMult = (v) => v >= 100 ? SS.fmt(v) : (Math.round(v * 100) / 100).toString();
 const mutCol = (k) => SS.MUTS.find(m => m.k === k).col;
+let idxZone = -2;
 const nameHtml = (d) => d.muts.map(k => `<span style="color:${mutCol(k)}">${k}</span> `).join('') + esc(d.plant.name);
 
 /* ---------- version and "what's new" ---------- */
-const VERSION = '1.2';
+const VERSION = '1.3';
 const NEWS = [
+  ['1.3', [
+    '🌱 80 new plants, for 125 in all! Every zone now has its own set of 5 that only grows there (look for 📍 in the Index). Every plant has its own idle animation, and secrets have their own effects.',
+    '🗺️ 5 new zones past Glitch End: Candy Coast, Deep Ocean, Clockwork Ruins, Aurora Peaks and The Singularity, up to 1000x zone luck.',
+    '🧬 6 new mutations: Electric ⚡, Shadow, Crystal, Celestial ✨, Corrupted and Ancient. Some only drop in certain zones or certain weather.',
+    '🌦️ Weather! Rain, snow, thunderstorms, sunbeams, meteor showers and blood moons roll through every few minutes and boost certain mutations.',
+    '🌰 6 new seeds (20 in all), each with its own trail. From the Ember Seed on, seeds have perks: extra bounces, extra rings, a wider PERFECT band and more.',
+  ]],
   ['1.2', [
     '🏃 Your character runs up the strip and winds up a big overhand throw.',
     '🌟 Hit the gold PERFECT band at the top of the meter for +25% power. Perfects in a row build a combo, up to x1.5!',
@@ -69,6 +77,7 @@ function hudTick(dt) {
   const chips = [];
   if (G.ev && evLeft() > 0) { const E = SS.EVENTS[G.ev.k]; chips.push(`<div class="evChip ol" style="background:${E.col}">${E.icon} ${E.name} · ${fmtT(evLeft())}</div>`); }
   else { const n = G.nextEv - (performance.now() - G.nextEvAt) / 1000; if (n > 0) chips.push(`<div class="evNext ol">Next event in ${fmtT(n)}</div>`); }
+  if (G.wx && wxLeft() > 0) { const W = SS.WEATHER[G.wx.k]; chips.push(`<div class="evChip ol" style="background:${W.col};color:#fff">${W.icon} ${W.name} · ${fmtT(wxLeft())}</div>`); }
   if (boostLeft('str') > 0) chips.push(`<div class="evChip ol" style="background:#c78bff">💪 2x Strength · ${fmtT(boostLeft('str'))}</div>`);
   const html = chips.join(''); if (html !== hudTick.last) { $('evBar').innerHTML = html; hudTick.last = html; }
   if (G.mode === 'bar') renderBar();
@@ -199,18 +208,18 @@ $('slotLucky').onclick = () => { const P = G.prof; if (!P) return; if (!P.lucky)
 $('prompt').onclick = usePrompt;
 $('tapBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); tapRep(); });
 $('stopBtn').onclick = stopBar;
-const TIER_COLS = ['#e8e8ee', '#dfe8f0', '#b8e870', '#7ad84a', '#ffd84a', '#9fe6ff', '#c79aff', '#5ae8b8', '#ff9a5a', '#e8f4ff', '#6ac8ff', '#7a4ac8', '#ffb8f0', '#3a3a4a'];
+const TIER_COLS = ['#e8e8ee', '#dfe8f0', '#b8e870', '#7ad84a', '#ffd84a', '#9fe6ff', '#c79aff', '#5ae8b8', '#ff9a5a', '#e8f4ff', '#6ac8ff', '#7a4ac8', '#ffb8f0', '#3a3a4a', '#ff9ad0', '#cfe8ff', '#d8a860', '#5ae8b8', '#8a5ad0', '#2a2440'];
 function refreshPanel() {
   if (!G.panel || !G.prof) return; const body = $('panelBody'), P = G.prof, id = G.panel;
   const keepY = body.scrollTop, row = body.querySelector('.seeds'), keepX = row ? row.scrollLeft : 0;
   let h = '';
   if (id === 'shop') {
     const top = Math.max(...P.seeds.owned);
-    h += `<div class="note">Seeds are yours forever once bought. Each seed multiplies the luck of every throw. Plant rarer finds to earn faster.</div><div class="seeds">`;
+    h += `<div class="note">Seeds are yours forever once bought. Each seed multiplies the luck of every throw and leaves its own trail. From the Ember Seed on, every seed also has a perk ✨. Plant rarer finds to earn faster.</div><div class="seeds">`;
     SS.SEEDS.forEach((S, i) => {
-      const own = P.seeds.owned.includes(i), eq = P.seeds.eq === i, col = TIER_COLS[i], dark = i === 13 || i === 11;
+      const own = P.seeds.owned.includes(i), eq = P.seeds.eq === i, col = TIER_COLS[i] || '#e8e8ee', dark = [11, 13, 18, 19].includes(i);
       const btn = eq ? `<button class="gb gray ol" disabled>EQUIPPED</button>` : own ? `<button class="gb ol" onclick="send({t:'equip',i:${i}})">EQUIP</button>` : i === top + 1 ? `<button class="gb pink ol" onclick="send({t:'buySeed',i:${i}})" ${P.money < S.cost ? 'disabled' : ''}>${SS.money(S.cost)}</button>` : `<button class="gb pink ol" disabled>🔒 ${SS.money(S.cost)}</button>`;
-      h += `<div class="seedCard ol" style="background:linear-gradient(180deg,${col},${dark ? '#1a1a2a' : '#fff'} 140%)"><h4>${S.name}</h4><div class="lk">${fmtMult(S.luck)}x LUCK</div><canvas width="340" height="300" data-seed="${i}"></canvas><div class="tier">Tier ${i + 1}</div>${btn}</div>`;
+      h += `<div class="seedCard ol" style="background:linear-gradient(180deg,${col},${dark ? '#1a1a2a' : '#fff'} 140%)"><h4>${S.name}</h4><div class="lk">${fmtMult(S.luck)}x LUCK</div><canvas width="340" height="300" data-seed="${i}"></canvas>${S.perk ? `<div class="perk">✨ ${esc(S.perk.text)}</div>` : ''}<div class="tier">Tier ${i + 1}</div>${btn}</div>`;
     });
     h += `</div><div class="row lil" style="margin-top:6px"><div class="grow ol" style="font-size:22px">🌱 Garden slots: ${P.slots}/${SS.SLOTS_MAX}</div>${P.slots < SS.SLOTS_MAX ? `<button class="gb green ol" onclick="send({t:'buySlot'})" ${P.money < SS.slotCost(P.slots) ? 'disabled' : ''}>+1 SLOT · ${SS.money(SS.slotCost(P.slots))}</button>` : ''}</div>`;
   }
@@ -230,9 +239,11 @@ function refreshPanel() {
     const found = SS.indexFound(P.index), pct = found / SS.PLANTS.length; let vars = 0; for (const k in P.index) { let b = P.index[k]; while (b) { vars += b & 1; b >>= 1; } }
     const next = SS.INDEX_STEPS.find(([at]) => pct < at - 1e-9);
     h += `<div class="row"><div class="idxBar"><i style="width:${pct * 100}%"></i><span class="ol">${found}/${SS.PLANTS.length} plants · ${Math.round(pct * 100)}%</span></div><div class="lil ol" style="font-size:20px">🍀 ${fmtMult(SS.indexBonus(P.index))}x luck</div></div>`;
-    h += `<div class="note">Find every plant for permanent luck: ${SS.INDEX_STEPS.map(([a, m]) => `<b>${a * 100}%</b> → ${m}x`).join(' · ')}.${next ? ' Next bonus at ' + Math.round(next[0] * 100) + '%.' : ' You found them all!'} Variants found (with mutations): ${vars}. The dots show which mutations you've found.</div>`;
+    h += `<div class="note">Find every plant for permanent luck: ${SS.INDEX_STEPS.map(([a, m]) => `<b>${a * 100}%</b> → ${m}x`).join(' · ')}.${next ? ' Next bonus at ' + Math.round(next[0] * 100) + '%.' : ' You found them all!'} Variants found (with mutations): ${vars}. The dots show which mutations you've found. Plants with a 📍 only grow in that zone.</div>`;
+    h += `<details class="note"><summary>🧬 Mutations (${SS.MUTS.length})</summary>${SS.MUTS.map(m => `<div class="kv"><span><b style="color:${m.col}">${m.k}</b> · ${esc(m.desc)}</span><b>1 in ${SS.fmt(m.n)} · ${m.v}x $</b></div>`).join('')}</details>`;
     h += `<div class="tabs">${['All', ...SS.RARITIES.map(r => r.k)].map((k, i) => `<button class="${idxFilter === i - 1 ? 'on' : ''}" style="font-size:13px;padding:6px 2px" onclick="idxFilter=${i - 1};refreshPanel()">${k}</button>`).join('')}</div>`;
-    h += '<div class="grid">' + SS.PLANTS.filter(p => idxFilter < 0 || p.r.i === idxFilter).map(p => { const b = P.index[p.id] || 0, got = !!b; return `<div class="pc ${got ? '' : 'sil'}"><img src="${plantIcon(p.id, 0, 64, !got)}" alt=""><div class="rr" style="color:${p.r.col}">${p.r.k}</div><div class="nm ol">${got ? esc(p.name) : '???'}</div><div class="od">${SS.odds(p.odds)}</div><div class="dots">${SS.MUTS.map((m, i) => `<i title="${m.k}" style="${b & (2 << i) ? 'background:' + m.col : ''}"></i>`).join('')}</div></div>`; }).join('') + '</div>';
+    h += `<div class="row"><span>📍 Where it grows:</span><select class="opt" style="padding:6px;border-radius:8px;background:#1e2430;color:#fff;border:2px solid #000" onchange="idxZone=+this.value;refreshPanel()"><option value="-2" ${idxZone === -2 ? 'selected' : ''}>Everywhere</option><option value="-1" ${idxZone === -1 ? 'selected' : ''}>Any zone</option>${SS.ZONES.map((Z, i) => `<option value="${i}" ${idxZone === i ? 'selected' : ''}>Only in ${Z.name}</option>`).join('')}</select></div>`;
+    h += '<div class="grid">' + SS.PLANTS.filter(p => (idxFilter < 0 || p.r.i === idxFilter) && (idxZone === -2 || p.z === idxZone)).map(p => { const b = P.index[p.id] || 0, got = !!b; return `<div class="pc ${got ? '' : 'sil'}"><img src="${plantIcon(p.id, 0, 64, !got)}" alt=""><div class="rr" style="color:${p.r.col}">${p.r.k}</div><div class="nm ol">${got ? esc(p.name) : '???'}</div><div class="od">${SS.odds(p.odds)}</div>${p.z >= 0 ? `<div class="zt">📍 ${SS.ZONES[p.z].name}</div>` : ''}<div class="dots">${SS.MUTS.map((m, i) => `<i title="${m.k}" style="${b & (2 << i) ? 'background:' + m.col : ''}"></i>`).join('')}</div></div>`; }).join('') + '</div>';
   }
   if (id === 'rewards') {
     const left = 86400000 - (nowS() - P.daily.last), canClaim = left <= 0, streak = P.daily.streak, nextDay = (nowS() - P.daily.last < 2 * 86400000) ? streak + 1 : 1;
@@ -246,6 +257,9 @@ function refreshPanel() {
   if (id === 'details') {
     const L = luckParts(P.useLucky && P.lucky > 0), tot = L.seed * L.free * L.event * L.lucky * L.index;
     h += `<div class="kv"><span>🌰 ${SS.SEEDS[P.seeds.eq].name}</span><b>${fmtMult(L.seed)}x</b></div><div class="kv"><span>🍀 Free Luck / daily boost</span><b>${fmtMult(L.free)}x</b></div><div class="kv"><span>⚡ Server event</span><b>${fmtMult(L.event)}x</b></div><div class="kv"><span>🎯 Lucky Throw</span><b>${fmtMult(L.lucky)}x</b></div><div class="kv"><span>📘 Index bonus</span><b>${fmtMult(L.index)}x</b></div><div class="kv" style="background:rgba(160,90,255,.4)"><span>Total, before the zone</span><b>${fmtMult(tot)}x</b></div>`;
+    if (G.wx && wxLeft() > 0) { const W = SS.WEATHER[G.wx.k]; h += `<div class="kv" style="background:rgba(80,140,255,.3)"><span>${W.icon} ${W.name}: ${esc(W.desc)}</span><b>${fmtT(wxLeft())}</b></div>`; }
+    else h += `<div class="kv"><span>🌦️ Weather</span><b>Clear</b></div>`;
+    const pk = SS.SEEDS[P.seeds.eq].perk; if (pk) h += `<div class="kv"><span>✨ Seed perk</span><b>${esc(pk.text)}</b></div>`;
     h += `<div class="note" style="margin-top:10px">The zone where your seed lands multiplies it again. Throw power = meter × (1 + strength/100). Your strength: <b>${SS.fmt(P.strength)}</b> (+${SS.fmt(Math.round(P.strength / 100))}).</div>`;
     const reach = SS.distOf(SS.throwPower(1, P.strength));
     h += SS.ZONES.map(Z => `<div class="kv" style="${reach >= Z.s ? '' : 'opacity:.55'}"><span><span style="color:${Z.top === '#ffffff' ? '#9fd8ff' : Z.top}">■</span> ${Z.name} <small>(${Z.s} m)</small></span><span>${reach >= Z.s ? '✅' : '💪 ' + SS.fmt(Math.ceil(SS.strengthFor(Z.s)))}</span><b>${Z.luck}x → ${fmtMult(tot * Z.luck)}x</b></div>`).join('');
@@ -264,6 +278,7 @@ function refreshPanel() {
       h += `<div class="lil ol" style="font-size:24px;margin:10px 0">🛠 Dev tools</div><div class="row"><input id="dvV" type="text" value="1M" style="width:90px;padding:6px;border-radius:8px;background:#1e2430;color:#fff;border:2px solid #000"><button class="gb sm ol" onclick="send({t:'dev',c:'money',v:$('dvV').value})">+ MONEY</button><button class="gb sm ol" onclick="send({t:'dev',c:'strength',v:$('dvV').value})">SET STRENGTH</button><button class="gb sm ol" onclick="send({t:'dev',c:'lucky'})">+5 LUCKY</button></div>`;
       h += `<div class="row"><select id="dvP" style="padding:6px;border-radius:8px;background:#1e2430;color:#fff;border:2px solid #000">${SS.PLANTS.map(p => `<option value="${p.id}">${esc(p.name)} (${SS.odds(p.odds)})</option>`).join('')}</select>${SS.MUTS.map((m, i) => `<label style="font-size:12px"><input type="checkbox" class="dvM" value="${m.bit}">${m.k}</label>`).join('')}<button class="gb sm ol" onclick="send({t:'dev',c:'force',p:+$('dvP').value,m:[...document.querySelectorAll('.dvM:checked')].reduce((a,c)=>a|+c.value,0)})">FORCE NEXT THROW</button></div>`;
       h += `<div class="row">${Object.keys(SS.EVENTS).map(k => `<button class="gb sm ol" onclick="send({t:'dev',c:'event',v:'${k}'})">${SS.EVENTS[k].name}</button>`).join('')}<button class="gb sm red ol" onclick="send({t:'dev',c:'event',v:'end'})">END EVENT</button></div>`;
+      h += `<div class="row">${Object.keys(SS.WEATHER).map(k => `<button class="gb sm ol" onclick="send({t:'dev',c:'weather',v:'${k}'})">${SS.WEATHER[k].icon} ${SS.WEATHER[k].name}</button>`).join('')}<button class="gb sm red ol" onclick="send({t:'dev',c:'weather',v:'end'})">CLEAR</button></div>`;
       h += `<div class="row"><button class="gb sm purple ol" onclick="devCut(1)">TEST CUTSCENE 1</button><button class="gb sm purple ol" onclick="devCut(2)">TEST 1 IN 1M+</button><button class="gb sm purple ol" onclick="devCut(3)">TEST 1 IN 1B+</button></div>`;
     }
   }
@@ -290,7 +305,7 @@ function showReveal(res) {
   const d = SS.describe(res.p, res.m), tier = SS.cutTier(d), P = G.prof;
   const free = P && P.garden.some(g => !g) && res.u != null;
   $('reveal').innerHTML = `<div class="card"><div id="rvRar" class="ol rar-${d.rar.k}" style="color:${d.rar.col}">${d.rar.k.toUpperCase()}</div><div id="rvName" class="ol3 ${tier >= 2 ? 'rar-' + d.rar.k : ''}" style="color:#fff">${esc(d.name.toUpperCase())}</div>${res.first ? '<div id="rvNew" class="ol">NEW!</div>' : res.newVariant ? '<div id="rvNew" class="ol" style="color:#a05aff">NEW VARIANT!</div>' : ''}${d.muts.length ? `<div id="rvMuts">${d.muts.map(k => `<span class="ol" style="background:${mutCol(k)}">${k} x${SS.MUTS.find(m => m.k === k).v}</span>`).join('')}</div>` : ''}<div id="rvIps" class="ol">${SS.money(d.value)}/s</div><div id="rvOdds" class="ol3" style="color:${d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(d.total).toUpperCase()}</div></div>
-    <div id="rvNote" class="ol">${res.sold ? 'Your inventory was full, so it was sold for ' + SS.money(res.sold) + '.' : 'Landed in ' + SS.ZONES[res.zone].name + ' (' + SS.ZONES[res.zone].luck + 'x zone luck) · ' + Math.round(res.dist) + ' m' + (res.hits ? ' · ' + res.hits + ' boost ring' + (res.hits > 1 ? 's' : '') : '') + ' · GO BACK keeps it'}</div>
+    <div id="rvNote" class="ol">${res.sold ? 'Your inventory was full, so it was sold for ' + SS.money(res.sold) + '.' : 'Landed in ' + SS.ZONES[res.zone].name + ' (' + SS.ZONES[res.zone].luck + 'x zone luck) · ' + Math.round(res.dist) + ' m' + (res.wx && SS.WEATHER[res.wx] ? ' · ' + SS.WEATHER[res.wx].icon + ' ' + SS.WEATHER[res.wx].name : '') + (res.hits ? ' · ' + res.hits + ' boost ring' + (res.hits > 1 ? 's' : '') : '') + ' · GO BACK keeps it'}</div>
     <div id="rvBtns">${res.u != null ? `<button class="gb pink ol" id="rvSell">SELL ${SS.money(SS.sellPrice(res.p, res.m))}</button>` : ''}${free ? '<button class="gb green ol" id="rvPlant">PLANT IT</button>' : ''}<button class="gb ol" id="rvBack">GO BACK</button></div>`;
   $('reveal').classList.remove('hide'); document.body.classList.add('revealing');
   if ($('rvSell')) $('rvSell').onclick = () => revealGo('sell'); if ($('rvPlant')) $('rvPlant').onclick = () => revealGo('plant'); $('rvBack').onclick = () => revealGo(false);
@@ -423,7 +438,8 @@ function drawWorld(dt, t) {
     if (Math.abs(zz - cam.eye[2]) > 200) continue;
     if (u < 1) drawSeedAt(R3.t(x, y, zz), f.seed, 1.4, t * 2); else drawPlant(f.lx, 0, f.dist, f.p, f.m, t, clamp((f.t - f.T) / 1, 0, 1), 0);
   }
-  drawParts(dt); drawLeaves(dt, cam.at[0], cam.at[2], [SS.ZONES[env.zone].top, '#8ad84a']);
+  drawParts(dt); drawLeaves(dt, cam.at[0], cam.at[2], [SS.ZONES[env.zone].top, '#8ad84a'], SS.ZONES[env.zone].fx);
+  const wk = wxK(); if (wk && (inHub || env.zone !== 12)) drawWeather(dt, cam.eye[0], cam.eye[1], cam.eye[2], wk.k, wk.a);
   flushAlpha();
   GL.frame(cam, env, vis, t);
 }
@@ -435,21 +451,54 @@ function drawFlight(f, t, dt) {
   // the spinning seed
   const spin = G.mode === 'fly' ? f.spin : 0;
   drawSeedAt(R3.mul(R3.t(p.x, p.y, p.z), R3.mul(R3.rx(spin), R3.rz(spin * 0.6))), G.prof.seeds.eq, 1.6, 0);
-  // a glowing trail in the seed's colours
-  if (G.mode === 'fly') for (let i = 0; i < f.trail.length - 1; i++) {
-    const q = f.trail[i], k = i / f.trail.length, s = 0.08 + k * 0.28 + f.boostT * 0.15;
-    P(R3.mul(R3.t(q.x, q.y, q.z), R3.mul(R3.ry(i * 0.7 + t * 3), R3.s(s, s, s))), i % 2 ? tc : ta, 1, 0.15 + k * 0.6);
+  // a glowing trail in the seed's colours, plus particles that are different for every seed
+  if (G.mode === 'fly') {
+    const rb = S.trail === 'prism' || S.trail === 'aurora';
+    for (let i = 0; i < f.trail.length - 1; i++) {
+      const q = f.trail[i], k = i / f.trail.length, s = 0.08 + k * 0.28 + f.boostT * 0.15;
+      const col = rb ? hsl(((S.trail === 'aurora' ? 0.3 + 0.25 * Math.sin(i * 0.3 + t) : i * 0.04 + t * 0.3) % 1 + 1) % 1, 0.9, 0.6) : i % 2 ? tc : ta;
+      P(R3.mul(R3.t(q.x, q.y, q.z), R3.mul(R3.ry(i * 0.7 + t * 3), R3.s(s, s, s))), col, 1, 0.15 + k * 0.6);
+    }
+    if (!QUALITY.low || Math.random() < 0.5) trailFx(S, p, t);
   }
   // the boost rings still ahead: a square of glowing blocks, spinning slowly; pop in as you get close
   for (let k = f.done; k < f.path.rings.length; k++) {
     const r = f.path.rings[k], ahead = r.z - p.z; if (ahead > 110 || ahead < -2) continue;
-    const pop = clamp((110 - ahead) / 18, 0, 1), R = SS.RING_R * easeOutBack(pop), n = 14, near = Math.abs(f.x - r.x) < SS.RING_R;
+    const pop = clamp((110 - ahead) / 18, 0, 1), RR = ringR(), R = RR * easeOutBack(pop), n = 14 + Math.round((RR - SS.RING_R) * 6), near = Math.abs(f.x - r.x) < RR;
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 + t * 1.2, bx = r.x + Math.cos(a) * R, by = r.y + Math.sin(a) * R;
       P(R3.mul(R3.t(bx, by, r.z), R3.mul(R3.rz(a), R3.s(0.34, 0.5, 0.34))), near ? RING_HIT : RING_COL, 1, 0.9);
     }
     if (pop > 0.5 && Math.random() < 0.3) puff(r.x + (Math.random() - 0.5) * R * 2, r.y + (Math.random() - 0.5) * R * 2, r.z, 1, ['#7af0ff', '#ffffff'], { sp: 0.4, life: 0.6, size: 0.12, emit: 1, grav: 0 });
   }
+}
+// each seed leaves its own kind of trail
+const TRAIL = {
+  dust: [['#c89a6a', '#8a5a36'], { sp: 0.6, life: 0.6, size: 0.18, grav: 4 }],
+  pebble: [['#9aa0a8', '#d8dce0', '#6a7078'], { sp: 0.8, life: 0.7, size: 0.14, grav: 14 }],
+  leaf: [['#5ac03a', '#8af07a', '#c8e050'], { sp: 1, life: 1, size: 0.2, grav: 2, drag: 2 }],
+  clover: [['#3ac04a', '#8af07a', '#ffffff'], { sp: 0.8, life: 0.8, size: 0.16, emit: 0.6, grav: 1 }],
+  honey: [['#ffb81f', '#ffd84a', '#e89a10'], { sp: 0.3, life: 0.8, size: 0.16, emit: 0.3, grav: 10 }],
+  snow: [['#ffffff', '#dff8ff'], { sp: 1, life: 1.4, size: 0.12, emit: 0.5, grav: 1, drag: 1.5 }],
+  gem: [['#a05aff', '#e0c0ff', '#ffffff'], { sp: 1.6, life: 0.5, size: 0.12, emit: 1, grav: 0 }],
+  spore: [['#3affc8', '#ff6ad8'], { sp: 0.7, life: 1.4, size: 0.12, emit: 0.8, grav: -0.6, drag: 1 }],
+  fire: [['#ff5a1a', '#ffd23a', '#ff8a1a'], { sp: 1.2, life: 0.5, size: 0.22, emit: 1, grav: -4 }],
+  cloud: [['#ffffff', '#e8f4ff'], { sp: 0.5, life: 1, size: 0.5, emit: 0.3, grav: -0.3, drag: 2 }],
+  comet: [['#4ad0ff', '#ffffff', '#9fe8ff'], { sp: 0.4, life: 0.9, size: 0.26, emit: 1, grav: 0 }],
+  void: [['#2a0a4a', '#c04aff', '#05020c'], { sp: 0.8, life: 0.9, size: 0.2, emit: 0.7, grav: 0, drag: 1 }],
+  prism: [null, { sp: 1, life: 0.8, size: 0.16, emit: 1, grav: 0 }],
+  glitch: [['#ff2ad8', '#2affff', '#ffffff', '#0a0a12'], { sp: 2.5, life: 0.3, size: 0.2, emit: 1, grav: 0, spread: 1.5 }],
+  candy: [['#ff7ab0', '#ffffff', '#ffd21f', '#5ad8ff'], { sp: 2, life: 0.9, size: 0.14, emit: 0.4, grav: 6 }],
+  bubble: [['#bff8ff', '#ffffff', '#9fd8ff'], { sp: 0.5, life: 1.3, size: 0.18, emit: 0.4, grav: -2.5 }],
+  spark: [['#ffe94a', '#ffffff', '#ff9a1a'], { sp: 5, life: 0.3, size: 0.08, emit: 1, grav: 8 }],
+  aurora: [['#3affb0', '#d070ff', '#4ad0ff'], { sp: 0.6, life: 1.2, size: 0.16, emit: 1, grav: -0.3, drag: 1 }],
+  nebula: [['#5a2aa0', '#ff8ad8', '#4ad0ff'], { sp: 0.6, life: 1.4, size: 0.45, emit: 0.7, grav: 0, drag: 2 }],
+  singularity: [['#ffffff', '#05020c', '#7a4aff'], { sp: 0.3, life: 0.8, size: 0.18, emit: 1, grav: 0 }],
+};
+function trailFx(S, p, t) {
+  const T = TRAIL[S.trail] || TRAIL.dust, cols = T[0] || [hsl((t * 0.5) % 1, 0.9, 0.6), hsl((t * 0.5 + 0.33) % 1, 0.9, 0.6), hsl((t * 0.5 + 0.66) % 1, 0.9, 0.6)];
+  puff(p.x, p.y, p.z - 0.3, S.trail === 'cloud' || S.trail === 'nebula' ? 1 : 2, cols, T[1]);
+  if (S.trail === 'singularity') for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + t * 4; P(R3.mul(R3.t(p.x + Math.cos(a) * 0.9, p.y + Math.sin(a) * 0.9, p.z), R3.s(0.12, 0.12, 0.12)), [1, 1, 1], 1, 0.8); }
 }
 // the rarity's colour lights up the ground in a ring that spreads out from the plant
 function drawGroundRing(s, t) {
@@ -513,6 +562,9 @@ function loop(now) {
     hudTick(dt);
   } else { G.camYaw += dt * 0.08; G.me.yaw = G.camYaw + Math.PI; }
   Cut.update(dt); perfTick(now);
+  // thunderstorms: a bolt now and then lights up the sky
+  G.bolt = Math.max(0, (G.bolt || 0) - dt * 2.5);
+  { const w = wxK(); if (w && w.k === 'storm' && w.a > 0.5 && Math.random() < dt / 6) { G.bolt = 1; flash('#e8f0ff', 0.35); setTimeout(() => SFX.play('thunder'), 200 + Math.random() * 600); } }
   { const fl = G.mode === 'wind' || G.mode === 'fly' || G.mode === 'land'; if (fl !== G._flyCls) { G._flyCls = fl; document.body.classList.toggle('flying', fl); } }
   try { drawWorld(dt, t); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); } }
   if (G.started) labels(dt);
