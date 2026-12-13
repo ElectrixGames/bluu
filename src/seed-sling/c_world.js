@@ -1,27 +1,41 @@
 /* ============================================================
    THE WORLD: the walled hub (shop, sell stand, pull-up bars, leaderboard, garden plots)
-   and the long canyon with its 11 zones. All static boxes, one mesh for the hub and one per zone.
+   and the long canyon with its 11 zones. All static boxes, merged into one mesh per 32x32 chunk,
+   so only the chunks on screen are drawn (and only the nearby ones go into the shadow map).
    ============================================================ */
+const CHUNK = 32;
 class MeshB {
-  constructor() { this.v = []; }
-  // axis-aligned box (optionally turned around y). pat: the blocky checker texture. noBottom: skip the face nobody sees
+  constructor() { this.bk = new Map(); }
+  chunk(cx, cz) {
+    const k = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK); let b = this.bk.get(k);
+    if (!b) { b = { v: [], bb: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }; this.bk.set(k, b); } return b;
+  }
+  // axis-aligned box (optionally turned around y). pat: the blocky checker texture. noBottom: skip the face nobody sees.
+  // Long boxes are cut at chunk edges (the checker follows world space, so the cuts don't show).
   box(x0, y0, z0, x1, y1, z1, col, emit, rot, pat, noBottom) {
+    if (!rot) {
+      const cut = (a0, a1) => { const o = []; let a = a0; while (a1 - a > 1e-6) { const nx = Math.min(a1, (Math.floor(a / CHUNK + 1e-9) + 1) * CHUNK); o.push([a, nx]); a = nx; } return o; };
+      const xs = x1 - x0 > CHUNK ? cut(x0, x1) : [[x0, x1]], zs = z1 - z0 > CHUNK ? cut(z0, z1) : [[z0, z1]];
+      if (xs.length > 1 || zs.length > 1) { for (const [a, b] of xs) for (const [c2, d] of zs) this.box(a, y0, c2, b, y1, d, col, emit, 0, pat, noBottom); return; }
+    }
     const c = typeof col === 'string' ? C(col) : col, e = (emit || 0) + (pat ? 2 : 0);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
-    const cs = Math.cos(rot || 0), sn = Math.sin(rot || 0);
+    const cs = Math.cos(rot || 0), sn = Math.sin(rot || 0), B = this.chunk(cx, cz), v = B.v, bb = B.bb;
     for (const [n, q] of GL.CUBE) {
       if (noBottom && n[1] < 0) continue;
       const shade = n[1] > 0 ? 1 : n[1] < 0 ? 0.6 : n[0] ? 0.86 : 0.93;
       const nx = n[0] * cs + n[2] * sn, nz = -n[0] * sn + n[2] * cs;
       for (const i of [0, 1, 2, 0, 2, 3]) {
-        const lx = q[i][0] * sx, lz = q[i][2] * sz;
-        this.v.push(cx + lx * cs + lz * sn, cy + q[i][1] * sy, cz - lx * sn + lz * cs, nx, n[1], nz, c[0] * shade, c[1] * shade, c[2] * shade, e);
+        const lx = q[i][0] * sx, lz = q[i][2] * sz, px = cx + lx * cs + lz * sn, py = cy + q[i][1] * sy, pz = cz - lx * sn + lz * cs;
+        v.push(px, py, pz, nx, n[1], nz, c[0] * shade, c[1] * shade, c[2] * shade, e);
+        if (px < bb[0]) bb[0] = px; if (py < bb[1]) bb[1] = py; if (pz < bb[2]) bb[2] = pz; if (px > bb[3]) bb[3] = px; if (py > bb[4]) bb[4] = py; if (pz > bb[5]) bb[5] = pz;
       }
     }
   }
   // a box by center and size (handy for props)
   cb(x, y, z, sx, sy, sz, col, emit, rot) { this.box(x - sx / 2, y, z - sz / 2, x + sx / 2, y + sy, z + sz / 2, col, emit, rot, false, true); }
-  build() { return GL.vao(new Float32Array(this.v)); }
+  // one mesh per chunk, each with its bounds [x0,y0,z0,x1,y1,z1]
+  build() { const out = []; for (const b of this.bk.values()) { if (!b.v.length) continue; const m = GL.vao(new Float32Array(b.v)); m.b = b.bb; out.push(m); } return out; }
 }
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const shade = (h, k) => C(h).map(v => Math.min(1, v * k));
@@ -82,11 +96,11 @@ function buildZone(zi) {
   }
   // the end of the canyon: a glitching wall
   if (zi === SS.ZONES.length - 1) { mb.box(-CW - 6, -1, z1, CW + 6, WALL_H + 20, z1 + 4, '#14141f', 0, 0, true); for (let k = 0; k < 40; k++) mb.cb((r() - 0.5) * 16, r() * 30, z1 - 0.2, 1 + r() * 2, 1 + r() * 2, 0.4, r() < 0.5 ? '#ff2ad8' : '#2affff', 0.9); }
-  const out = mb.build(); out.z0 = z0 - 4; out.z1 = z1 + 4; out.zi = zi; return out;
+  const out = mb.build(); for (const m of out) m.zi = zi; return out;
 }
 
 /* ---------- the hub ---------- */
-const HUBW = { boxes: [], signs: [] };
+const HUBW = { boxes: [], signs: [], quads: [], occ: [] };   // occ: big solid things that hide a sign behind them
 function buildHub() {
   const H = SS.HUB, mb = new MeshB(), r = rng(42), B = HUBW.boxes;
   const solid = (x0, z0, x1, z1) => B.push({ x0, z0, x1, z1 });
@@ -109,14 +123,15 @@ function buildHub() {
   mb.box(H.strip.x0 - 0.4, 0, H.strip.z0 - 0.4, H.strip.x1 + 0.4, 0.06, H.strip.z1 + 2, '#e8a010');
   for (let z = -22; z < -11; z += 3) for (const s of [-1, 1]) mb.box(-0.1 + s * 0.6 - 0.5, 0, z, 0.1 + s * 0.6 + 0.5, 0.08, z + 0.5, '#e8283c', 0.2, s * 0.6);
   // the seed shop (pink awning) and the sell stand (green awning)
+  // the stands face +z, toward the spawn point, with the awning over the side you walk up to
   const stand = (x, z, awn, label) => {
     mb.box(x - 4, 0, z - 1.5, x + 4, 2, z + 1.5, '#b07a42', 0, 0, true); mb.box(x - 4.2, 2, z - 1.7, x + 4.2, 2.3, z + 1.7, '#8a5a2a');
-    for (const dx of [-3.8, 3.8]) mb.box(x + dx - 0.25, 2.3, z - 1.5, x + dx + 0.25, 5.2, z - 1, '#8a5a2a');
-    for (let k = 0; k < 8; k++) mb.box(x - 4.4 + k * 1.1, 5.2, z - 3, x - 3.3 + k * 1.1, 5.6, z + 0.2, k % 2 ? '#ffffff' : awn);
-    mb.box(x - 4.4, 4.9, z - 3.05, x + 4.4, 5.25, z - 2.9, awn);
-    mb.box(x - 2.6, 5.6, z - 0.6, x + 2.6, 7.2, z - 0.4, '#f8f0d8'); mb.box(x - 2.8, 5.5, z - 0.5, x + 2.8, 7.3, z - 0.2, '#6a4422');
-    HUBW.signs.push({ x, y: 6.4, z: z - 0.7, text: label, col: awn });
-    solid(x - 4.2, z - 1.7, x + 4.2, z + 1.7);
+    for (const dx of [-3.8, 3.8]) mb.box(x + dx - 0.25, 2.3, z + 1, x + dx + 0.25, 5.2, z + 1.5, '#8a5a2a');
+    for (let k = 0; k < 8; k++) mb.box(x - 4.4 + k * 1.1, 5.2, z - 0.2, x - 3.3 + k * 1.1, 5.6, z + 3, k % 2 ? '#ffffff' : awn);
+    mb.box(x - 4.4, 4.9, z + 2.9, x + 4.4, 5.25, z + 3.05, awn);
+    mb.box(x - 2.8, 5.5, z + 0.2, x + 2.8, 7.3, z + 0.5, '#6a4422'); mb.box(x - 2.6, 5.6, z + 0.4, x + 2.6, 7.2, z + 0.6, awn);
+    HUBW.quads.push({ x0: x - 2.55, x1: x + 2.55, y0: 5.65, y1: 7.15, z: z + 0.62, w: 340, h: 104, cls: 'signQ', html: label });
+    solid(x - 4.2, z - 1.7, x + 4.2, z + 1.7); HUBW.occ.push([x - 4.2, 0, z - 1.7, x + 4.2, 7.3, z + 0.5], [x - 4.4, 4.9, z - 0.2, x + 4.4, 5.6, z + 3]);
   };
   stand(H.shop.x, H.shop.z, '#ff3a7a', 'SEED SHOP'); stand(H.sell.x, H.sell.z, '#22b85a', 'SELL');
   // crates of seeds on the shop counter and a coin pile on the sell stand
@@ -125,7 +140,8 @@ function buildHub() {
   // the leaderboard
   const bd = H.board; for (const dx of [-7, 7]) { mb.box(bd.x + dx - 0.4, 0, bd.z - 0.4, bd.x + dx + 0.4, 11, bd.z + 0.4, '#5a3a22'); solid(bd.x + dx - 0.5, bd.z - 0.5, bd.x + dx + 0.5, bd.z + 0.5); }
   mb.box(bd.x - 7.5, 2.5, bd.z - 0.3, bd.x + 7.5, 11, bd.z + 0.2, '#2a2f7a'); mb.box(bd.x - 7.8, 10.8, bd.z - 0.5, bd.x + 7.8, 11.6, bd.z + 0.4, '#ffb01f');
-  HUBW.board = { x: bd.x, y: 11, z: bd.z - 0.35 };
+  HUBW.board = { x0: bd.x - 7.3, x1: bd.x + 7.3, y0: 2.7, y1: 10.6, z: bd.z + 0.22, w: 560, h: 303, cls: 'board', board: 1 };   // the front faces the spawn point
+  HUBW.quads.push(HUBW.board); HUBW.occ.push([bd.x - 7.8, 2.5, bd.z - 0.5, bd.x + 7.8, 11.6, bd.z + 0.2]);
   // the pull-up bars: chunky wooden posts and a crossbar
   for (const b of H.bars) {
     for (const dx of [-1.6, 1.6]) { mb.box(b.x + dx - 0.35, 0, b.z - 0.35, b.x + dx + 0.35, 4, b.z + 0.35, '#a8743a', 0, 0, true); mb.box(b.x + dx - 0.45, 4, b.z - 0.45, b.x + dx + 0.45, 4.5, b.z + 0.45, '#8a5a2a'); mb.box(b.x + dx - 0.6, 0, b.z - 0.6, b.x + dx + 0.6, 0.4, b.z + 0.6, '#8a8a8a'); for (const dz of [-1, 1]) mb.box(b.x + dx - 0.15, 0, b.z + dz * 0.4 - 0.15, b.x + dx + 0.15, 1.6, b.z + dz * 1.1 + 0.15, '#8a5a2a', 0, 0); solid(b.x + dx - 0.45, b.z - 0.45, b.x + dx + 0.45, b.z + 0.45); }
@@ -148,8 +164,8 @@ function buildHub() {
   for (const [x, z] of [[-30, -66], [30, -66], [-24, -4], [24, -4], [28, -30], [-30, -42], [26, -48]]) { prop(mb, 'oak', x, 0, z, r, Z0); solid(x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
   // a fountain on the right
   mb.box(20, 0, -20, 28, 0.8, -12, '#9aa0a8', 0, 0, true); mb.box(21, 0.8, -19, 27, 0.9, -13, '#4ab8ff', 0.35); mb.box(23.4, 0.8, -16.6, 24.6, 3, -15.4, '#b8bcc4'); mb.box(23, 3, -17, 25, 3.3, -15, '#4ab8ff', 0.4);
-  solid(20, -20, 28, -12);
-  const out = mb.build(); out.z0 = H.z0 - 80; out.z1 = 20; return out;
+  solid(20, -20, 28, -12); HUBW.occ.push([H.x0 - 80, 0, H.z0 - 80, H.x1 + 80, WALL_H, H.z0]);
+  return mb.build();
 }
 
 /* ---------- sky, sun and fog: blended between zones as the camera moves ---------- */
@@ -165,7 +181,9 @@ function envAt(z, t) {
   const Z = SS.ZONES[zi]; if (zi < SS.ZONES.length - 1 && z > Z.e - 30) k = (z - (Z.e - 30)) / 30;
   const a = ENVS[zi], b = ENVS[Math.min(SS.ZONES.length - 1, zi + 1)], m = (x, y) => Array.isArray(x) ? mix3(x, y, k) : lerp(x, y, k);
   const e = {}; for (const key in a) e[key] = m(a[key], b[key]);
-  e.sun = SUN; e.fogR = [70, 240]; e.zone = zi;
+  e.sun = SUN; e.fogR = QUALITY.low ? [55, 200] : [70, 270]; e.zone = zi;
+  // the next zone's colours, glowing at the far end of the canyon to pull you onward
+  const nz = SS.ZONES[zi + 1]; e.next = nz ? ENVS[zi + 1].hor : e.hor; e.nextZ = nz ? nz.s : 1e6; e.nextK = nz ? 0.6 : 0;
   if (SS.ZONES[zi].glitch && Math.random() < 0.03) { e.top = C('#ff2ad8'); e.hor = C('#2affff'); }
   return e;
 }

@@ -15,7 +15,7 @@ const PARTS = [];
 function puff(x, y, z, n, col, o) {
   o = o || {};
   for (let i = 0; i < n; i++) {
-    if (PARTS.length > 900) PARTS.shift();
+    if (PARTS.length > (QUALITY.low ? 350 : 900)) PARTS.shift();
     const sp = o.sp == null ? 6 : o.sp;
     PARTS.push({ x: x + (Math.random() - 0.5) * (o.spread || 1), y: y + (Math.random() - 0.5) * (o.spread || 1), z: z + (Math.random() - 0.5) * (o.spread || 1), vx: (Math.random() - 0.5) * sp + (o.vx || 0), vy: Math.random() * sp * (o.up == null ? 1 : o.up) + (o.vy || 0), vz: (Math.random() - 0.5) * sp + (o.vz || 0), life: 0, max: (o.life || 0.7) * (0.6 + Math.random() * 0.6), s: (o.size || 0.35) * (0.6 + Math.random() * 0.7), col: Array.isArray(col) ? col[(Math.random() * col.length) | 0] : col, e: o.emit || 0, g: o.grav == null ? 14 : o.grav, spin: Math.random() * 6, drag: o.drag || 0 });
   }
@@ -46,13 +46,11 @@ const HAIRS = ['#2a1a10', '#6a3a1a', '#f0c048', '#1a1a2a', '#c83a1a', '#3a4aff',
 function drawAvatar(o) {
   const h = hashId(o.name || o.id), shirt = SHIRTS[h % SHIRTS.length], skin = ['#ffd6a8', '#e8b080', '#b07848', '#7a4a2a', '#ffe0c0'][(h >>> 4) % 5], pants = ['#2a3a5a', '#3a3a3a', '#5a4a3a', '#1a5a8a'][(h >>> 7) % 4], hair = HAIRS[(h >>> 9) % HAIRS.length];
   const a = o.alpha == null ? 1 : o.alpha;
+  if (o.pose === 'hang') return drawHanging(o, shirt, skin, pants, hair, h, a);
   let base = R3.mul(R3.t(o.x, o.y, o.z), R3.ry(o.yaw));
   const sw = o.run || 0, ph = o.phase || 0;
   let leg = Math.sin(ph) * 0.8 * sw, armL = -Math.sin(ph) * 0.7 * sw, armR = -armL, legL = leg, legR = -leg;
   let lift = Math.abs(Math.cos(ph)) * 0.06 * sw;
-  if (o.pose === 'hang') {   // hanging from the bar, pulling up by k (0..1)
-    const k = o.k || 0; armL = armR = Math.PI * (0.95 - 0.35 * k); legL = 0.15; legR = 0.1; lift = 0;
-  }
   if (o.pose === 'throw') { const k = o.k || 0; armR = k < 0.5 ? lerp(0, 2.8, k / 0.5) : lerp(2.8, -1.2, (k - 0.5) / 0.5); armL = -0.5; }
   if (o.pose === 'cheer') { armL = armR = Math.PI * 0.9 + Math.sin(o.t * 12) * 0.2; }
   base = R3.mul(base, R3.t(0, lift, 0));
@@ -74,6 +72,40 @@ function drawAvatar(o) {
     const m = R3.mul(base, R3.mul(R3.t(0.48, 1.4, 0), R3.mul(R3.rx(armR), R3.t(0, -0.85, 0))));
     drawSeedAt(m, o.seed, 0.5, o.t);
   }
+}
+
+// a box from point p to point q (in the body's own space), w thick
+function seg(base, p, q, w, d, col, a) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 0.01;
+  P(R3.mul(base, R3.mul(R3.t((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), R3.mul(R3.rz(Math.atan2(-dx, dy)), R3.s(w, len + w * 0.5, d)))), C(col), 0, a);
+}
+// hanging from the pull-up bar. o.barY: the bar's height. o.k: 0 = arms straight, 1 = chin over the bar.
+// The hands stay on the bar; the body rises and the elbows bend out to the sides.
+function drawHanging(o, shirt, skin, pants, hair, h, a) {
+  const k = clamp(o.k || 0, 0, 1), barY = o.barY || 3.69, by = barY - 2.18 + k * 0.78;   // chin (1.55 up) clears the bar at k=1
+  const base = R3.mul(R3.t(o.x, by, o.z), R3.mul(R3.ry(o.yaw), R3.rx(-0.06 + k * 0.08)));
+  const handY = barY - by, swing = Math.sin((o.t || 0) * 2.2) * 0.06 * (1 - k);
+  // legs dangle, knees come up a little as you pull
+  limb(base, -0.17, 0.76, 0, 0.32, 0.76, 0.34, 0.12 + swing + k * 0.25, pants, 0, a); limb(base, 0.17, 0.76, 0, 0.32, 0.76, 0.34, 0.08 - swing + k * 0.3, pants, 0, a);
+  for (const sx of [-0.17, 0.17]) P(R3.mul(base, R3.mul(R3.t(sx, 0.76, 0), R3.mul(R3.rx(0.1 + k * 0.28), R3.mul(R3.t(0, -0.72, -0.04), R3.s(0.34, 0.12, 0.42))))), C('#2a2a2a'), 0, a);
+  part(base, 0, 1.1, 0, 0.7, 0.7, 0.38, shirt, 0, a);
+  part(base, 0, 1.43, 0, 0.72, 0.06, 0.4, C(shirt).map(v => v * 0.8), 0, a);
+  // arms: shoulder -> elbow -> hand on the bar (two-bone, elbows pushed outward)
+  for (const s of [-1, 1]) {
+    const S = [s * 0.46, 1.38, 0], H = [s * 0.76, handY - 0.04, 0.3], up = 0.42, lo = 0.4;
+    const dx = H[0] - S[0], dy = H[1] - S[1], d = Math.min(up + lo - 0.001, Math.hypot(dx, dy)), mx = (S[0] + H[0]) / 2, my = (S[1] + H[1]) / 2;
+    const off = Math.sqrt(Math.max(0, up * up - (d / 2) * (d / 2))), nx = -dy / (Math.hypot(dx, dy) || 1), ny = dx / (Math.hypot(dx, dy) || 1);
+    const sg = nx * s * 0.7 - ny * 0.7 >= 0 ? 1 : -1, E = [mx + nx * off * sg, my + ny * off * sg, 0.1];
+    seg(base, S, E, 0.26, 0.28, shirt, a); seg(base, E, H, 0.24, 0.26, shirt, a);
+    part(base, H[0], H[1] - 0.08, 0.3, 0.26, 0.22, 0.32, skin, 0, a);
+  }
+  // head, face (towards the camera), hair or cap
+  part(base, 0, 1.72, 0, 0.5, 0.5, 0.5, skin, 0, a);
+  const strain = k > 0.6;
+  part(base, -0.11, 1.75, -0.252, 0.07, strain ? 0.04 : 0.11, 0.02, '#1a1a1a', 0, a); part(base, 0.11, 1.75, -0.252, 0.07, strain ? 0.04 : 0.11, 0.02, '#1a1a1a', 0, a);
+  part(base, 0, 1.6, -0.252, strain ? 0.2 : 0.16, strain ? 0.07 : 0.04, 0.02, '#8a3a2a', 0, a);
+  if ((h >>> 12) & 1) { part(base, 0, 2.0, 0.02, 0.54, 0.12, 0.54, shirt, 0, a); part(base, 0, 1.96, -0.3, 0.5, 0.06, 0.2, shirt, 0, a); }
+  else { part(base, 0, 1.99, 0.03, 0.54, 0.14, 0.56, hair, 0, a); part(base, 0, 1.8, 0.24, 0.54, 0.34, 0.1, hair, 0, a); }
 }
 
 /* ---------- plant models: lists of boxes in voxel units (1 = 0.2 blocks), cached ---------- */

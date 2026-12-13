@@ -12,8 +12,9 @@ const G = {
   mode: 'walk', modeT: 0, camYaw: Math.PI, camPitch: 0.38, camDist: 13, cam: null, ev: null, evAt: 0, nextEv: 0, nextEvAt: 0, top: null, panel: null,
   aim: null, fly: null, sprout: null, bar: null, flyers: [], lastThrowAt: 0, sendT: 0, prompt: null, shake: 0,
   settings: store.get('seedsling.settings', { sfx: 0.8, shadows: true, sens: 1 }),
+  pend: null,   // a throw sent to the server that hasn't been answered yet
 };
-SFX.vol = G.settings.sfx; QUALITY.shadows = G.settings.shadows !== false;
+SFX.vol = G.settings.sfx; QUALITY.shadows = G.settings.shadows !== false; if (G.settings.low != null) setLowGraphics(G.settings.low);
 const nowS = () => Date.now() + G.clockOff;   // the server's clock
 
 /* ---------- connecting ---------- */
@@ -21,11 +22,13 @@ class Net {
   constructor() {
     const ws = this.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.host || 'localhost') + '/ws/seed');
     this.open = false; this.q = [];
-    ws.onopen = () => { this.open = true; ws.send(JSON.stringify({ t: 'hello', token: TOKEN, name: store.get('seedsling.name', null), guest: store.get('seedsling.guest', null) })); for (const m of this.q) ws.send(JSON.stringify(m)); this.q = []; };
-    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { onMsg(m); } catch (er) { console.error(er); } };
-    ws.onclose = () => { this.open = false; G.ready = false; toast('Disconnected. Reconnecting…'); setTimeout(() => { G.net = new Net(); }, 2500); };
+    // messages wait in q until the server has welcomed us (anything sent before that would be dropped)
+    ws.onopen = () => { this.open = true; ws.send(JSON.stringify({ t: 'hello', token: TOKEN, name: store.get('seedsling.name', null), guest: store.get('seedsling.guest', null) })); };
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (m.k === 'welcome') this.in = true; try { onMsg(m); } catch (er) { console.error(er); } if (m.k === 'welcome') this.flush(); };
+    ws.onclose = () => { const was = this.open; this.open = this.in = false; G.ready = false; if (was) toast('Disconnected. Reconnecting…'); setTimeout(() => { G.net = new Net(); }, was ? 1500 : 3000); };
   }
-  send(m) { if (this.open) this.ws.send(JSON.stringify(m)); else this.q.push(m); }
+  flush() { for (const m of this.q) this.ws.send(JSON.stringify(m)); this.q = []; }
+  send(m) { if (this.open && this.in) this.ws.send(JSON.stringify(m)); else if (m.t !== 'p' && this.q.length < 20) this.q.push(m); }
 }
 const send = (m) => G.net && G.net.send(m);
 
@@ -40,6 +43,7 @@ function onMsg(m) {
       $('feed').innerHTML = ''; for (const f of m.feed) addFeed(f);
       setEvent(m.ev, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
       $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
+      if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again
       break;
     }
     case 'prof': setProf(m.prof); break;
@@ -60,11 +64,16 @@ function onMsg(m) {
     case 'sold': SFX.play('cash'); bigPop('+' + SS.money(m.money), '#4fe08a'); break;
     case 'fx': SFX.play(m.f === 'luck' ? 'luck' : 'buy'); bigPop(m.text, m.f === 'luck' ? '#7cf27c' : '#ffd24a'); break;
     case 'err': SFX.play('deny'); toast(m.m); break;
-    case 'deny': SFX.play('deny'); if (m.why === 'cooldown') toast('Catch your breath! Throw again in a moment.'); if (G.mode === 'aim' || G.mode === 'wind') { G.mode = 'walk'; backToHub(); } break;
+    case 'deny': {
+      if (m.tid && (!G.pend || G.pend.msg.tid !== m.tid)) break;   // about a throw we already gave up on
+      SFX.play('deny'); G.pend = null; netBox(null);
+      toast(m.why === 'cooldown' ? 'Catch your breath! Throw again in a moment.' : m.why === 'strip' ? 'Step onto the yellow strip to throw.' : 'That throw didn\'t go through. Try again!');
+      if (G.mode === 'aim' || G.mode === 'wind') backToHub(); break;
+    }
     case 'event': setEvent(m.ev); if (m.nextEv != null) { G.nextEv = m.nextEv; G.nextEvAt = performance.now(); } break;
     case 'flex': flexBanner(m); break;
     case 'top': G.top = m.top; break;
-    case 'tp': G.me.x = m.x; G.me.z = m.z; break;
+    case 'tp': if (G.mode === 'walk') { G.me.x = m.x; G.me.z = m.z; } break;   // mid-throw the client owns the camera; the server only checks the strip
   }
 }
 function addOther(p) {
@@ -115,8 +124,11 @@ function moveMe(dt) {
   const spd = Math.hypot(me.vx, me.vz);
   if (spd > 0.5) me.yaw = Math.atan2(me.vx, me.vz) + Math.PI;
   me.run = Math.min(1, spd / sp); me.phase += dt * spd * 1.25;
-  // stepping onto the launch strip starts a throw
-  if (G.mode === 'walk' && !G.panel && SS.onStrip(me.x, me.z) && me.z > H.strip.z0 + 0.5 && performance.now() - G.lastThrowAt > 2600) startAim();
+  // stepping onto the launch strip always starts a throw (or says why it can't yet)
+  if (G.mode === 'walk' && SS.onStrip(me.x, me.z) && me.z > H.strip.z0 - 0.3) {
+    if (!G.ready) { if (!moveMe.warned) { moveMe.warned = 1; netBox('Reconnecting…'); } }
+    else if (performance.now() - G.lastThrowAt > 2500) { moveMe.warned = 0; startAim(); }
+  } else if (moveMe.warned && G.mode === 'walk') { moveMe.warned = 0; if (G.ready) netBox(null); }
   // what's nearby to use (E)
   let pr = null;
   if (G.mode === 'walk') {
@@ -136,26 +148,41 @@ function usePrompt() {
 /* ---------- the throw ---------- */
 const METER_SPEED = 2.4;   // how fast the white marker bounces
 function startAim() {
-  if (!G.ready) return;
-  const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = 0; me.z = -2.2; me.vx = me.vz = 0; me.yaw = Math.PI;
+  if (!G.ready || !G.prof) return;
+  // stay where you stepped on (the server checks you're on the strip), just lined up with the canyon
+  const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = clamp(me.x, -2.2, 2.2); me.z = clamp(me.z, -9.6, -1.5); me.vx = me.vz = 0; me.yaw = Math.PI;
   G.aim = { t: 0, done: false }; $('meter').classList.remove('hide'); $('meterBonus').textContent = '+' + SS.fmt(Math.round(G.prof.strength / 100));
-  $('aimHint').classList.remove('hide');
+  $('aimHint').classList.remove('hide'); netBox(null);
   SFX.play('aim'); closePanel();
 }
 const meterPos = () => 0.5 - 0.5 * Math.cos(G.aim.t * METER_SPEED * Math.PI);
+let throwId = (Math.random() * 1e6) | 0;
 function tapThrow() {
-  if (G.mode !== 'aim' || G.aim.done || G.aim.t < 0.25) return;
+  if (G.mode !== 'aim' || G.aim.done) return;
   const acc = meterPos(); G.aim.done = true; G.aim.acc = acc;
-  send({ t: 'throw', acc, lucky: !!(G.prof.useLucky && G.prof.lucky > 0) });
+  const msg = { t: 'throw', tid: ++throwId, acc, lucky: !!(G.prof.useLucky && G.prof.lucky > 0) };
+  G.pend = { msg, at: performance.now(), start: performance.now(), tries: 1 }; send(msg);
   G.mode = 'wind'; G.modeT = 0; G.lastThrowAt = performance.now(); SFX.play('throw');
   $('meter').classList.add('hide'); $('aimHint').classList.add('hide');
   const q = acc > 0.92 ? 'PERFECT!' : acc > 0.75 ? 'GREAT!' : acc > 0.5 ? 'GOOD' : 'WEAK…'; bigPop(q, acc > 0.92 ? '#ffd24a' : acc > 0.75 ? '#4fe08a' : '#ffffff');
 }
 const flightTime = (dist) => 1.4 + Math.sqrt(dist) * 0.2;
+// a throw the server hasn't answered: ask again after 3 s (the server answers a repeat with the same result),
+// show "Reconnecting…" while the connection is down, and give up after 15 s
+function watchThrow() {
+  const p = G.pend; if (!p) return; const t = performance.now();
+  if (!G.net || !G.net.open || !G.net.in) netBox('Reconnecting…');
+  else if (t - p.at > 3000) { p.at = t; p.tries++; send(p.msg); netBox('Waiting for the server…'); }
+  if (t - p.start > 15000) { G.pend = null; netBox(null); toast('Couldn\'t reach the server. Your seed is safe: try again!'); if (G.mode === 'wind' || G.mode === 'aim') backToHub(); }
+}
+function netBox(text) { const b = $('netBox'); if (!text) { b.classList.add('hide'); return; } $('netTxt').textContent = text; b.classList.remove('hide'); }
 function onThrowResult(m) {
+  const late = !G.pend || G.pend.msg.tid !== m.tid; G.pend = null; netBox(null);
+  if (late || G.mode !== 'wind') {   // the answer came after we gave up: it's already in your inventory
+    const d0 = SS.describe(m.p, m.m); toast('Your last throw grew a ' + d0.name + ' (' + SS.odds(d0.total) + '). It\'s in your Plants.'); return;
+  }
   const d = SS.describe(m.p, m.m);
-  G.fly = { ...m, d, t: 0, u: 0, T: flightTime(m.dist), x0: 0.5, y0: 2.2, z0: -1.6, lx: (Math.random() - 0.5) * 4.5, H: Math.min(70, 6 + m.dist * 0.16), zoneSeen: 0, skip: false, wait: G.mode === 'wind' };
-  if (G.mode !== 'wind') beginFlight();
+  G.fly = { ...m, d, t: 0, u: 0, T: flightTime(m.dist), x0: G.me.x + 0.5, y0: 2.2, z0: G.me.z + 0.6, lx: (Math.random() - 0.5) * 4.5, H: Math.min(70, 6 + m.dist * 0.16), zoneSeen: 0, skip: false, wait: true };
 }
 function beginFlight() { G.mode = 'fly'; G.modeT = 0; G.fly.wait = false; $('skipHint').classList.remove('hide'); }
 function flyPos(f, u) { return { x: lerp(f.x0, f.lx, u), y: lerp(f.y0, 0.3, u) + 4 * f.H * u * (1 - u), z: lerp(f.z0, f.dist, u) }; }
@@ -188,15 +215,15 @@ function updateSprout(dt) {
   }
 }
 function backToHub() {
-  const me = G.me; me.x = 0; me.z = -13; me.yaw = Math.PI; me.vx = me.vz = 0; G.camYaw = Math.PI; G.camPitch = 0.38;
+  const me = G.me; me.x = 0; me.z = -13; G.pend = null; netBox(null); me.yaw = Math.PI; me.vx = me.vz = 0; G.camYaw = Math.PI; G.camPitch = 0.38;
   G.mode = 'walk'; G.fly = null; G.sprout = null; $('oddsTag').classList.add('hide'); $('meter').classList.add('hide'); $('aimHint').classList.add('hide'); $('skipHint').classList.add('hide');
-  send({ t: 'p', x: me.x, z: me.z, yaw: me.yaw, mv: 0, st: 0 });
+  send({ t: 'back' });   // the server moves you back too, so it never snaps you onto the strip again
 }
 
 /* ---------- the pull-up bar ---------- */
 function startBar(i) {
   const b = SS.HUB.bars[i]; G.mode = 'bar'; G.modeT = 0; G.bar = { i, k: 0, reps: [], lastTap: 0, queue: 0 };
-  G.me.x = b.x; G.me.z = b.z + 0.4; G.me.yaw = Math.PI; G.me.vx = G.me.vz = 0;
+  G.me.x = b.x; G.me.z = b.z + 0.3; G.me.yaw = Math.PI; G.me.vx = G.me.vz = 0; G.cam = null;
   $('barHud').classList.remove('hide'); document.body.classList.add('onbar'); $('prompt').classList.add('hide'); renderBar(); SFX.play('open');
 }
 function stopBar() { if (G.mode !== 'bar') return; send({ t: 'unbar' }); G.mode = 'walk'; G.bar = null; $('barHud').classList.add('hide'); document.body.classList.remove('onbar'); G.me.z += 1.6; G.camYaw = Math.PI; }
@@ -224,7 +251,7 @@ function updateOthers(dt) {
     const k = c.t > a.t ? clamp((t - a.t) / (c.t - a.t), 0, 1) : 1;
     const nx = lerp(a.x, c.x, k), nz = lerp(a.z, c.z, k), sp = Math.hypot(nx - o.x, nz - o.z) / Math.max(dt, 0.001);
     o.x = nx; o.z = nz; o.yaw = c.yaw; o.run = lerp(o.run, Math.min(1, sp / 9), 0.2); o.phase += dt * sp * 1.25;
-    if (o.bar >= 0) { const B = SS.HUB.bars[o.bar]; if (B) { o.x = B.x; o.z = B.z + 0.4; o.k = 0.5 + 0.5 * Math.sin(performance.now() / 180 + o.id); } }
+    if (o.bar >= 0) { const B = SS.HUB.bars[o.bar]; if (B) { o.x = B.x; o.z = B.z + 0.3; o.k = Math.max(0, Math.sin(performance.now() / 160 + o.id)); } }
   }
   for (let i = G.flyers.length - 1; i >= 0; i--) { const f = G.flyers[i]; f.t += dt; if (f.t > f.T + 2) G.flyers.splice(i, 1); }
 }
@@ -236,7 +263,7 @@ function updateCam(dt, t) {
     const cp = Math.cos(G.camPitch), d = G.camDist;
     at = [me.x, 2.2, me.z]; eye = [me.x + Math.sin(G.camYaw) * cp * d, 2.2 + Math.sin(G.camPitch) * d, me.z + Math.cos(G.camYaw) * cp * d];
   } else if (G.mode === 'aim' || G.mode === 'wind') {
-    at = [0, 3.4, 30]; eye = [1.4, 3.6, me.z - 4.2]; fov = 64;
+    at = [me.x * 0.5, 3.4, me.z + 32]; eye = [me.x + 1.4, 3.6, me.z - 4.2]; fov = 64;
   } else if (G.mode === 'fly' || (G.fly && G.fly.wait)) {
     const f = G.fly, p = f.pos || flyPos(f, 0), ahead = flyPos(f, Math.min(1, f.u + 0.06));
     at = [lerp(p.x, ahead.x, 0.5), lerp(p.y, ahead.y, 0.5), p.z + 6]; eye = [p.x * 0.6, Math.max(3, p.y + 3.5), p.z - 9]; fov = 70 + Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) * -8;
@@ -246,11 +273,12 @@ function updateCam(dt, t) {
     // look a little above the plant so it sits low in the frame, under the reveal card
     at = [s.x, h * 0.8 + 0.35, s.z]; eye = [s.x * 0.4 + Math.sin(ang) * back, h * 0.65 + 0.9, s.z - Math.cos(ang) * back]; fov = 56;
   } else if (G.mode === 'bar') {
-    const b = SS.HUB.bars[G.bar.i]; at = [b.x, 2.9, b.z]; eye = [b.x + 0.8, 3.5, b.z + 6.6]; fov = 56;
+    // in front of the bar, a little below, looking back up at you (the posts frame the shot)
+    const b = SS.HUB.bars[G.bar.i]; at = [b.x, 3.05, b.z]; eye = [b.x + 0.35, 2.15, b.z + 4.6]; fov = innerWidth < innerHeight ? 70 : 58;
   }
   // smooth it, except when switching between views far apart
   const c = G.cam || (G.cam = { eye: eye.slice(), at: at.slice(), fov });
-  const far = Math.hypot(c.eye[0] - eye[0], c.eye[1] - eye[1], c.eye[2] - eye[2]) > 60;
+  const far = Math.hypot(c.eye[0] - eye[0], c.eye[1] - eye[1], c.eye[2] - eye[2]) > 60 || G.mode === 'bar' && G.modeT < 0.05;
   const k = far ? 1 : 1 - Math.exp(-dt * (G.mode === 'fly' ? 9 : G.mode === 'walk' ? 14 : 5));
   for (let i = 0; i < 3; i++) { c.eye[i] = lerp(c.eye[i], eye[i], k); c.at[i] = lerp(c.at[i], at[i], k); }
   c.fov = lerp(c.fov, fov + (Cut.on ? Cut.fov : 0), Math.min(1, dt * 5));
@@ -277,9 +305,13 @@ addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const cv = $('gl');
 let drag = null;
+// while aiming, a tap or click anywhere (except on a button) throws
+addEventListener('pointerdown', (e) => {
+  if (!G.started || G.mode !== 'aim' || (e.target.closest && e.target.closest('button,a,input,select,#panel'))) return;
+  SFX.init(); e.preventDefault(); tapThrow();
+}, true);
 cv.addEventListener('pointerdown', (e) => {
-  SFX.init(); if (!G.started) return;
-  if (G.mode === 'aim') { tapThrow(); return; }
+  SFX.init(); if (!G.started || G.mode === 'aim') return;
   if (G.mode === 'fly' && G.fly.t > 0.5) { G.fly.skip = true; return; }
   if (G.mode === 'bar') { tapRep(); return; }
   if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.4) return;   // the left side is the joystick

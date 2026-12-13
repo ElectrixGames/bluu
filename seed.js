@@ -90,10 +90,12 @@ module.exports = function seedSling(wss, bluu) {
 
   /* ---------- throwing ---------- */
   function doThrow(p, m) {
-    const P = p.prof, t = now();
-    if (t - p.lastThrow < 2500) return send(p, { k: 'deny', why: 'cooldown' });
-    if (!SS.onStrip(p.x, p.z) && t > p.grace) return send(p, { k: 'deny', why: 'strip' });
-    if (p.bar >= 0) return;
+    const P = p.prof, t = now(), tid = int(m.tid, 0, 1e9);
+    // the client asks again if it hasn't heard back in 3 s: answer a repeat with the same result, never a second roll
+    if (tid && tid === p.lastTid && p.lastRes) return send(p, p.lastRes);
+    if (t - p.lastThrow < 2500) return send(p, { k: 'deny', why: 'cooldown', tid });
+    if (!SS.onStrip(p.x, p.z) && t > p.grace) return send(p, { k: 'deny', why: 'strip', tid });
+    if (p.bar >= 0) { p.bar = -1; refresh(p); }   // throwing means you've let go of the bar
     p.lastThrow = t;
     const acc = Math.max(0, Math.min(1, num(m.acc)));
     const lucky = !!m.lucky && P.lucky > 0; if (lucky) P.lucky--;
@@ -113,7 +115,8 @@ module.exports = function seedSling(wss, bluu) {
     if (P.inv.length >= SS.INV_MAX) { sold = SS.sellPrice(pid, bits); P.money += sold; }
     else { u = P.uid++; P.inv.push({ u, p: pid, m: bits, lk: d.total >= 1e6 }); }
     push(p);
-    send(p, { k: 'res', p: pid, m: bits, zone, dist: +dist.toFixed(2), u, sold, first, newVariant, luck, lucky });
+    const res = { k: 'res', tid, p: pid, m: bits, zone, dist: +dist.toFixed(2), u, sold, first, newVariant, luck, lucky };
+    p.lastTid = tid; p.lastRes = res; send(p, res);
     const r = p.room, tier = SS.cutTier(d);
     if (r) broadcast(r, { k: 'othrow', id: p.id, dist: +dist.toFixed(2), p: pid, m: bits }, p);
     if (r && (d.rar.i >= SS.RAR.Epic.i || d.total >= 1e4)) feed(r, '🌱 ' + p.name + ' found ' + d.name + ' (' + SS.odds(d.total) + ') in ' + SS.ZONES[zone].name + '!', d.rar.col);
@@ -208,6 +211,7 @@ module.exports = function seedSling(wss, bluu) {
         p.bar = i; p.x = B.x; p.z = B.z + 0.4; refresh(p); send(p, { k: 'onbar', i }); return;
       }
       case 'unbar': if (p.bar >= 0) { p.bar = -1; p.grace = now() + 1500; refresh(p); } return;
+      case 'back': if (SS.onStrip(p.x, p.z) || now() - p.lastThrow < 120000) { p.x = 0; p.z = -13; p.lastPos = now(); } return;   // after a throw: back to the hub, just behind the strip
     }
   }
 
@@ -294,7 +298,8 @@ module.exports = function seedSling(wss, bluu) {
         if (p.bar >= 0) return;
         const t = now(), dt = Math.max(0.05, (t - p.lastPos) / 1000); p.lastPos = t;
         const x = num(m.x), z = num(m.z), H = SS.HUB;
-        if (t > p.grace && (Math.hypot(x - p.x, z - p.z) > 16 * dt + 2.5 || x < H.x0 - 1 || x > H.x1 + 1 || z < H.z0 - 1 || z > H.z1 + 1)) { send(p, { k: 'tp', x: p.x, z: p.z }); return; }
+        const stripMove = SS.onStrip(x, z) && SS.onStrip(p.x, p.z);   // lining up on the strip to throw
+        if (t > p.grace && !stripMove && (Math.hypot(x - p.x, z - p.z) > 16 * dt + 2.5 || x < H.x0 - 1 || x > H.x1 + 1 || z < H.z0 - 1 || z > H.z1 + 1)) { send(p, { k: 'tp', x: p.x, z: p.z }); return; }
         p.x = x; p.z = z; p.yaw = num(m.yaw); p.mv = !!m.mv; p.st = int(m.st, 0, 3); return;
       }
       case 'throw': doThrow(p, m); return;

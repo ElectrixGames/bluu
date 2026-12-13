@@ -17,6 +17,28 @@ const fmtMult = (v) => v >= 100 ? SS.fmt(v) : (Math.round(v * 100) / 100).toStri
 const mutCol = (k) => SS.MUTS.find(m => m.k === k).col;
 const nameHtml = (d) => d.muts.map(k => `<span style="color:${mutCol(k)}">${k}</span> `).join('') + esc(d.plant.name);
 
+/* ---------- version and "what's new" ---------- */
+const VERSION = '1.1';
+const NEWS = [
+  ['1.1', [
+    '💪 The pull-up bar has a new camera: you can see yourself pull up until your chin clears the bar.',
+    '🎯 Throwing is more reliable. Tap, click or Space always throws, and if the connection drops you\'ll see "Reconnecting…" instead of nothing.',
+    '🪧 Signs and the leaderboard now face you and fit their text. Labels no longer pile on top of each other.',
+    '🌅 The canyon fades into a real sky, tinted by each zone, with a glow of the next zone far ahead.',
+    '🐢 New "Low graphics" setting, and the game lowers its resolution by itself if it gets slow.',
+  ]],
+];
+// shown once per version to players who played before (brand-new players get the game, not a changelog)
+function showNews(force, played) {
+  const seen = store.get('seedsling.seenVer', null);
+  if (!force) { store.set('seedsling.seenVer', VERSION); if ((!seen && !played) || seen === VERSION || G.mode !== 'walk') return; }
+  const list = NEWS.filter(([v]) => force ? v === VERSION : !seen || v > seen).flatMap(([, l]) => l);
+  $('newsVer').textContent = 'Version ' + VERSION; $('newsList').innerHTML = list.map(x => '<li>' + esc(x) + '</li>').join('');
+  $('news').classList.remove('hide'); SFX.play('open');
+}
+window.showNews = showNews;
+$('newsOk').onclick = () => { $('news').classList.add('hide'); SFX.play('click'); };
+
 /* ---------- HUD ---------- */
 function renderHUD() {
   const P = G.prof; if (!P) return;
@@ -49,16 +71,63 @@ function renderBar() {
 }
 
 /* ---------- labels that float in the world ---------- */
-const LBL = new Map();
-function lbl(key, html, x, y, z, cls, maxD) {
+// Each frame labels are collected, then placed nearest and most important first; a label that would
+// overlap one already placed is hidden, so names never pile on top of each other.
+const LBL = new Map(), LQ = [];
+function lbl(key, html, x, y, z, cls, maxD, pri) {
   const s = GL.proj(x, y, z); if (!s || s[2] > (maxD || 60)) return;
   let e = LBL.get(key);
   if (!e) { e = { el: document.createElement('div') }; e.el.className = 'lbl ol ' + (cls || ''); $('labels').appendChild(e.el); LBL.set(key, e); }
-  if (e.html !== html) { e.el.innerHTML = html; e.html = html; }
-  const k = clamp(14 / s[2], 0.45, 1.25);
-  e.el.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-100%) scale(${k.toFixed(3)})`; e.el.style.display = ''; e.used = true;
+  if (e.html !== html) { e.el.innerHTML = html; e.html = html; e.w = 0; }
+  LQ.push({ e, x: s[0], y: s[1], d: s[2], k: clamp(14 / s[2], 0.45, 1.25), score: (pri || 0) * 1000 - s[2] });
 }
-let boardEl = null, boardTab = 0, boardT = 0;
+function placeLabels() {
+  LQ.sort((a, b) => b.score - a.score); const placed = [];
+  for (const q of LQ) {
+    const e = q.e;
+    if (!e.w) { e.el.style.display = ''; e.el.style.transform = 'translate(-9999px,0)'; e.w = e.el.offsetWidth || 60; e.h = e.el.offsetHeight || 20; }
+    const w = e.w * q.k, h = e.h * q.k, r = [q.x - w / 2, q.y - h, q.x + w / 2, q.y];
+    if (placed.some(p => r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1])) continue;
+    placed.push(r); e.used = true;
+    e.el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%) scale(${q.k.toFixed(3)})`; e.el.style.display = '';
+  }
+  LQ.length = 0;
+}
+// flat panels (the leaderboard, stand signs) mapped exactly onto their 3D boards with a perspective transform
+function adj3(m) { return [m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4], m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5], m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3]]; }
+function mm3(a, b) { const c = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let s = 0; for (let k = 0; k < 3; k++) s += a[3 * i + k] * b[3 * k + j]; c[3 * i + j] = s; } return c; }
+function mv3(m, v) { return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]]; }
+function basis(p) { const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][1], 1, 1, 1], v = mv3(adj3(m), [p[3][0], p[3][1], 1]); return mm3(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]); }
+function quadCss(w, h, dst) { const t = mm3(basis(dst), adj3(basis([[0, 0], [w, 0], [0, h], [w, h]]))); for (let i = 0; i < 9; i++) t[i] /= t[8]; return `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`; }
+// does the line from a to b pass through box o [x0,y0,z0,x1,y1,z1]?
+function segHits(a, b, o) {
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 1e-9) { if (a[i] < o[i] || a[i] > o[i + 3]) return false; continue; }
+    let u = (o[i] - a[i]) / d, v = (o[i + 3] - a[i]) / d; if (u > v) { const w = u; u = v; v = w; }
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false;
+  }
+  return true;
+}
+// hidden as soon as part of the panel is behind something solid (HTML can't be half covered)
+function occluded(q, eye) {
+  const pts = [[(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2], [q.x0, q.y0], [q.x1, q.y0], [q.x0, q.y1], [q.x1, q.y1]];
+  let n = 0; for (const [x, y] of pts) { const p = [x, y, q.z + 0.05]; if (HUBW.occ.some(o => !(p[0] >= o[0] && p[0] <= o[3] && p[1] >= o[1] && p[1] <= o[4] && p[2] >= o[2] - 0.01 && p[2] <= o[5] + 0.01) && segHits(eye, p, o))) n++; }
+  return n >= 1;
+}
+function drawQuads(inHub) {
+  const eye = G.cam ? G.cam.eye : [0, 0, 0];
+  for (const q of HUBW.quads) {
+    if (!q.el) { q.el = document.createElement('div'); q.el.className = 'qd ol ' + q.cls; q.el.style.width = q.w + 'px'; q.el.style.height = q.h + 'px'; if (q.html) q.el.innerHTML = esc(q.html); $('labels').appendChild(q.el); }
+    // only from the front (+z side), close enough to read, with all four corners in front of the camera
+    const tl = inHub && eye[2] > q.z + 0.2 && GL.proj(q.x0, q.y1, q.z), tr = tl && GL.proj(q.x1, q.y1, q.z), bl = tr && GL.proj(q.x0, q.y0, q.z), br = bl && GL.proj(q.x1, q.y0, q.z);
+    if (!br || Math.max(tl[2], br[2]) > 75 || ((q.occT = (q.occT || 0) + 1) % 6 === 0 ? (q.occ = occluded(q, eye)) : q.occ)) { if (q.el.style.display !== 'none') q.el.style.display = 'none'; continue; }
+    if (q.board) { const html = boardHtml(); if (q.el.dataset.k !== html) { q.el.innerHTML = html; q.el.dataset.k = html; } }
+    q.el.style.display = ''; q.el.style.transform = quadCss(q.w, q.h, [tl, tr, bl, br]);
+  }
+}
+let boardTab = 0, boardT = 0;
 function labels(dt) {
   for (const e of LBL.values()) e.used = false;
   const inHub = G.mode === 'walk' || G.mode === 'bar';
@@ -67,25 +136,20 @@ function labels(dt) {
     for (const o of G.others.values()) if (o.plot != null) owners.set(o.plot, o);
     H.plots.forEach((pl, i) => {
       const o = owners.get(i);
-      lbl('plot' + i, o ? `${o.me ? 'Your Garden' : esc(o.name) + "'s Garden"}<div class="ps">${SS.money(o.ips || 0)}/s</div>` : `Empty Plot<div class="ps">$0/s</div>`, pl.x, 5.2, pl.z, 'plot', 70);
-      if (o) (o.garden || []).forEach((g, k) => { if (!g) return; const p = SS.slotPos(i, k), d = SS.describe(g[0], g[1]), h = plantHeight(g[0], g[1]); lbl('pl' + i + '_' + k, `<span style="color:${d.rar.col}">${esc(d.name)}</span><div class="ps">${SS.money(d.value)}/s</div>`, p.x, h + 0.7, p.z, '', 24); });
+      lbl('plot' + i, o ? `${o.me ? 'Your Garden' : esc(o.name) + "'s Garden"}<div class="ps">${SS.money(o.ips || 0)}/s</div>` : `Empty Plot<div class="ps">$0/s</div>`, pl.x, 5.2, pl.z, 'plot', o ? 80 : 45, o ? (o.me ? 3 : 2) : 0);
+      if (o) (o.garden || []).forEach((g, k) => { if (!g) return; const p = SS.slotPos(i, k), d = SS.describe(g[0], g[1]), h = plantHeight(g[0], g[1]); lbl('pl' + i + '_' + k, `<span style="color:${d.rar.col}">${esc(d.name)}</span><div class="ps">${SS.money(d.value)}/s</div>`, p.x, h + 0.7, p.z, '', 24, 1); });
     });
-    for (const s of HUBW.signs) lbl('sg' + s.text, `<span style="color:#fff">${esc(s.text)}</span>`, s.x, s.y + 1.4, s.z, 'sign', 70);
-    for (const o of G.others.values()) lbl('nm' + o.id, esc(o.name) + (o.dev ? ' 🛠' : ''), o.x, (o.bar >= 0 ? 4.6 : 2.6), o.z, '', 40);
+    for (const s of HUBW.signs) lbl('sg' + s.text, `<span style="color:#fff">${esc(s.text)}</span>`, s.x, s.y + 1.4, s.z, 'sign', 70, 4);
+    for (const o of G.others.values()) lbl('nm' + o.id, esc(o.name) + (o.dev ? ' 🛠' : ''), o.x, (o.bar >= 0 ? 4.6 : 2.6), o.z, '', 40, 5);
   }
+  placeLabels();
   if (G.sprout && G.mode !== 'walk') {
     const s = G.sprout, h = plantHeight(s.d.plant.id, s.res.m) * easeOutBack(clamp((s.t - 0.35) / 1.1, 0, 1)), p = GL.proj(s.x, h + 0.6, s.z), T = $('oddsTag');
     if (p) T.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`;
   }
   for (const e of LBL.values()) if (!e.used && e.el.style.display !== 'none') e.el.style.display = 'none';
-  // the leaderboard board
-  if (!boardEl) { boardEl = document.createElement('div'); boardEl.className = 'board ol'; $('labels').appendChild(boardEl); }
-  const B = HUBW.board, a = inHub && GL.proj(B.x - 7.3, B.y - 0.6, B.z), b = inHub && GL.proj(B.x + 7.3, B.y - 0.6, B.z);
-  if (a && b && G.cam.eye[2] > B.z + 1 && a[2] < 70) {
-    boardT += dt; if (boardT > 8) { boardT = 0; boardTab = (boardTab + 1) % 3; boardEl.dataset.k = ''; }
-    const sc = (b[0] - a[0]) / 420; boardEl.style.display = ''; boardEl.style.transform = `translate(${a[0]}px,${a[1]}px) scale(${sc.toFixed(3)})`;
-    const html = boardHtml(); if (boardEl.dataset.k !== html) { boardEl.innerHTML = html; boardEl.dataset.k = html; }
-  } else boardEl.style.display = 'none';
+  boardT += dt; if (boardT > 8) { boardT = 0; boardTab = (boardTab + 1) % 3; }
+  drawQuads(inHub);
 }
 function boardHtml() {
   const T = G.top || { ips: [], best: [], throws: [] }, tab = boardTab;
@@ -93,9 +157,9 @@ function boardHtml() {
   let rows = tab === 0 ? T.ips.map(([n, v]) => [n, SS.money(v) + '/s']) : tab === 1 ? T.best.map(([n, p, m]) => { const d = SS.describe(p, m); return [n, `<span style="color:${d.rar.col}">${esc(d.plant.name)}</span> ${SS.odds(d.total)}`]; }) : T.throws.map(([n, v]) => [n, SS.fmt(v)]);
   if (!rows.length) {   // no saved boards (guests or no database): show this server
     const here = [{ name: G.name, ips: G.prof ? G.prof.ips : 0 }, ...[...G.others.values()].map(o => ({ name: o.name, ips: o.ips || 0 }))].sort((a, b) => b.ips - a.ips);
-    return `<h3>💵 THIS SERVER</h3>` + here.slice(0, 10).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r.name)}</b><span>${SS.money(r.ips)}/s</span></div>`).join('');
+    return `<h3>💵 RICHEST HERE</h3>` + here.slice(0, 8).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r.name)}</b><span>${SS.money(r.ips)}/s</span></div>`).join('');
   }
-  return `<h3>${title}</h3>` + rows.slice(0, 10).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r[0])}</b><span>${r[1]}</span></div>`).join('');
+  return `<h3>${title}</h3>` + rows.slice(0, 8).map((r, i) => `<div><span>${i + 1}.</span><b>${esc(r[0])}</b><span>${r[1]}</span></div>`).join('');
 }
 
 /* ---------- menus ---------- */
@@ -175,9 +239,11 @@ function refreshPanel() {
   }
   if (id === 'settings') {
     h += `<div class="opt"><span>🔊 Sound</span><input type="range" min="0" max="1" step="0.05" value="${G.settings.sfx}" oninput="G.settings.sfx=+this.value;SFX.setVol(+this.value);saveSettings()"></div>`;
-    h += `<div class="opt"><span>🌗 Shadows (turn off if the game is slow)</span><button class="tg ${QUALITY.shadows ? 'on' : ''}" onclick="QUALITY.shadows=!QUALITY.shadows;G.settings.shadows=QUALITY.shadows;saveSettings();refreshPanel()"></button></div>`;
+    h += `<div class="opt"><span>🐢 Low graphics (smoother on Chromebooks and phones)</span><button class="tg ${QUALITY.low ? 'on' : ''}" onclick="setLowGraphics(!QUALITY.low);G.settings.low=QUALITY.low;saveSettings();refreshPanel()"></button></div>`;
+    h += `<div class="opt" style="${QUALITY.low ? 'opacity:.5' : ''}"><span>🌗 Shadows${QUALITY.low ? ' (off in Low graphics)' : ''}</span><button class="tg ${QUALITY.shadows && !QUALITY.low ? 'on' : ''}" onclick="QUALITY.shadows=!QUALITY.shadows;G.settings.shadows=QUALITY.shadows;saveSettings();refreshPanel()" ${QUALITY.low ? 'disabled' : ''}></button></div>`;
     h += `<div class="opt"><span>🖱️ Camera speed</span><input type="range" min="0.3" max="2" step="0.1" value="${G.settings.sens || 1}" oninput="G.settings.sens=+this.value;saveSettings()"></div>`;
     if (G.guest) h += `<div class="opt"><span>Playing as a guest (progress is saved in this browser). <a href="/" style="color:#9fe0ff">Log in on Bluu</a> to save it to your account and join the leaderboards.</span></div>`;
+    h += `<div class="opt"><span>📰 Seed Sling v${VERSION}</span><button class="gb sm ol" onclick="showNews(true)">WHAT'S NEW</button></div>`;
     h += `<div class="note" style="margin-top:12px">Controls: WASD to walk, drag to look, scroll to zoom. Walk onto the yellow strip to throw, then tap/click/Space to stop the meter. E to use stands and the pull-up bar. I = Index, B = Shop, P = Plants, R = Daily.</div>`;
     if (G.dev) {
       h += `<div class="lil ol" style="font-size:24px;margin:10px 0">🛠 Dev tools</div><div class="row"><input id="dvV" type="text" value="1M" style="width:90px;padding:6px;border-radius:8px;background:#1e2430;color:#fff;border:2px solid #000"><button class="gb sm ol" onclick="send({t:'dev',c:'money',v:$('dvV').value})">+ MONEY</button><button class="gb sm ol" onclick="send({t:'dev',c:'strength',v:$('dvV').value})">SET STRENGTH</button><button class="gb sm ol" onclick="send({t:'dev',c:'lucky'})">+5 LUCKY</button></div>`;
@@ -281,13 +347,17 @@ const Cut = {
 };
 
 /* ---------- drawing the world ---------- */
-let STATICS = { hub: null, zones: [] };
+let STATICS = [];   // every static chunk: the hub's and each zone's
 function drawWorld(dt, t) {
   const cam = updateCam(dt, t), z = cam.focus[2], env = envAt(Math.max(z, cam.eye[2] - 10), t);
   GL.begin();
-  const vis = [], near = [];
-  if (cam.eye[2] < 80) { vis.push(STATICS.hub); if (z < 40) near.push(STATICS.hub); }
-  for (const m of STATICS.zones) { if (m.z1 > cam.eye[2] - 40 && m.z0 < cam.eye[2] + 270) vis.push(m); if (m.z1 > z - 45 && m.z0 < z + 45) near.push(m); }
+  // draw only the chunks on screen and in range; only those near the focus cast shadows
+  const vis = [], near = [], VP = GL.viewProj(cam), f = cam.focus, R = (G.mode === 'walk' ? 42 : 34) + 10, far = QUALITY.far;
+  for (const m of STATICS) {
+    const b = m.b;
+    if (b[2] < cam.eye[2] + far && b[5] > cam.eye[2] - far && GL.inView(VP, b)) vis.push(m);
+    if (b[3] > f[0] - R && b[0] < f[0] + R && b[5] > f[2] - R && b[2] < f[2] + R) near.push(m);
+  }
   if (G.mode === 'sprout' || G.mode === 'reveal' || G.mode === 'cut') env.amb = (env.amb == null ? 1 : env.amb) * 1.5;   // a stage light on the new plant
   env.shadowStatics = near; env.shadowR = G.mode === 'walk' ? 42 : 34;
   const me = G.me, inHub = cam.eye[2] < 60;
@@ -297,13 +367,17 @@ function drawWorld(dt, t) {
     if (G.mode === 'aim') o.seed = G.prof ? G.prof.seeds.eq : 0;
     if (G.mode === 'wind') { o.pose = 'throw'; o.k = Math.min(1, G.modeT / 0.35); }
     if (['fly', 'sprout', 'reveal', 'cut'].includes(G.mode)) { o.pose = 'throw'; o.k = 1; }
-    if (G.mode === 'bar') { const a = G.bar.anim == null ? 1 : G.bar.anim; G.bar.anim = a + dt; const k = a < 0.36 ? Math.sin(Math.PI * a / 0.36) : 0; o.pose = 'hang'; o.k = k; o.y = 1.5 + k * 0.55 + Math.sin(t * 2) * 0.02; }
+    if (G.mode === 'bar') {   // each rep: pull up fast until the chin clears the bar, then lower slowly
+      const a = G.bar.anim == null ? 9 : G.bar.anim; G.bar.anim = a + dt;
+      const k = a < 0.13 ? Math.sin(a / 0.13 * Math.PI / 2) : Math.max(0, 1 - (a - 0.13) / 0.32);
+      o.pose = 'hang'; o.k = Math.max(k * k * (3 - 2 * k), G.bar.k = lerp(G.bar.k || 0, k, 0.5)); o.barY = 3.69;
+    }
     drawAvatar(o);
   }
   if (inHub) {
     for (const o of G.others.values()) {
       const a = { id: o.id, name: o.name, x: o.x, y: 0, z: o.z, yaw: o.yaw, run: o.run, phase: o.phase, t };
-      if (o.bar >= 0) { a.pose = 'hang'; a.k = o.k; a.y = 1.5 + o.k * 0.55; } else if (o.st === 1) { a.pose = 'throw'; a.k = 1; }
+      if (o.bar >= 0) { a.pose = 'hang'; a.k = o.k; a.barY = 3.69; } else if (o.st === 1) { a.pose = 'throw'; a.k = 1; }
       drawAvatar(a);
     }
     // the gardens
@@ -337,7 +411,7 @@ function loop(now) {
     if (G.mode === 'walk') moveMe(dt);
     if (G.mode === 'aim') { G.aim.t += dt; $('meterMark').style.top = ((1 - meterPos()) * 100) + '%'; }
     if (G.mode === 'wind' && G.modeT > 0.32 && G.fly) beginFlight();
-    if (G.mode === 'wind' && G.modeT > 6) { toast('No answer from the server. Try again.'); backToHub(); }
+    watchThrow();
     if (G.mode === 'fly') updateFly(dt);
     if (G.mode === 'sprout') updateSprout(dt);
     updateOthers(dt);
@@ -346,19 +420,30 @@ function loop(now) {
     $('touch').classList.toggle('hide', !(IS_TOUCH && G.mode === 'walk' && !G.panel));
     hudTick(dt);
   } else { G.camYaw += dt * 0.08; G.me.yaw = G.camYaw + Math.PI; }
-  Cut.update(dt);
+  Cut.update(dt); perfTick(now);
   try { drawWorld(dt, t); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); } }
   if (G.started) labels(dt);
   spinShop(t, dt);
 }
+// hold 60fps: if frames run slow for a few seconds, render at a slightly lower resolution (and suggest Low graphics once)
+const PERF = { n: 0, sum: 0, prev: 0, told: false };
+function perfTick(now) {
+  const ms = PERF.prev ? now - PERF.prev : 16; PERF.prev = now; if (ms > 200 || document.hidden) return;
+  PERF.sum += ms; if (++PERF.n < 90) return; const avg = PERF.sum / PERF.n; PERF.n = PERF.sum = 0;
+  if (avg > 21 && QUALITY.scale > 0.62) QUALITY.scale = Math.max(0.6, QUALITY.scale - 0.1);
+  else if (avg < 14 && QUALITY.scale < 1) QUALITY.scale = Math.min(1, QUALITY.scale + 0.05);
+  if (avg > 24 && QUALITY.scale <= 0.62 && !QUALITY.low && !PERF.told && G.started) { PERF.told = true; toast('Running slow? Turn on Low graphics in ⚙️ Settings.'); }
+}
 function boot() {
   if (!GL.init(cv)) { document.body.innerHTML = '<div style="padding:40px;color:#fff;font-family:sans-serif;background:#246">Sorry, Seed Sling needs WebGL2, which this browser doesn\'t support.</div>'; return; }
-  STATICS.hub = buildHub(); for (let i = 0; i < SS.ZONES.length; i++) STATICS.zones.push(buildZone(i));
+  STATICS = buildHub(); for (let i = 0; i < SS.ZONES.length; i++) STATICS.push(...buildZone(i));
   Cut.init(); addEventListener('resize', () => { if (Cut.on) Cut.resize(); });
   $('playBtn').onclick = () => {
     SFX.init(); G.started = true; $('splash').classList.add('hide'); $('hud').classList.remove('hide');
     G.me.x = SS.HUB.spawn.x; G.me.z = SS.HUB.spawn.z; G.me.yaw = Math.PI; G.camYaw = Math.PI; G.camPitch = 0.38; renderHUD();
     showBanner('SEED SLING', IS_TOUCH ? 'Walk onto the yellow strip to throw!' : 'WASD to walk. Step onto the yellow strip to throw!', '#7af06a', 3800);
+    const played = store.get('seedsling.played', false) || (G.prof && G.prof.throws > 0); store.set('seedsling.played', true);
+    setTimeout(() => showNews(false, played), 900);
     if (G.awayMoney) { setTimeout(() => { bigPop('+' + SS.money(G.awayMoney), '#4fe08a'); toast('🌱 Your garden earned ' + SS.money(G.awayMoney) + ' while you were away.'); SFX.play('cash'); G.awayMoney = 0; }, 1500); }
   };
   G.net = new Net(); requestAnimationFrame(loop);

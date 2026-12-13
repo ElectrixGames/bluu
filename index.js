@@ -56,13 +56,14 @@ const PAGES = {   // web address -> file in the public folder
   '/mine-core.js': 'mine-core.js',
   '/seed-sling': 'seed-sling.html',
   '/seed-core.js': 'seed-core.js',
+  '/fonts/rubik.woff2': 'fonts/rubik.woff2',   // Seed Sling's text font, served here so no network can block it
   '/ads.txt': 'ads.txt',
   '/manifest.webmanifest': 'manifest.webmanifest',   // lets phones install Bluu to the home screen
   '/icons/icon-180.png': 'icons/icon-180.png',
   '/icons/icon-192.png': 'icons/icon-192.png',
   '/icons/icon-512.png': 'icons/icon-512.png',
 };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const files = {};
 for (const [url, name] of Object.entries(PAGES)) {   // loaded once at startup, zipped so pages load faster
   const full = path.join(__dirname, 'public', name);

@@ -48,6 +48,7 @@ const GL = {
       precision highp float; precision highp sampler2DShadow;
       in vec3 vN; in vec4 vC; in float vE; in float vD; in vec3 vW; in float vA; in float vP; in vec4 vL;
       uniform float uAmb; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uGnd; uniform vec3 uSunC; uniform vec3 uFog; uniform vec2 uFogR; uniform float uTime;
+      uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uNext; uniform float uNextZ; uniform vec3 uCamP;
       uniform sampler2DShadow uShadow; uniform float uShadowOn; uniform float uTexel;
       out vec4 o;
       float shadow(){
@@ -78,8 +79,14 @@ const GL = {
         vec3 amb = mix(uGnd, uSky, n.y*0.5+0.5) * uAmb;
         vec3 c = base * (amb + uSunC*d);
         c = mix(c, vC.rgb*1.5, clamp(vE,0.0,1.0));
+        // distance fog takes the sky's own colour in that direction, so far things melt into the sky
+        // instead of a flat wall; ahead of the next zone it leans toward that zone's colours
+        vec3 dv = normalize(vW - uCamP);
+        vec3 fc = mix(uHor, uTop, pow(clamp(dv.y, 0.0, 1.0), 0.55));
+        fc = mix(fc, uNext, smoothstep(uNextZ - 25.0, uNextZ + 70.0, vW.z) * 0.7);
+        fc = mix(fc, uFog, 0.25);
         float f = clamp((vD-uFogR.x)/(uFogR.y-uFogR.x), 0.0, 1.0);
-        c = mix(c, uFog, f*f*(3.0-2.0*f)*(1.0-clamp(vE-0.5,0.0,0.5)));
+        c = mix(c, fc, f*f*(3.0-2.0*f)*(1.0-clamp(vE-0.5,0.0,0.5)));
         o = vec4(c, vA);
       }`);
     this.depth = this.mk(VS, `#version 300 es
@@ -88,11 +95,13 @@ const GL = {
       const vec2 P[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
       out vec2 vP; void main(){ vP = P[gl_VertexID]; gl_Position = vec4(vP,0.9999,1.0); }`,
       `#version 300 es
-      precision highp float; in vec2 vP; uniform mat4 uInv; uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSun; uniform float uStars; uniform float uTime; uniform float uClouds; out vec4 o;
+      precision highp float; in vec2 vP; uniform mat4 uInv; uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSun; uniform float uStars; uniform float uTime; uniform float uClouds; uniform vec3 uNext; uniform float uNextK; out vec4 o;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
       float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
       void main(){ vec4 a = uInv*vec4(vP,1.0,1.0), b = uInv*vec4(vP,-1.0,1.0); vec3 d = normalize(a.xyz/a.w-b.xyz/b.w);
         vec3 c = mix(uHor, uTop, pow(clamp(d.y,0.0,1.0),0.55));
+        // down the canyon, the horizon glows with the next zone's colours
+        c = mix(c, uNext, uNextK * pow(max(d.z, 0.0), 3.0) * (1.0 - smoothstep(-0.05, 0.4, d.y)));
         float s = max(dot(d,uSun),0.0); c += vec3(1.0,0.95,0.8)*pow(s,400.0)*1.4 + vec3(1.0,0.85,0.6)*pow(s,10.0)*0.18*(1.0-uStars);
         if (d.y > 0.02 && uClouds > 0.0) {   // soft blocky clouds drifting by
           vec2 cp = d.xz/d.y*0.9 + vec2(uTime*0.012, 0.0);
@@ -110,7 +119,7 @@ const GL = {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.ident); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1]), gl.STATIC_DRAW);
     this.instCap = 8192; this.instData = new Float32Array(this.instCap * 17);
     // the shadow map
-    this.shadowSize = QUALITY.low ? 1024 : 2048;
+    this.shadowSize = QUALITY.weak ? 1024 : 2048;   // capped: 2048 is plenty for a 40-block area
     this.shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.shTex);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -142,7 +151,7 @@ const GL = {
     for (let i = 0; i < 5; i++) { const loc = 3 + i; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, i < 4 ? 4 : 1, gl.FLOAT, false, 68, (offset || 0) * 68 + i * 16); gl.vertexAttribDivisor(loc, 1); }
   },
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, QUALITY.dpr), w = Math.floor(innerWidth * dpr), h = Math.floor(innerHeight * dpr);
+    const dpr = Math.max(0.6, Math.min(window.devicePixelRatio || 1, QUALITY.low ? 1 : QUALITY.dpr) * QUALITY.scale), w = Math.floor(innerWidth * dpr), h = Math.floor(innerHeight * dpr);
     if (w !== this.w || h !== this.h) { this.w = this.cv.width = w; this.h = this.cv.height = h; }
   },
   // ---- per-frame instance list ----
@@ -172,7 +181,7 @@ const GL = {
     // upload this frame's boxes once
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf); gl.bufferData(gl.ARRAY_BUFFER, this.instData.subarray(0, this.instN * 17), gl.STREAM_DRAW);
     // 1) the sun's view, for shadows: an ortho box around what the camera looks at
-    const shOn = this.shadowOn && QUALITY.shadows && env.shadow !== false;
+    const shOn = this.shadowOn && QUALITY.shadows && !QUALITY.low && env.shadow !== false;
     const S = env.shadowR || 38, f = cam.focus || cam.at;
     const sx = Math.round(f[0] / 2) * 2, sy = Math.round(f[1] / 2) * 2, sz = Math.round(f[2] / 2) * 2;
     const LV = M4.look([sx + env.sun[0] * 120, sy + env.sun[1] * 120, sz + env.sun[2] * 120], [sx, sy, sz], [0, 1, 0]);
@@ -186,17 +195,27 @@ const GL = {
     }
     // 2) the camera's view
     gl.viewport(0, 0, this.w, this.h);
-    gl.clearColor(env.fog[0], env.fog[1], env.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const P = M4.persp(cam.fov * Math.PI / 180, this.w / this.h, 0.1, 700), V = M4.look(cam.eye, cam.at, cam.up || [0, 1, 0]), VP = M4.mul(P, V);
-    this.VP = VP;
+    gl.clearColor(env.hor[0], env.hor[1], env.hor[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const VP = this.VP = this.viewProj(cam);
     gl.useProgram(this.sky); gl.depthMask(false);
-    gl.uniformMatrix4fv(this.sky.u.uInv, false, invert(VP)); gl.uniform3fv(this.sky.u.uTop, env.top); gl.uniform3fv(this.sky.u.uHor, env.hor); gl.uniform3fv(this.sky.u.uSun, env.sun); gl.uniform1f(this.sky.u.uStars, env.stars || 0); gl.uniform1f(this.sky.u.uTime, t); gl.uniform1f(this.sky.u.uClouds, env.clouds == null ? 1 : env.clouds);
+    gl.uniformMatrix4fv(this.sky.u.uInv, false, invert(VP)); gl.uniform3fv(this.sky.u.uTop, env.top); gl.uniform3fv(this.sky.u.uHor, env.hor); gl.uniform3fv(this.sky.u.uNext, env.next || env.hor); gl.uniform1f(this.sky.u.uNextK, env.nextK || 0); gl.uniform3fv(this.sky.u.uSun, env.sun); gl.uniform1f(this.sky.u.uStars, env.stars || 0); gl.uniform1f(this.sky.u.uTime, t); gl.uniform1f(this.sky.u.uClouds, env.clouds == null ? 1 : env.clouds);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
     const p = this.prog; gl.useProgram(p);
     gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniformMatrix4fv(p.u.uLVP, false, LVP); gl.uniform3fv(p.u.uCam, cam.eye);
-    gl.uniform3fv(p.u.uSun, env.sun); gl.uniform3fv(p.u.uSky, env.sky); gl.uniform3fv(p.u.uGnd, env.gnd); gl.uniform3fv(p.u.uSunC, env.sunC); gl.uniform3fv(p.u.uFog, env.fog); gl.uniform2fv(p.u.uFogR, env.fogR); gl.uniform1f(p.u.uTime, t); gl.uniform1f(p.u.uAmb, env.amb == null ? 1 : env.amb);
+    gl.uniform3fv(p.u.uSun, env.sun); gl.uniform3fv(p.u.uSky, env.sky); gl.uniform3fv(p.u.uGnd, env.gnd); gl.uniform3fv(p.u.uSunC, env.sunC); gl.uniform3fv(p.u.uFog, env.fog); gl.uniform2fv(p.u.uFogR, env.fogR); gl.uniform3fv(p.u.uTop, env.top); gl.uniform3fv(p.u.uHor, env.hor); gl.uniform3fv(p.u.uNext, env.next || env.hor); gl.uniform1f(p.u.uNextZ, env.nextZ == null ? 1e6 : env.nextZ); gl.uniform3fv(p.u.uCamP, cam.eye); gl.uniform1f(p.u.uTime, t); gl.uniform1f(p.u.uAmb, env.amb == null ? 1 : env.amb);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.uniform1i(p.u.uShadow, 0); gl.uniform1f(p.u.uShadowOn, shOn ? 1 : 0); gl.uniform1f(p.u.uTexel, 1 / this.shadowSize);
     this.drawScene(p, statics, false);
+  },
+  viewProj(cam) { return M4.mul(M4.persp(cam.fov * Math.PI / 180, innerWidth / Math.max(1, innerHeight), 0.1, QUALITY.far + 60), M4.look(cam.eye, cam.at, cam.up || [0, 1, 0])); },
+  // is a box (a static chunk's bounds) at least partly on screen?
+  inView(m, b) {
+    let l = 0, r = 0, d = 0, u = 0, n = 0, f = 0;
+    for (let i = 0; i < 8; i++) {
+      const x = i & 1 ? b[3] : b[0], y = i & 2 ? b[4] : b[1], z = i & 4 ? b[5] : b[2];
+      const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cz = m[2] * x + m[6] * y + m[10] * z + m[14], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+      if (cx < -cw) l++; if (cx > cw) r++; if (cy < -cw) d++; if (cy > cw) u++; if (cz < -cw) n++; if (cz > cw) f++;
+    }
+    return l < 8 && r < 8 && d < 8 && u < 8 && n < 8 && f < 8;
   },
   // project a world point to the screen (css pixels); null if behind the camera
   proj(x, y, z) { const m = this.VP; if (!m) return null; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 0.1) return null; return [(cx / cw * 0.5 + 0.5) * innerWidth, (1 - (cy / cw * 0.5 + 0.5)) * innerHeight, cw]; },
@@ -222,4 +241,8 @@ function invert(m) {
   let det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12]; det = 1 / det; for (let i = 0; i < 16; i++) inv[i] *= det; return inv;
 }
 const IS_MOBILE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-const QUALITY = { low: IS_MOBILE || (navigator.hardwareConcurrency || 8) <= 4, dpr: IS_MOBILE ? 1.5 : 2, shadows: true };
+// weak: a phone or a small laptop (most Chromebooks). low: the "Low graphics" setting (starts on for weak devices).
+// scale: drops a little on its own if frames get slow, so the game holds 60fps.
+const QUALITY = { weak: IS_MOBILE || (navigator.hardwareConcurrency || 8) <= 4, low: false, dpr: IS_MOBILE ? 1.5 : 2, shadows: true, scale: 1, far: 300 };
+QUALITY.low = QUALITY.weak;
+function setLowGraphics(on) { QUALITY.low = !!on; QUALITY.far = on ? 210 : 300; QUALITY.scale = 1; }
