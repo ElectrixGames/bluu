@@ -116,13 +116,28 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 /* the throw meter */
 #meter{position:absolute;left:calc(50% + 60px);top:50%;transform:translateY(-58%);width:64px;height:min(52vh,420px);border-radius:40px;border:5px solid var(--ink);background:linear-gradient(0deg,#ff3a1a,#ff9a1a 30%,#d8e81a 60%,#5af02a 85%,#7aff4a);box-shadow:inset 6px 0 0 rgba(255,255,255,.35),inset -4px 0 0 rgba(0,0,0,.15),0 6px 0 var(--ink)}
 #meter::before{content:"";position:absolute;inset:0;border-radius:36px;background:repeating-linear-gradient(0deg,transparent 0 24.5%,rgba(0,0,0,.18) 24.5% 25%)}
+#meterGold{position:absolute;left:0;right:0;top:0;height:7%;border-radius:36px 36px 4px 4px;background:linear-gradient(180deg,#fff6b0,#ffd24a 60%,#e8a010);box-shadow:0 0 14px rgba(255,210,74,.9),inset 0 -3px 0 rgba(0,0,0,.25);animation:goldp 1s ease-in-out infinite}
+#meterGold::after{content:"PERFECT";position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);font-size:15px;color:#ffd24a;white-space:nowrap;text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink)}
+@keyframes goldp{50%{filter:brightness(1.25)}}
+#meter.wait #meterMark{opacity:.4}
+#combo{position:absolute;left:calc(50% + 140px);top:calc(50% - min(26vh,210px) + 26px);padding:5px 14px;border-radius:99px;border:3px solid var(--ink);background:linear-gradient(180deg,#ffb04a,#ff5a1a);font-size:20px;white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
+#combo b{color:#fff6b0;font-weight:400}
+#combo.bump{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+#skipBtn{position:absolute;right:14px;bottom:110px;font-size:22px;padding:8px 18px}
+#wash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;mix-blend-mode:screen}
+#dark{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(0,0,0,.2),rgba(0,0,10,.95) 75%);transition:opacity .25s}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#oddsTag.slam{animation:slam .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes slam{from{transform:translate(-50%,-100%) scale(3.2);opacity:0}60%{opacity:1}}
+#rvOdds.slam{animation:slam2 .5s cubic-bezier(.2,1.4,.4,1) .35s both}
+@keyframes slam2{from{transform:scale(3);opacity:0}}
 #meterMark{position:absolute;left:-18px;right:-18px;height:24px;margin-top:-12px;border-radius:99px;background:#fff;border:4px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 #meterBonus{position:absolute;left:calc(100% + 26px);top:12%;font-size:34px}
 #aimHint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font-size:clamp(28px,4vw,44px);white-space:nowrap;animation:pulse 0.9s ease-in-out infinite}
 #aimHint small{display:block;font-size:16px;text-align:center;font-family:Rubik,system-ui,'Segoe UI',Arial,sans-serif;font-weight:800}
 @keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
 #skipHint{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-family:Rubik,system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:14px;background:rgba(0,0,0,.4);padding:5px 12px;border-radius:99px}
-#distTag{position:absolute;left:50%;top:90px;transform:translateX(-50%);font-size:30px}
+#distTag{position:absolute;left:50%;top:4%;transform:translateX(-50%);font-size:clamp(40px,7vw,68px);letter-spacing:1px;font-variant-numeric:tabular-nums}
 #oddsTag{position:absolute;left:0;top:0;font-size:36px;white-space:nowrap;transform:translate(-50%,-100%)}
 /* the pull-up bar */
 #tapBtn{position:absolute;left:calc(50% + 120px);top:48%;width:130px;height:130px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 35% 30%,#e0b8ff,#a05aff 55%,#6a2ad0);box-shadow:0 0 0 4px var(--ink),0 8px 0 var(--ink),0 0 30px rgba(160,90,255,.7);font-size:60px;display:grid;place-items:center;animation:tap 1s ease-in-out infinite}
@@ -138,6 +153,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 /* the reveal */
 #reveal{position:fixed;inset:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center}
 body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #evBar{display:none}
+body.flying #hotbar,body.flying #leftBtns,body.flying #rightBtns,body.flying #evBar{display:none}
 #reveal .card{margin-top:max(4vh,14px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;animation:pop2 .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop2{from{transform:scale(.3);opacity:0}}
 #rvRar{font-size:28px;letter-spacing:1px}
@@ -213,20 +229,21 @@ body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #
   #luckBan{font-size:20px}#luckBan .dice{font-size:24px}
   .slot{width:62px;height:62px}.slot img,.slot canvas{width:40px;height:40px}
   #hotbar{bottom:8px;left:auto;right:10px;transform:none}
-  #feed{display:none}#meter{width:50px;left:calc(50% + 40px)}#tapBtn{width:104px;height:104px;font-size:48px;left:auto;right:16px}
+  #feed{display:none}#meter{width:50px;left:calc(50% + 40px)}#combo{left:auto;right:8px;top:24%;font-size:15px}#skipBtn{bottom:96px}#tapBtn{width:104px;height:104px;font-size:48px;left:auto;right:16px}
   #rvBtns .gb{font-size:22px;padding:10px 26px;min-width:160px}
   #panelHead h2{font-size:26px}#panelHead .ic{font-size:30px}
-  .board{display:none}#leftBtns,#rightBtns{top:44%}
+  .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:52px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 170px)}
   .daily{grid-template-columns:repeat(4,1fr)}
 }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<canvas id="fx"></canvas><div id="wash"></div><div id="dark"></div>
 <div id="splash"><div class="seedArt">🌱</div><h1 class="ol3">SEED<span>SLING</span></h1><div class="sub ol">Throw a seed down a giant canyon. The farther it flies, the luckier the zone. Grow rare plants, plant them in your garden and train on the pull-up bar to throw even farther.</div><button class="gb green ol" id="playBtn" disabled>▶ PLAY</button><div id="splashStatus" class="ol">Connecting…</div><a href="/" class="ol">← Back to Bluu</a></div>
 <div id="hud" class="hide">
   <div id="labels"></div>
-  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
+  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><button class="pill ol" id="musBtn" aria-label="Music on or off">🎵</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
   <div id="feed"></div>
   <div id="evBar"></div>
   <div id="flex"></div>
@@ -236,9 +253,11 @@ body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #
   <div id="stats" class="ol"><div><span class="ic">💪</span><span id="hStr">0</span></div><div><span class="ic">💵</span><span id="hMoney">$0</span></div><div id="hIps">$0/s</div></div>
   <div id="hotbar"><div class="slot ol" id="slotSeed"><canvas id="seedIcon" width="108" height="108"></canvas><span id="seedName">Plain</span></div><button class="slot ol" id="slotInv"><span class="big">🎒</span><span id="invN">Plants 0</span></button><button class="slot ol" id="slotLucky"><span class="big">🍀</span><span id="luckyN">Lucky 0</span></button></div>
   <div id="prompt" class="ol hide"><b>E</b><span id="promptTxt"></span></div>
-  <div id="meter" class="hide"><div id="meterMark"></div><div id="meterBonus" class="ol">+0</div></div>
+  <div id="meter" class="hide"><div id="meterGold"></div><div id="meterMark"></div><div id="meterBonus" class="ol">+0</div></div>
   <div id="aimHint" class="ol hide">TAP TO THROW!<small>(click, tap or Space · S to step back)</small></div>
   <div id="skipHint" class="ol hide">Tap to skip ahead</div>
+  <div id="combo" class="ol hide"></div>
+  <button id="skipBtn" class="gb sm ol hide">⏩ SKIP</button>
   <div id="distTag" class="ol"></div>
   <div id="oddsTag" class="ol3 hide"></div>
   <div id="barHud" class="hide"><button id="tapBtn" class="ol">👆<em class="ol" id="tapMult">1x</em></button><button class="gb red ol" id="stopBtn">STOP</button><div id="lvlPanel"><div class="l ol">Level <b id="lvlN">1</b></div><div id="lvlBar"><div id="lvlFill"></div><div id="lvlTxt" class="ol">0/3</div></div></div></div>
@@ -343,7 +362,7 @@ const GL = {
         vec3 fc = mix(uHor, uTop, pow(clamp(dv.y, 0.0, 1.0), 0.55));
         fc = mix(fc, uNext, smoothstep(uNextZ - 25.0, uNextZ + 70.0, vW.z) * 0.7);
         fc = mix(fc, uFog, 0.25);
-        float f = clamp((vD-uFogR.x)/(uFogR.y-uFogR.x), 0.0, 1.0);
+        vec3 fd = vW-uCamP; float f = clamp((length(vec3(fd.x, fd.y*0.3, fd.z))-uFogR.x)/(uFogR.y-uFogR.x), 0.0, 1.0);
         c = mix(c, fc, f*f*(3.0-2.0*f)*(1.0-clamp(vE-0.5,0.0,0.5)));
         o = vec4(c, vA);
       }`);
@@ -687,7 +706,7 @@ function envAt(z, t) {
   const Z = SS.ZONES[zi]; if (zi < SS.ZONES.length - 1 && z > Z.e - 30) k = (z - (Z.e - 30)) / 30;
   const a = ENVS[zi], b = ENVS[Math.min(SS.ZONES.length - 1, zi + 1)], m = (x, y) => Array.isArray(x) ? mix3(x, y, k) : lerp(x, y, k);
   const e = {}; for (const key in a) e[key] = m(a[key], b[key]);
-  e.sun = SUN; e.fogR = QUALITY.low ? [55, 200] : [70, 270]; e.zone = zi;
+  e.sun = SUN; e.fogR = QUALITY.low ? [60, 205] : [85, 295]; e.zone = zi;
   // the next zone's colours, glowing at the far end of the canyon to pull you onward
   const nz = SS.ZONES[zi + 1]; e.next = nz ? ENVS[zi + 1].hor : e.hor; e.nextZ = nz ? nz.s : 1e6; e.nextK = nz ? 0.6 : 0;
   if (SS.ZONES[zi].glitch && Math.random() < 0.03) { e.top = C('#ff2ad8'); e.hor = C('#2affff'); }
@@ -746,9 +765,10 @@ function drawAvatar(o) {
   const sw = o.run || 0, ph = o.phase || 0;
   let leg = Math.sin(ph) * 0.8 * sw, armL = -Math.sin(ph) * 0.7 * sw, armR = -armL, legL = leg, legR = -leg;
   let lift = Math.abs(Math.cos(ph)) * 0.06 * sw;
-  if (o.pose === 'throw') { const k = o.k || 0; armR = k < 0.5 ? lerp(0, 2.8, k / 0.5) : lerp(2.8, -1.2, (k - 0.5) / 0.5); armL = -0.5; }
+  // the overhand throw: the arm swings back and up behind you, then whips over the top and down in front
+  if (o.pose === 'throw') { const k = o.k || 0; armR = k < 0.5 ? lerp(0, -2.5, Math.sin(k / 0.5 * Math.PI / 2)) : lerp(3.78, 1.0, Math.pow((k - 0.5) / 0.5, 0.6)); armL = k < 0.5 ? lerp(0, 1.1, k / 0.5) : lerp(1.1, -0.4, (k - 0.5) / 0.5); legL = 0.35 * Math.min(1, k * 2); legR = -0.25 * Math.min(1, k * 2); }
   if (o.pose === 'cheer') { armL = armR = Math.PI * 0.9 + Math.sin(o.t * 12) * 0.2; }
-  base = R3.mul(base, R3.t(0, lift, 0));
+  base = R3.mul(base, R3.t(0, lift, 0)); if (o.lean) base = R3.mul(base, R3.rx(-o.lean));
   limb(base, -0.17, 0.76, 0, 0.32, 0.76, 0.34, legL, pants, 0, a); limb(base, 0.17, 0.76, 0, 0.32, 0.76, 0.34, legR, pants, 0, a);
   part(base, -0.17, 0.05, -0.04, 0.34, 0.12, 0.42, '#2a2a2a', 0, a); part(base, 0.17, 0.05, -0.04, 0.34, 0.12, 0.42, '#2a2a2a', 0, a);
   part(base, 0, 1.1, 0, 0.7, 0.7, 0.38, shirt, 0, a);
@@ -982,6 +1002,7 @@ const SFX = {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     try { this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     this.master = this.ac.createGain(); this.master.gain.value = this.vol; this.master.connect(this.ac.destination);
+    this.musicOut = this.ac.createGain(); this.musicOut.gain.value = 0; this.musicOut.connect(this.ac.destination); Music.start();
     const n = this.ac.sampleRate, b = this.noiseBuf = this.ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   },
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; },
@@ -1007,9 +1028,26 @@ const SFX = {
       case 'deny': this.tone(200, 0.18, { type: 'square', v: 0.07 * v }); this.tone(150, 0.2, { type: 'square', v: 0.07 * v, at: 0.1 }); break;
       case 'aim': this.tone(330, 0.15, { to: 660, type: 'triangle', v: 0.1 * v }); break;
       case 'throw': this.noise(0.45, { f: 500, fto: 3000, q: 2, v: 0.35 * v }); this.tone(220, 0.3, { to: 520, type: 'triangle', v: 0.12 * v }); break;
+      case 'step': this.noise(0.05, { ft: 'lowpass', f: 600, v: 0.12 * v }); break;
+      case 'whoosh': this.noise(0.7, { f: 300, fto: 2400, q: 0.8, v: 0.4 * v, a: 0.06 }); this.noise(0.5, { f: 1800, fto: 600, q: 1.5, v: 0.15 * v, at: 0.15 }); break;
+      case 'perfect': this.tone(1568, 0.5, { type: 'sine', v: 0.2 * v }); this.tone(2093, 0.7, { type: 'sine', v: 0.14 * v, at: 0.06 }); this.tone(3136, 0.4, { type: 'triangle', v: 0.05 * v, at: 0.1 }); break;
+      case 'combo': this.arp([1047, 1319, 1568, 2093].map(f => f * (1 + (v - 1) * 0.06)), 0.045, { type: 'square', v: 0.05, dur: 0.18 }); break;
+      case 'ring': this.tone(660, 0.35, { to: 1760, type: 'triangle', v: 0.16 * v }); this.noise(0.4, { f: 2000, fto: 6000, q: 1, v: 0.12 * v }); this.tone(1320, 0.3, { type: 'sine', v: 0.08 * v, at: 0.08 }); break;
+      case 'ringMiss': this.tone(500, 0.12, { to: 380, type: 'triangle', v: 0.05 * v }); break;
+      case 'bounce': this.tone(160, 0.12, { to: 90, v: 0.25 * v }); this.noise(0.08, { ft: 'lowpass', f: 700, v: 0.2 * v }); break;
+      case 'grow': this.tone(420 * v, 0.16, { to: 840 * v, type: 'sine', v: 0.13 }); this.noise(0.06, { f: 2600, q: 3, v: 0.05, at: 0.04 }); break;
+      case 'tension': this.tone(80, v, { to: 320, type: 'sawtooth', v: 0.06, a: v * 0.8 }); this.noise(v, { f: 200, fto: 5000, q: 2, v: 0.12, a: v * 0.9 }); this.tone(55, v + 0.4, { type: 'sine', v: 0.3, a: 0.3 }); break;
+      case 'slam': this.tone(70, 0.6, { to: 35, v: 0.6 * v }); this.noise(0.35, { ft: 'lowpass', f: 2400, fto: 120, v: 0.45 * v }); this.tone(1047, 0.5, { type: 'triangle', v: 0.08 * v, at: 0.03 }); break;
       case 'zone': this.arp([660, 880, 1320], 0.07, { type: 'triangle', v: 0.1 * v, dur: 0.25 }); break;
       case 'land': this.noise(0.3, { ft: 'lowpass', f: 900, fto: 120, v: 0.5 * v }); this.tone(90, 0.25, { to: 45, v: 0.35 * v }); break;
       case 'sprout': this.tone(300, 0.35, { to: 900, type: 'sine', v: 0.16 * v }); this.noise(0.15, { f: 3000, q: 3, v: 0.06 * v, at: 0.25 }); break;
+      case 'rar': {   // the reveal sting, bigger the rarer: v = rarity index 0..7
+        const r = v | 0, base = [523, 587, 659, 698, 784, 880, 988, 1047][r], n = 3 + Math.min(4, r);
+        this.arp([1, 1.26, 1.5, 2, 2.52, 3, 4].slice(0, n).map(k => base * k / 2), 0.065 - r * 0.004, { type: r >= 3 ? 'square' : 'triangle', v: r >= 3 ? 0.06 : 0.12, dur: 0.25 + r * 0.08 });
+        if (r >= 2) this.tone(base / 4, 0.6 + r * 0.15, { type: 'sawtooth', v: 0.05 + r * 0.01, a: 0.02 });
+        if (r >= 4) this.noise(0.9, { f: 7000, q: 0.5, v: 0.06, a: 0.1 });
+        break;
+      }
       case 'reveal0': this.arp([523, 659, 784], 0.06, { type: 'triangle', v: 0.12 * v, dur: 0.22 }); break;
       case 'reveal1': this.arp([523, 659, 784, 1047], 0.07, { type: 'triangle', v: 0.14 * v, dur: 0.3 }); break;
       case 'reveal2': this.arp([392, 523, 659, 784, 1047, 1319], 0.07, { type: 'square', v: 0.07 * v, dur: 0.4 }); this.noise(0.8, { f: 6000, q: 0.6, v: 0.05 * v, a: 0.1 }); break;
@@ -1027,6 +1065,73 @@ const SFX = {
       case 'sting': this.tone(110, 1.2, { to: 40, type: 'sine', v: 0.7 * v }); this.noise(0.6, { ft: 'lowpass', f: 3000, fto: 100, v: 0.4 * v }); this.arp([523, 659, 784, 1047, 1319, 1568], 0.04, { type: 'triangle', v: 0.09 * v, dur: 0.9 }); break;
       case 'glitch': for (let i = 0; i < 6; i++) { this.noise(0.04, { f: 400 + Math.random() * 6000, q: 6, v: 0.25 * v, at: i * 0.05 }); this.tone(60 + Math.random() * 1200, 0.04, { type: 'square', v: 0.05 * v, at: i * 0.05 + 0.02 }); } break;
       case 'mega': [262, 330, 392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.9, { type: 'sawtooth', v: 0.045 * v, at: i * 0.08 })); this.tone(55, 2, { to: 30, v: 0.4 * v }); break;
+    }
+  },
+};
+
+/* ============================================================
+   MUSIC: a little band that plays forever. Layers fade in and out with where you are:
+   the hub is calm (pad, bass, plucks); each canyon zone has its own key, speed and extra layers.
+   ============================================================ */
+const Music = {
+  on: true, vol: 0.5, zone: -1, step: 0, nextT: 0, bpm: 100, key: 0, timer: null, layers: {}, want: {},
+  // per zone: key (semitones from C), tempo, which layers play
+  STYLE: [
+    { key: 0, bpm: 100, L: ['pad', 'bass', 'pluck'] },                     // hub and Meadow
+    { key: 2, bpm: 104, L: ['pad', 'bass', 'pluck', 'hat'] },              // Birch Woods
+    { key: 5, bpm: 108, L: ['pad', 'bass', 'pluck', 'hat', 'kick'] },      // Sunflower Fields
+    { key: 3, bpm: 96, L: ['pad', 'bass', 'hat', 'kick', 'lead'] },        // Desert Mesa
+    { key: 7, bpm: 92, L: ['pad', 'bell', 'bass'] },                       // Frost Pines
+    { key: 9, bpm: 100, L: ['pad', 'bell', 'arp', 'bass'] },               // Crystal Caves
+    { key: 4, bpm: 110, L: ['pad', 'bass', 'arp', 'hat', 'kick'] },        // Mushroom Grove
+    { key: 1, bpm: 118, L: ['drone', 'bass', 'kick', 'hat', 'lead'] },     // Volcano
+    { key: 7, bpm: 104, L: ['pad', 'bell', 'arp', 'pluck'] },              // Sky Islands
+    { key: 6, bpm: 90, L: ['drone', 'pad', 'bell'] },                      // Void Rift
+    { key: 11, bpm: 124, L: ['drone', 'kick', 'hat', 'glitch', 'arp'] },   // Glitch End
+  ],
+  start() {
+    const A = SFX.ac; if (!A || this.timer) return;
+    for (const k of ['pad', 'bass', 'pluck', 'hat', 'kick', 'lead', 'bell', 'arp', 'drone', 'glitch']) { const g = A.createGain(); g.gain.value = 0; g.connect(SFX.musicOut); this.layers[k] = g; }
+    this.setZone(0, true); this.nextT = A.currentTime + 0.1; this.apply();
+    this.timer = setInterval(() => this.tick(), 60);
+  },
+  apply() { if (SFX.musicOut) SFX.musicOut.gain.setTargetAtTime(this.on ? this.vol * 0.55 : 0, SFX.ac.currentTime, 0.3); },
+  setOn(on) { this.on = on; this.apply(); },
+  setVol(v) { this.vol = v; this.apply(); },
+  setZone(z, now) {
+    z = clamp(z | 0, 0, this.STYLE.length - 1); if (z === this.zone) return; this.zone = z;
+    const S = this.STYLE[z]; this.key = S.key; this.bpm = S.bpm;
+    for (const k in this.layers) this.layers[k].gain.setTargetAtTime(S.L.includes(k) ? 1 : 0, SFX.ac.currentTime, now ? 0.01 : 0.5);
+  },
+  // I - V - vi - IV, one chord per bar
+  CH: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], PENTA: [0, 2, 4, 7, 9, 12, 14, 16],
+  f(semi) { return 130.81 * Math.pow(2, (semi + this.key) / 12); },
+  note(layer, f, t, dur, type, v, a) {
+    const A = SFX.ac, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.layers[layer]); o.start(t); o.stop(t + dur + 0.05);
+  },
+  hit(layer, t, dur, f, v, ft) {
+    const A = SFX.ac, s = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain(); s.buffer = SFX.noiseBuf; fl.type = ft || 'highpass'; fl.frequency.value = f;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.layers[layer]); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  },
+  tick() {
+    const A = SFX.ac; if (!A || A.state !== 'running') return;
+    if (!this.on || document.hidden) { this.nextT = A.currentTime + 0.1; return; }
+    const sp = 60 / this.bpm / 4;   // a 16th note
+    while (this.nextT < A.currentTime + 0.25) {
+      const t = this.nextT, st = this.step % 16, bar = (this.step >> 4) % 4, ch = this.CH[bar], S = this.STYLE[this.zone], has = (k) => S.L.includes(k);
+      if (st === 0) for (const n of ch) { if (has('pad')) this.note('pad', this.f(n), t, sp * 16, 'triangle', 0.035, 0.4); if (has('drone')) this.note('drone', this.f(n - 12), t, sp * 16, 'sawtooth', 0.02, 0.8); }
+      if (has('bass') && (st === 0 || st === 6 || st === 8 || st === 14)) this.note('bass', this.f(ch[0] - 12), t, sp * (st === 0 ? 5 : 2), 'sine', 0.16);
+      if (has('kick') && st % 4 === 0) { this.note('kick', 110, t, 0.18, 'sine', 0.35); this.note('kick', 55, t + 0.01, 0.2, 'sine', 0.3); }
+      if (has('hat') && st % 2 === 0) this.hit('hat', t, st % 4 === 2 ? 0.07 : 0.03, 7000, st % 4 === 2 ? 0.08 : 0.04);
+      const r = Math.sin(this.step * 12.9898 + this.zone * 7.7) * 43758.5453 % 1;   // the same tune every loop
+      if (has('pluck') && (st % 4 === 0 || (st % 4 === 3 && r > 0.3))) this.note('pluck', this.f(12 + this.PENTA[Math.floor(Math.abs(r) * 8)]), t, 0.3, 'triangle', 0.07);
+      if (has('bell') && st % 8 === 4) this.note('bell', this.f(24 + ch[Math.floor(Math.abs(r) * 3)]), t, 1.2, 'sine', 0.05);
+      if (has('arp') && st % 2 === 1) this.note('arp', this.f(24 + ch[(st >> 1) % 3] + (st > 8 ? 12 : 0)), t, 0.12, 'square', 0.018);
+      if (has('lead') && (st === 0 || st === 3 || st === 6 || st === 10) && bar % 2 === 0) this.note('lead', this.f(12 + this.PENTA[(Math.floor(Math.abs(r) * 5) + bar) % 8]), t, sp * 3, 'sawtooth', 0.025, 0.02);
+      if (has('glitch') && Math.abs(r) > 0.82) this.note('glitch', 200 + Math.abs(r) * 2400, t, 0.05, 'square', 0.03);
+      this.nextT += sp; this.step++;
     }
   },
 };
@@ -1075,7 +1180,9 @@ function onMsg(m) {
       $('feed').innerHTML = ''; for (const f of m.feed) addFeed(f);
       setEvent(m.ev, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
       $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
-      if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again
+      if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again (a new connection starts a fresh throw)
+      // the old connection landed a seed that was in the air (it's saved): this new one can't answer for it
+      if (['fly', 'land'].includes(G.mode)) { G.pend = null; toast('The connection dropped mid-flight. Your plant was saved to your Plants.'); backToHub(); }
       break;
     }
     case 'prof': setProf(m.prof); break;
@@ -1088,6 +1195,7 @@ function onMsg(m) {
     case 'pinfo': addOther(m.p); break;
     case 'gone': G.others.delete(m.id); break;
     case 'feed': addFeed(m); break;
+    case 'go': onGo(m); break;
     case 'res': onThrowResult(m); break;
     case 'othrow': { const o = G.others.get(m.id); if (o) G.flyers.push({ x: o.x || 0, z: -2, dist: m.dist, t: 0, T: flightTime(m.dist), p: m.p, m: m.m, seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 }); break; }
     case 'rep': onRep(m); break;
@@ -1100,7 +1208,7 @@ function onMsg(m) {
       if (m.tid && (!G.pend || G.pend.msg.tid !== m.tid)) break;   // about a throw we already gave up on
       SFX.play('deny'); G.pend = null; netBox(null);
       toast(m.why === 'cooldown' ? 'Catch your breath! Throw again in a moment.' : m.why === 'strip' ? 'Step onto the yellow strip to throw.' : 'That throw didn\'t go through. Try again!');
-      if (G.mode === 'aim' || G.mode === 'wind') backToHub(); break;
+      if (G.mode === 'aim' || G.mode === 'wind') backToHub(); if (m.why === 'cooldown') G.lastThrowAt = performance.now(); break;
     }
     case 'event': setEvent(m.ev); if (m.nextEv != null) { G.nextEv = m.nextEv; G.nextEvAt = performance.now(); } break;
     case 'flex': flexBanner(m); break;
@@ -1177,80 +1285,201 @@ function usePrompt() {
   if (pr.id === 'bar') send({ t: 'bar', i: pr.i }); else openPanel(pr.id);
 }
 
-/* ---------- the throw ---------- */
+/* ---------- the throw ----------
+   aim (the meter) -> wind (run up the strip, overhand throw) -> fly (steer through boost rings) -> land (bounce, dig in)
+   -> sprout (grows in three pops; Rare and up build tension first) -> cut (big pulls) -> reveal.
+   'throw' gets back 'go' (distance, rings); 'land' (with the rings you hit) gets back 'res' (the plant). */
 const METER_SPEED = 2.4;   // how fast the white marker bounces
+const fastOn = () => !!(G.settings.fast && G.prof && G.prof.throws >= SS.FAST_AFTER);
 function startAim() {
   if (!G.ready || !G.prof) return;
   // stay where you stepped on (the server checks you're on the strip), just lined up with the canyon
-  const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = clamp(me.x, -2.2, 2.2); me.z = clamp(me.z, -9.6, -1.5); me.vx = me.vz = 0; me.yaw = Math.PI;
+  $('banner').classList.remove('on');
+  const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = clamp(me.x, -2.2, 2.2); me.z = clamp(me.z, -9.6, -1.6); me.vx = me.vz = 0; me.yaw = Math.PI; me.run = 0;
   G.aim = { t: 0, done: false }; $('meter').classList.remove('hide'); $('meterBonus').textContent = '+' + SS.fmt(Math.round(G.prof.strength / 100));
-  $('aimHint').classList.remove('hide'); netBox(null);
+  $('aimHint').classList.remove('hide'); netBox(null); comboChip();
   SFX.play('aim'); closePanel();
 }
 const meterPos = () => 0.5 - 0.5 * Math.cos(G.aim.t * METER_SPEED * Math.PI);
+const throwReady = () => performance.now() - G.lastThrowAt > SS.COOLDOWN + 50;
 let throwId = (Math.random() * 1e6) | 0;
 function tapThrow() {
-  if (G.mode !== 'aim' || G.aim.done) return;
+  if (G.mode !== 'aim' || G.aim.done || !throwReady()) return;
   const acc = meterPos(); G.aim.done = true; G.aim.acc = acc;
   const msg = { t: 'throw', tid: ++throwId, acc, lucky: !!(G.prof.useLucky && G.prof.lucky > 0) };
   G.pend = { msg, at: performance.now(), start: performance.now(), tries: 1 }; send(msg);
-  G.mode = 'wind'; G.modeT = 0; G.lastThrowAt = performance.now(); SFX.play('throw');
+  G.go = null; G.res = null; G.lastThrowAt = performance.now();
+  // the run-up: from where you stand to the end of the strip, then the throw (fast throws skip the run)
+  const fast = fastOn(), from = G.me.z, to = fast ? from : -1.7, run = Math.max(0, to - from);
+  G.wind = { from, to, runT: fast ? 0 : Math.min(0.55, run / 15), throwT: fast ? 0.2 : 0.38, released: false, fast };
+  G.mode = 'wind'; G.modeT = 0;
   $('meter').classList.add('hide'); $('aimHint').classList.add('hide');
-  const q = acc > 0.92 ? 'PERFECT!' : acc > 0.75 ? 'GREAT!' : acc > 0.5 ? 'GOOD' : 'WEAK…'; bigPop(q, acc > 0.92 ? '#ffd24a' : acc > 0.75 ? '#4fe08a' : '#ffffff');
+  const perfect = acc >= SS.PERFECT;
+  if (perfect) {   // a gold flash, a ding, and the streak goes up (the server has the final say on the combo)
+    G.streak = (G.streak || 0) + 1; SFX.play('perfect'); if (G.streak > 1) SFX.play('combo', G.streak);
+    flash('#ffd24a', 0.55); bigPop('PERFECT!', '#ffd24a'); vibrate(30);
+  } else {
+    if (G.streak > 1) toast('Streak lost. Hit the gold band again!'); G.streak = 0;
+    const q = acc > 0.75 ? 'GREAT!' : acc > 0.5 ? 'GOOD' : 'WEAK…'; bigPop(q, acc > 0.75 ? '#4fe08a' : '#ffffff');
+  }
+  comboChip();
+}
+// "PERFECT x1.3" next to the meter while you have a streak going
+function comboChip() {
+  const el = $('combo'), n = G.streak || 0;
+  if (n < 1) { el.classList.add('hide'); return; }
+  el.innerHTML = `🔥 ${n} PERFECT${n > 1 ? 'S' : ''} <b>x${SS.comboMult(n).toFixed(1)}</b>`; el.classList.remove('hide');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function updateWind(dt) {
+  const w = G.wind, me = G.me, t = G.modeT;
+  if (t < w.runT) { const k = t / w.runT; me.z = lerp(w.from, w.to, k); me.run = 1; me.phase += dt * 16; if ((me.phase % Math.PI) < dt * 16) SFX.play('step'); }
+  else { me.z = w.to; me.run = 0; }
+  if (!w.released && t >= w.runT + w.throwT * 0.6) { w.released = true; SFX.play('whoosh'); G.shake = Math.max(G.shake, 0.12); }
+  if (t >= w.runT + w.throwT && G.go) beginFlight();
+}
+// the server's answer to 'throw': how far, and where the boost rings float
+function onGo(m) {
+  if (!G.pend || G.pend.msg.tid !== m.tid || G.mode !== 'wind') return;
+  G.pend = null; netBox(null); G.go = m;
+  if (m.streak != null) { G.streak = m.streak; comboChip(); }
 }
 const flightTime = (dist) => 1.4 + Math.sqrt(dist) * 0.2;
-// a throw the server hasn't answered: ask again after 3 s (the server answers a repeat with the same result),
-// show "Reconnecting…" while the connection is down, and give up after 15 s
-function watchThrow() {
-  const p = G.pend; if (!p) return; const t = performance.now();
-  if (!G.net || !G.net.open || !G.net.in) netBox('Reconnecting…');
-  else if (t - p.at > 3000) { p.at = t; p.tries++; send(p.msg); netBox('Waiting for the server…'); }
-  if (t - p.start > 15000) { G.pend = null; netBox(null); toast('Couldn\'t reach the server. Your seed is safe: try again!'); if (G.mode === 'wind' || G.mode === 'aim') backToHub(); }
+function beginFlight() {
+  const g = G.go, path = SS.flightPath(g.dist, g.rings, []);
+  G.fly = { tid: g.tid, base: g.dist, rings: g.rings, hits: [], path, seg: 0, u: 0, t: 0, x: clamp(G.me.x * 0.5, -2, 2), vx: 0, done: 0, trail: [], zoneSeen: 0, skip: false, fast: G.wind.fast, boostT: 0, spin: 0 };
+  G.fly.pos = { x: G.fly.x, y: SS.LAUNCH.y, z: SS.LAUNCH.z };
+  G.mode = 'fly'; G.modeT = 0; G.ts = 1;
+  $('skipHint').classList.toggle('hide', G.fly.fast || !g.rings.length && false); $('skipBtn').classList.toggle('hide', G.fly.fast);
+  $('skipHint').textContent = g.rings.length ? (IS_TOUCH ? 'Hold left or right to steer through the rings!' : 'A / D or ◀ ▶ to steer through the rings · Space to skip') : (IS_TOUCH ? '' : 'Space to skip ahead');
+  Music.setZone(0);
 }
-function netBox(text) { const b = $('netBox'); if (!text) { b.classList.add('hide'); return; } $('netTxt').textContent = text; b.classList.remove('hide'); }
-function onThrowResult(m) {
-  const late = !G.pend || G.pend.msg.tid !== m.tid; G.pend = null; netBox(null);
-  if (late || G.mode !== 'wind') {   // the answer came after we gave up: it's already in your inventory
-    const d0 = SS.describe(m.p, m.m); toast('Your last throw grew a ' + d0.name + ' (' + SS.odds(d0.total) + '). It\'s in your Plants.'); return;
+const steerDir = () => (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) + (STEER.on ? STEER.dir : 0);   // +x is screen-left here
+function updateFly(rdt) {
+  const f = G.fly; f.t += rdt;
+  // slow-motion beats ease back to full speed
+  G.ts = Math.min(1, (G.ts || 1) + rdt * 1.6); const dt = rdt * G.ts;
+  const seg = f.path.segs[f.seg], len = seg.z1 - seg.z0;
+  const T = f.seg === 0 ? flightTime(len) : 0.5 + Math.sqrt(len) * 0.11;
+  const bump = f.seg === 0 && !f.fast && !f.skip ? Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) : 0;
+  const rate = (1 / T) * (f.skip ? 5 : 1) * (f.fast ? 4 : 1) * (1 - 0.5 * bump);
+  // steering (a little: enough to line up with a ring)
+  const sd = clamp(steerDir(), -1, 1); f.vx = lerp(f.vx, sd * 9, Math.min(1, dt * 6)); f.x = clamp(f.x + f.vx * dt, -6.4, 6.4);
+  const pu = f.u; f.u = Math.min(1, f.u + dt * rate);
+  // flying through (or past) the next ring
+  while (f.done < f.path.rings.length) {
+    const r = f.path.rings[f.done]; if (r.seg !== f.seg || r.u > f.u) break;
+    const k = f.done; f.done++;
+    if (Math.abs(f.x - r.x) < SS.RING_R) {
+      f.hits.push(k); f.path = SS.flightPath(f.base, f.rings, f.hits); f.seg = f.path.segs.length - 1; f.u = 0; f.boostT = 1;
+      SFX.play('ring'); bigPop('BOOST! +' + Math.round(f.base * SS.RING_BONUS) + 'm', '#7af0ff'); flash('#7af0ff', 0.3); G.shake = 0.25; vibrate(20);
+      puff(r.x, r.y, r.z, 30, ['#7af0ff', '#ffffff', '#ffe066'], { sp: 9, life: 0.7, size: 0.25, emit: 1, grav: 0, drag: 2 });
+      break;
+    } else { f.missed = (f.missed || 0) + 1; SFX.play('ringMiss'); }
   }
-  const d = SS.describe(m.p, m.m);
-  G.fly = { ...m, d, t: 0, u: 0, T: flightTime(m.dist), x0: G.me.x + 0.5, y0: 2.2, z0: G.me.z + 0.6, lx: (Math.random() - 0.5) * 4.5, H: Math.min(70, 6 + m.dist * 0.16), zoneSeen: 0, skip: false, wait: true };
-}
-function beginFlight() { G.mode = 'fly'; G.modeT = 0; G.fly.wait = false; $('skipHint').classList.remove('hide'); }
-function flyPos(f, u) { return { x: lerp(f.x0, f.lx, u), y: lerp(f.y0, 0.3, u) + 4 * f.H * u * (1 - u), z: lerp(f.z0, f.dist, u) }; }
-function updateFly(dt) {
-  const f = G.fly; f.t += dt;
-  // slow motion near the top of the arc, and tap to skip ahead
-  const bump = Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)), rate = (1 / f.T) * (f.skip ? 5 : 1 - 0.6 * bump);
-  f.u = Math.min(1, f.u + dt * rate);
-  const p = flyPos(f, f.u); f.pos = p;
-  if (Math.random() < 0.7) puff(p.x, p.y, p.z, 1, [SS.SEEDS[G.prof.seeds.eq].col, '#ffffff'], { sp: 0.6, life: 0.6, size: 0.18, grav: 1, emit: 0.4 });
-  // a banner as the seed crosses into each new zone
+  f.boostT = Math.max(0, f.boostT - rdt * 1.2);
+  const S = f.path.segs[f.seg], q = SS.segPos(S, f.u), p = { x: f.x, y: q.y, z: q.z };
+  f.pos = p; f.spin += dt * (10 + f.boostT * 20);
+  f.trail.push({ x: p.x, y: p.y, z: p.z }); if (f.trail.length > 26) f.trail.shift();
+  // crossing into a new zone: a slow-motion beat, a banner, a colour wash and the music changes
   const zi = SS.zoneAt(p.z);
-  if (zi > f.zoneSeen) { f.zoneSeen = zi; const Z = SS.ZONES[zi]; showBanner(Z.name.toUpperCase(), Z.luck + 'x LUCK', Z.top === '#ffffff' ? '#9fd8ff' : Z.top, 1600); SFX.play('zone'); }
-  $('distTag').textContent = Math.max(0, Math.round(p.z)) + ' m';
-  if (f.u >= 1) land();
+  if (zi > f.zoneSeen) {
+    f.zoneSeen = zi; const Z = SS.ZONES[zi], col = Z.top === '#ffffff' ? '#9fd8ff' : Z.top;
+    if (!f.fast && !f.skip) { G.ts = 0.25; showBanner(Z.name.toUpperCase(), Z.luck + 'x LUCK', col, 1500); wash(col); }
+    SFX.play('zone'); Music.setZone(zi);
+  }
+  $('distTag').textContent = Math.max(0, Math.round(p.z)) + 'm';
+  if (f.u >= 1 && f.seg === f.path.segs.length - 1) land();
+  void pu;
 }
 function land() {
-  const f = G.fly; $('skipHint').classList.add('hide'); $('distTag').textContent = '';
-  G.mode = 'sprout'; G.modeT = 0; SFX.play('land'); G.shake = 0.35;
-  const Z = SS.ZONES[f.zone]; puff(f.lx, 0.3, f.dist, 26, [Z.gnd, Z.wall, '#ffffff'], { sp: 6, up: 0.8, life: 0.9, size: 0.4, grav: 10, drag: 2 });
-  G.sprout = { x: f.lx, z: f.dist, t: 0, d: f.d, res: f };
-  setTimeout(() => SFX.play('sprout'), 350);
+  const f = G.fly; $('skipHint').classList.add('hide'); $('skipBtn').classList.add('hide'); G.ts = 1;
+  const msg = { t: 'land', tid: f.tid, hits: f.hits };
+  G.pend = { msg, at: performance.now(), start: performance.now(), tries: 1 }; send(msg);
+  G.mode = 'land'; G.modeT = 0;
+  G.landing = { x: f.x, z: f.path.dist, t: 0, T: f.fast ? 0.12 : 0.62, dug: false, b1: false, b2: false };
 }
-function updateSprout(dt) {
-  const s = G.sprout; s.t += dt;
-  if (s.t > 0.4 && !s.tagged) { s.tagged = true; const T = $('oddsTag'); T.innerHTML = `<b style="color:${s.d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(s.d.total).toUpperCase()}</b>`; T.classList.remove('hide'); }
-  if (s.t > 1.7 && !s.done) {
+// bounce, bounce, dig in
+function updateLand(dt) {
+  const L = G.landing, f = G.fly; L.t += dt; const t = L.t;
+  let y = 0.3, dz = 0;
+  if (!f.fast) {
+    if (t < 0.3) { const k = t / 0.3; y = 0.3 + 1.2 * 4 * k * (1 - k); dz = 0.9 * k; }
+    else if (t < 0.5) { const k = (t - 0.3) / 0.2; y = 0.3 + 0.4 * 4 * k * (1 - k); dz = 0.9 + 0.35 * k; }
+    else { dz = 1.25; y = 0.3 - Math.min(1, (t - 0.5) / 0.12) * 0.45; }
+    if (!L.b1 && t > 0.01) { L.b1 = true; SFX.play('bounce'); puff(L.x, 0.3, L.z, 6, [SS.ZONES[SS.zoneAt(L.z)].gnd, '#ffffff'], { sp: 3, life: 0.4, size: 0.2, grav: 10 }); }
+    if (!L.b2 && t > 0.3) { L.b2 = true; SFX.play('bounce', 0.6); }
+  }
+  f.pos = { x: L.x, y, z: L.z - 1.25 + dz };
+  if (!L.dug && t >= L.T - 0.1) {
+    L.dug = true; SFX.play('land'); G.shake = 0.35;
+    const Z = SS.ZONES[SS.zoneAt(L.z)]; puff(L.x, 0.3, L.z, 30, [Z.gnd, Z.wall, '#ffffff'], { sp: 6.5, up: 0.9, life: 0.9, size: 0.42, grav: 12, drag: 2 });
+  }
+  if (t >= L.T && G.res) startSprout();
+}
+function onThrowResult(m) {
+  const mine = G.pend && G.pend.msg.t === 'land' && G.pend.msg.tid === m.tid;
+  if (!mine || !['land', 'fly'].includes(G.mode)) {   // the answer came after we gave up: it's already in your inventory
+    if (G.fly && G.fly.tid === m.tid && G.res) return;
+    const d0 = SS.describe(m.p, m.m); toast('Your last throw grew a ' + d0.name + ' (' + SS.odds(d0.total) + '). It\'s in your Plants.'); return;
+  }
+  G.pend = null; netBox(null); G.res = m;
+}
+// grows in three pops; Rare and up build tension first (darkness, a beam of light, shaking), then the odds slam in
+const RAR_TENSION = [0, 0, 1.1, 1.5, 1.9, 2.3, 2.7, 3.2];
+function startSprout() {
+  const f = G.fly, m = G.res, d = SS.describe(m.p, m.m), L = G.landing, rare = d.rar.i >= SS.RAR.Rare.i;
+  G.mode = 'sprout'; G.modeT = 0;
+  G.sprout = { x: L.x, z: L.z, t: 0, d, res: { ...m, lx: L.x }, rare, tension: rare ? RAR_TENSION[d.rar.i] * (SS.cutTier(d) > 0 ? 0.6 : 1) : 0, fast: f.fast && !rare && !m.first };
+  if (G.sprout.fast) G.sprout.speed = 2.6;
+  Music.setZone(m.zone);
+}
+const STAGES = [[0, 0.22, 0, 0.36], [0.42, 0.62, 0.36, 0.7], [0.82, 1.08, 0.7, 1]];   // [start, end, from, to]
+function growAt(t) { for (let i = STAGES.length - 1; i >= 0; i--) { const [a, b, f0, f1] = STAGES[i]; if (t >= a) return lerp(f0, f1, easeOutBack(clamp((t - a) / (b - a), 0, 1))); } return 0; }
+function updateSprout(rdt) {
+  const s = G.sprout, dt = rdt * (s.speed || 1); s.t += dt; const t = s.t;
+  STAGES.forEach(([a], i) => { if (t >= a && !(s['g' + i])) { s['g' + i] = 1; SFX.play('grow', 1 + i * 0.25); puff(s.x, 0.4, s.z, 5 + i * 3, ['#8ad84a', '#ffffff'], { sp: 2.5, life: 0.5, size: 0.16, grav: 6 }); } });
+  if (t > 0.82 && !s.ring) { s.ring = 1; }
+  if (s.fast) {   // fast throw, nothing rare: a quick popup, it goes in your bag, and you're straight back on the strip
+    if (t > 1.1 && !s.done) { s.done = true; const d = s.d; bigPop('+ ' + d.name + ' · ' + SS.odds(d.total), d.rar.col); SFX.play('rar', d.rar.i); G.sprout = null; G.fly = null; G.mode = 'walk'; startAim(); }
+    return;
+  }
+  if (!s.rare) {
+    if (t > 0.4 && !s.tagged) { s.tagged = true; oddsTag(s.d, false); }
+    if (t > 1.5 && !s.done) { s.done = true; showReveal(s.res); }
+    return;
+  }
+  // Rare and up: the build-up
+  const T0 = 0.25, T1 = T0 + s.tension, k = clamp((t - T0) / s.tension, 0, 1);
+  if (t > T0 && !s.tens) { s.tens = 1; SFX.play('tension', s.tension); }
+  if (t > T0 && t < T1) { G.shake = Math.max(G.shake, 0.04 + k * k * (0.1 + s.d.rar.i * 0.05)); dark(0.25 + k * 0.4); }
+  s.beam = t > T0 ? (t < T1 ? k : Math.max(0, 1 - (t - T1) * 1.5)) : 0;
+  if (t >= T1 && !s.tagged) { s.tagged = true; oddsTag(s.d, true); SFX.play('slam', 1); G.shake = 0.5; flash(s.d.rar.col, 0.6); dark(0); vibrate([40, 30, 80]); }
+  if (t > T1 + 0.75 && !s.done) {
     s.done = true; const tier = SS.cutTier(s.d);
     if (tier > 0) { G.mode = 'cut'; Cut.play(s.d, tier, () => showReveal(s.res)); } else showReveal(s.res);
   }
 }
+function oddsTag(d, slam) {
+  const T = $('oddsTag'); T.innerHTML = `<b style="color:${d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(d.total).toUpperCase()}</b>`;
+  T.classList.remove('hide', 'slam'); if (slam) { void T.offsetWidth; T.classList.add('slam'); }
+}
 function backToHub() {
   const me = G.me; me.x = 0; me.z = -13; G.pend = null; netBox(null); me.yaw = Math.PI; me.vx = me.vz = 0; G.camYaw = Math.PI; G.camPitch = 0.38;
-  G.mode = 'walk'; G.fly = null; G.sprout = null; $('oddsTag').classList.add('hide'); $('meter').classList.add('hide'); $('aimHint').classList.add('hide'); $('skipHint').classList.add('hide');
+  G.mode = 'walk'; G.fly = null; G.sprout = null; G.go = null; G.res = null; G.ts = 1; dark(0); $('oddsTag').classList.add('hide'); $('meter').classList.add('hide'); $('aimHint').classList.add('hide'); $('skipHint').classList.add('hide'); $('skipBtn').classList.add('hide'); $('combo').classList.add('hide'); $('distTag').textContent = '';
+  Music.setZone(0);
   send({ t: 'back' });   // the server moves you back too, so it never snaps you onto the strip again
 }
+// a throw (or landing) the server hasn't answered: ask again after 3 s (a repeat gets the same answer),
+// show "Reconnecting…" while the connection is down, and give up after 15 s (the seed still lands on the server)
+function watchThrow() {
+  const p = G.pend; if (!p) return; const t = performance.now();
+  if (!G.net || !G.net.open || !G.net.in) netBox('Reconnecting…');
+  else if (t - p.at > 3000) { p.at = t; p.tries++; send(p.msg); netBox('Waiting for the server…'); }
+  if (t - p.start > 15000) { G.pend = null; netBox(null); toast('Couldn\'t reach the server. Anything you grew is saved: try again!'); if (['wind', 'aim', 'fly', 'land'].includes(G.mode)) backToHub(); }
+}
+function netBox(text) { const b = $('netBox'); if (!text) { b.classList.add('hide'); return; } $('netTxt').textContent = text; b.classList.remove('hide'); }
+const vibrate = (p) => { try { if (navigator.vibrate && IS_TOUCH) navigator.vibrate(p); } catch (e) { } };
 
 /* ---------- the pull-up bar ---------- */
 function startBar(i) {
@@ -1295,10 +1524,16 @@ function updateCam(dt, t) {
     const cp = Math.cos(G.camPitch), d = G.camDist;
     at = [me.x, 2.2, me.z]; eye = [me.x + Math.sin(G.camYaw) * cp * d, 2.2 + Math.sin(G.camPitch) * d, me.z + Math.cos(G.camYaw) * cp * d];
   } else if (G.mode === 'aim' || G.mode === 'wind') {
-    at = [me.x * 0.5, 3.4, me.z + 32]; eye = [me.x + 1.4, 3.6, me.z - 4.2]; fov = 64;
-  } else if (G.mode === 'fly' || (G.fly && G.fly.wait)) {
-    const f = G.fly, p = f.pos || flyPos(f, 0), ahead = flyPos(f, Math.min(1, f.u + 0.06));
-    at = [lerp(p.x, ahead.x, 0.5), lerp(p.y, ahead.y, 0.5), p.z + 6]; eye = [p.x * 0.6, Math.max(3, p.y + 3.5), p.z - 9]; fov = 70 + Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) * -8;
+    // over the shoulder; during the throw the camera pushes in and tightens
+    const w = G.mode === 'wind' ? clamp((G.modeT - G.wind.runT) / G.wind.throwT, 0, 1) : 0, run = G.mode === 'wind' ? clamp(G.modeT / Math.max(0.01, G.wind.runT), 0, 1) : 0;
+    at = [me.x - 1.7 + w * 0.8, 1.6 + w * 0.6, me.z + 12]; eye = [me.x - 2.7 + w * 1.1, 4.4 - w * 0.4, me.z - 8.6 + w * 2.6 + run * 0.4]; fov = 62 - w * 8;
+  } else if (G.mode === 'fly' || G.mode === 'land') {
+    // chase the seed, looking a little ahead (and towards the next ring); wider and lower when boosting
+    const f = G.fly, p = f.pos, S = f.path.segs[f.seg], q = SS.segPos(S, Math.min(1, f.u + 0.05));
+    const r = f.path.rings[f.done], rk = r && r.z - p.z < 40 ? 0.35 : 0, bz = f.boostT;
+    at = [lerp(p.x, r ? r.x : p.x, rk), lerp(p.y, q.y, 0.5), p.z + 7]; eye = [p.x * 0.7, Math.max(3, p.y + 3.2 - bz), p.z - 9 - bz * 2.5];
+    fov = 70 + (f.seg === 0 && !f.fast ? Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) * -8 : 0) + bz * 14;
+    if (G.mode === 'land') { at = [p.x, 0.8, p.z + 2]; eye = [p.x * 0.6, 3.6, p.z - 7.5]; fov = 62; }
   } else if (G.mode === 'sprout' || G.mode === 'reveal' || G.mode === 'cut') {
     const s = G.sprout, h = plantHeight(s.d.plant.id, s.res.m), back = 2.4 + h * 1.35;
     let ang = 0; if (G.mode === 'cut') ang = Cut.camAng();
@@ -1311,7 +1546,7 @@ function updateCam(dt, t) {
   // smooth it, except when switching between views far apart
   const c = G.cam || (G.cam = { eye: eye.slice(), at: at.slice(), fov });
   const far = Math.hypot(c.eye[0] - eye[0], c.eye[1] - eye[1], c.eye[2] - eye[2]) > 60 || G.mode === 'bar' && G.modeT < 0.05;
-  const k = far ? 1 : 1 - Math.exp(-dt * (G.mode === 'fly' ? 9 : G.mode === 'walk' ? 14 : 5));
+  const k = far ? 1 : 1 - Math.exp(-dt * (G.mode === 'fly' ? (G.fly.fast ? 16 : 9) : G.mode === 'walk' ? 14 : G.mode === 'wind' ? 10 : 5));
   for (let i = 0; i < 3; i++) { c.eye[i] = lerp(c.eye[i], eye[i], k); c.at[i] = lerp(c.at[i], at[i], k); }
   c.fov = lerp(c.fov, fov + (Cut.on ? Cut.fov : 0), Math.min(1, dt * 5));
   // keep the walking camera inside the hub walls
@@ -1326,7 +1561,7 @@ addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (!G.started) return;
   const k = e.code; keys[k] = true; SFX.init();
-  if (k === 'Space') { e.preventDefault(); if (G.mode === 'aim') tapThrow(); else if (G.mode === 'bar') tapRep(); else if (G.mode === 'fly') G.fly.skip = true; else if (G.mode === 'reveal') revealGo(false); }
+  if (k === 'Space') { e.preventDefault(); if (e.repeat) return; if (G.mode === 'aim') tapThrow(); else if (G.mode === 'bar') tapRep(); else if (G.mode === 'fly') G.fly.skip = true; else if (G.mode === 'reveal') revealGo(false); }
   if (k === 'Escape') { if (G.panel) closePanel(); else if (G.mode === 'bar') stopBar(); else if (G.mode === 'aim') { backToHub(); } }
   if (k === 'KeyE') { if (G.mode === 'bar') stopBar(); else usePrompt(); }
   if (G.mode === 'aim' && (k === 'KeyS' || k === 'ArrowDown')) backToHub();
@@ -1344,7 +1579,7 @@ addEventListener('pointerdown', (e) => {
 }, true);
 cv.addEventListener('pointerdown', (e) => {
   SFX.init(); if (!G.started || G.mode === 'aim') return;
-  if (G.mode === 'fly' && G.fly.t > 0.5) { G.fly.skip = true; return; }
+  if (G.mode === 'fly') { steerStart(e); return; }
   if (G.mode === 'bar') { tapRep(); return; }
   if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.4) return;   // the left side is the joystick
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -1357,6 +1592,13 @@ addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) drag
 addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) drag = null; });
 cv.addEventListener('wheel', (e) => { G.camDist = clamp(G.camDist + e.deltaY * 0.01, 6, 24); }, { passive: true });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
+// steering the seed: hold the left or right side of the screen (or drag)
+const STEER = { on: false, dir: 0, id: null };
+function steerStart(e) { STEER.on = true; STEER.id = e.pointerId; steerMove(e); }
+function steerMove(e) { if (!STEER.on || e.pointerId !== STEER.id) return; const d = (e.clientX / innerWidth - 0.5) * 2; STEER.dir = Math.abs(d) < 0.12 ? 0 : (d < 0 ? 1 : -1); }
+addEventListener('pointermove', steerMove);
+const steerEnd = (e) => { if (e.pointerId === STEER.id) { STEER.on = false; STEER.dir = 0; } };
+addEventListener('pointerup', steerEnd); addEventListener('pointercancel', steerEnd);
 // the touch joystick
 const STICK = { on: false, x: 0, y: 0, id: null };
 (() => {
@@ -1387,8 +1629,17 @@ const mutCol = (k) => SS.MUTS.find(m => m.k === k).col;
 const nameHtml = (d) => d.muts.map(k => `<span style="color:${mutCol(k)}">${k}</span> `).join('') + esc(d.plant.name);
 
 /* ---------- version and "what's new" ---------- */
-const VERSION = '1.1';
+const VERSION = '1.2';
 const NEWS = [
+  ['1.2', [
+    '🏃 Your character runs up the strip and winds up a big overhand throw.',
+    '🌟 Hit the gold PERFECT band at the top of the meter for +25% power. Perfects in a row build a combo, up to x1.5!',
+    '💫 Boost rings float in the canyon: steer through them (hold left/right, or A/D) for a speed burst and extra distance.',
+    '📏 A distance counter, speed lines, a glowing trail and a slow-motion beat with a colour wash as you enter each zone.',
+    '🌱 Seeds bounce and dig in, plants grow in three pops, and Rare or better finds build up with a beam of light before the odds slam in.',
+    '🎵 Background music that changes with every zone (toggle it with 🎵), and new sounds for everything.',
+    '⚡ After 50 throws, turn on Fast throw in Settings for a 2-second throw loop.',
+  ]],
   ['1.1', [
     '💪 The pull-up bar has a new camera: you can see yourself pull up until your chin clears the bar.',
     '🎯 Throwing is more reliable. Tap, click or Space always throws, and if the connection drops you\'ll see "Reconnecting…" instead of nothing.',
@@ -1551,6 +1802,10 @@ $('panelX').onclick = closePanel; $('panel').addEventListener('pointerdown', (e)
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => togglePanel(b.dataset.p));
 $('detailsBtn').onclick = () => togglePanel('details'); $('setBtn').onclick = () => togglePanel('settings'); $('slotInv').onclick = () => togglePanel('plants');
 $('freeBtn').onclick = () => { SFX.init(); send({ t: 'freeLuck' }); };
+$('musBtn').onclick = () => { SFX.init(); G.settings.musicOff = !G.settings.musicOff; Music.setOn(!G.settings.musicOff); musIcon(); saveSettings(); };
+const musIcon = () => { $('musBtn').textContent = G.settings.musicOff ? '🔇' : '🎵'; $('musBtn').style.opacity = G.settings.musicOff ? 0.6 : 1; };
+Music.on = !G.settings.musicOff; Music.vol = G.settings.music == null ? 0.5 : G.settings.music; musIcon();
+$('skipBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (G.mode === 'fly') G.fly.skip = true; });
 $('slotLucky').onclick = () => { const P = G.prof; if (!P) return; if (!P.lucky) return toast('No Lucky Throws yet. Get them from Daily Rewards!'); send({ t: 'useLucky', on: !P.useLucky }); };
 $('prompt').onclick = usePrompt;
 $('tapBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); tapRep(); });
@@ -1608,6 +1863,8 @@ function refreshPanel() {
   }
   if (id === 'settings') {
     h += `<div class="opt"><span>🔊 Sound</span><input type="range" min="0" max="1" step="0.05" value="${G.settings.sfx}" oninput="G.settings.sfx=+this.value;SFX.setVol(+this.value);saveSettings()"></div>`;
+    h += `<div class="opt"><span>🎵 Music</span><input type="range" min="0" max="1" step="0.05" value="${G.settings.music == null ? 0.5 : G.settings.music}" oninput="G.settings.music=+this.value;Music.setVol(+this.value);saveSettings()"></div>`;
+    h += P.throws >= SS.FAST_AFTER ? `<div class="opt"><span>⚡ Fast throw (the whole throw takes about 2 seconds; Rare and better still get their full moment)</span><button class="tg ${G.settings.fast ? 'on' : ''}" onclick="G.settings.fast=!G.settings.fast;saveSettings();refreshPanel()"></button></div>` : `<div class="opt" style="opacity:.55"><span>⚡ Fast throw unlocks after ${SS.FAST_AFTER} throws (${P.throws}/${SS.FAST_AFTER})</span></div>`;
     h += `<div class="opt"><span>🐢 Low graphics (smoother on Chromebooks and phones)</span><button class="tg ${QUALITY.low ? 'on' : ''}" onclick="setLowGraphics(!QUALITY.low);G.settings.low=QUALITY.low;saveSettings();refreshPanel()"></button></div>`;
     h += `<div class="opt" style="${QUALITY.low ? 'opacity:.5' : ''}"><span>🌗 Shadows${QUALITY.low ? ' (off in Low graphics)' : ''}</span><button class="tg ${QUALITY.shadows && !QUALITY.low ? 'on' : ''}" onclick="QUALITY.shadows=!QUALITY.shadows;G.settings.shadows=QUALITY.shadows;saveSettings();refreshPanel()" ${QUALITY.low ? 'disabled' : ''}></button></div>`;
     h += `<div class="opt"><span>🖱️ Camera speed</span><input type="range" min="0.3" max="2" step="0.1" value="${G.settings.sens || 1}" oninput="G.settings.sens=+this.value;saveSettings()"></div>`;
@@ -1644,11 +1901,13 @@ function showReveal(res) {
   const d = SS.describe(res.p, res.m), tier = SS.cutTier(d), P = G.prof;
   const free = P && P.garden.some(g => !g) && res.u != null;
   $('reveal').innerHTML = `<div class="card"><div id="rvRar" class="ol rar-${d.rar.k}" style="color:${d.rar.col}">${d.rar.k.toUpperCase()}</div><div id="rvName" class="ol3 ${tier >= 2 ? 'rar-' + d.rar.k : ''}" style="color:#fff">${esc(d.name.toUpperCase())}</div>${res.first ? '<div id="rvNew" class="ol">NEW!</div>' : res.newVariant ? '<div id="rvNew" class="ol" style="color:#a05aff">NEW VARIANT!</div>' : ''}${d.muts.length ? `<div id="rvMuts">${d.muts.map(k => `<span class="ol" style="background:${mutCol(k)}">${k} x${SS.MUTS.find(m => m.k === k).v}</span>`).join('')}</div>` : ''}<div id="rvIps" class="ol">${SS.money(d.value)}/s</div><div id="rvOdds" class="ol3" style="color:${d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(d.total).toUpperCase()}</div></div>
-    <div id="rvNote" class="ol">${res.sold ? 'Your inventory was full, so it was sold for ' + SS.money(res.sold) + '.' : 'Landed in ' + SS.ZONES[res.zone].name + ' (' + SS.ZONES[res.zone].luck + 'x zone luck) · ' + Math.round(res.dist) + ' m · GO BACK keeps it'}</div>
+    <div id="rvNote" class="ol">${res.sold ? 'Your inventory was full, so it was sold for ' + SS.money(res.sold) + '.' : 'Landed in ' + SS.ZONES[res.zone].name + ' (' + SS.ZONES[res.zone].luck + 'x zone luck) · ' + Math.round(res.dist) + ' m' + (res.hits ? ' · ' + res.hits + ' boost ring' + (res.hits > 1 ? 's' : '') : '') + ' · GO BACK keeps it'}</div>
     <div id="rvBtns">${res.u != null ? `<button class="gb pink ol" id="rvSell">SELL ${SS.money(SS.sellPrice(res.p, res.m))}</button>` : ''}${free ? '<button class="gb green ol" id="rvPlant">PLANT IT</button>' : ''}<button class="gb ol" id="rvBack">GO BACK</button></div>`;
   $('reveal').classList.remove('hide'); document.body.classList.add('revealing');
   if ($('rvSell')) $('rvSell').onclick = () => revealGo('sell'); if ($('rvPlant')) $('rvPlant').onclick = () => revealGo('plant'); $('rvBack').onclick = () => revealGo(false);
-  SFX.play('reveal' + Math.min(2, tier)); if (res.first) setTimeout(() => SFX.play('new'), 300);
+  SFX.play('rar', d.rar.i); if (res.first) setTimeout(() => SFX.play('new'), 300);
+  if (d.rar.i >= SS.RAR.Rare.i) { $('rvOdds').classList.add('slam'); setTimeout(() => SFX.play('slam', 0.6), 350); }
+  if (d.rar.i >= SS.RAR.Epic.i) vibrate([30, 40, 30]);
   G.revealRes = res; G.revealAt = performance.now();
 }
 function revealGo(what) {
@@ -1662,8 +1921,8 @@ window.devCut = (tier) => {   // dev only: play a cutscene where you stand, noth
   closePanel(); const want = tier === 3 ? 1e9 : tier === 2 ? 4.2e6 : 25000;
   let p = SS.PLANTS[0]; for (const q of SS.PLANTS) if (q.odds <= want) p = q;
   const m = tier === 2 ? SS.MUTS[4].bit : 0, d = SS.describe(p.id, m);
-  G.fly = { p: p.id, m, zone: 0, dist: 14, u: null, d, lx: 0 }; G.sprout = { x: 0, z: 14, t: 1.8, d, res: G.fly, done: true, tagged: true };
-  G.mode = 'cut'; Cut.play(d, tier, () => showReveal(G.fly));
+  G.fly = null; G.sprout = { x: 0, z: 14, t: 1.8, d, res: { p: p.id, m, zone: 0, dist: 14, u: null }, done: true, tagged: true };
+  G.mode = 'cut'; Cut.play(d, tier, () => showReveal(G.sprout.res));
 };
 
 /* ---------- cutscenes for big pulls: 1 = beams and a shockwave, 2 = glitch, 3 = mega rainbow ---------- */
@@ -1734,8 +1993,12 @@ function drawWorld(dt, t) {
   if (inHub || G.mode === 'aim' || G.mode === 'wind') {
     const o = { id: G.myId, name: G.name, x: me.x, y: 0, z: me.z, yaw: me.yaw, run: G.mode === 'walk' ? me.run : 0, phase: me.phase, t };
     if (G.mode === 'aim') o.seed = G.prof ? G.prof.seeds.eq : 0;
-    if (G.mode === 'wind') { o.pose = 'throw'; o.k = Math.min(1, G.modeT / 0.35); }
-    if (['fly', 'sprout', 'reveal', 'cut'].includes(G.mode)) { o.pose = 'throw'; o.k = 1; }
+    if (G.mode === 'wind') {   // run up the strip holding the seed, then a big overhand throw
+      const w = G.wind; o.seed = w.released ? null : (G.prof ? G.prof.seeds.eq : 0);
+      if (G.modeT < w.runT) { o.run = 1; o.phase = me.phase; o.lean = 0.25; }
+      else { o.pose = 'throw'; o.k = clamp((G.modeT - w.runT) / w.throwT, 0, 1); o.lean = o.k > 0.5 ? (o.k - 0.5) * 0.7 : -o.k * 0.3; }
+    }
+    if (['fly', 'land', 'sprout', 'reveal', 'cut'].includes(G.mode)) { o.pose = 'throw'; o.k = 1; o.lean = 0.3; }
     if (G.mode === 'bar') {   // each rep: pull up fast until the chin clears the bar, then lower slowly
       const a = G.bar.anim == null ? 9 : G.bar.anim; G.bar.anim = a + dt;
       const k = a < 0.13 ? Math.sin(a / 0.13 * Math.PI / 2) : Math.max(0, 1 - (a - 0.13) / 0.32);
@@ -1756,9 +2019,15 @@ function drawWorld(dt, t) {
     // money floating up from your garden now and then
     if (P && P.ips > 0 && Math.random() < dt * 0.8) { const pl = H.plots[G.plot]; puff(pl.x + (Math.random() - 0.5) * 12, 1, pl.z + (Math.random() - 0.5) * 6, 1, '#4fe08a', { sp: 0.3, up: 0.4, life: 1.2, size: 0.25, grav: -2, emit: 0.4 }); }
   }
-  // your seed in the air, and the plant growing where it landed
-  if (G.mode === 'fly' && G.fly.pos) { const p = G.fly.pos; drawSeedAt(R3.t(p.x, p.y, p.z), G.prof.seeds.eq, 1.6, t * 2); }
-  if (G.sprout) { const s = G.sprout, k = clamp((s.t - 0.35) / 1.1, 0, 1); drawPlant(s.x, 0, s.z, s.d.plant.id, s.res.m, t, G.mode === 'sprout' ? k : 1, 0); if (G.mode === 'sprout' && k > 0 && k < 1 && Math.random() < 0.5) puff(s.x, 0.2, s.z, 2, [SS.ZONES[s.res.zone].gnd, '#ffffff'], { sp: 3, life: 0.5, size: 0.2, grav: 8 }); }
+  // your seed in the air (spinning, with a glowing trail and the boost rings ahead), landing, and the plant growing
+  if ((G.mode === 'fly' || G.mode === 'land') && G.fly && G.fly.pos) drawFlight(G.fly, t, dt);
+  if (G.sprout) {
+    const s = G.sprout, g = G.mode === 'sprout' ? growAt(s.t) : 1;
+    drawPlant(s.x, 0, s.z, s.d.plant.id, s.res.m, t, g, 0);
+    if (G.mode === 'sprout' && g < 1 && Math.random() < 0.4) puff(s.x, 0.2, s.z, 2, [SS.ZONES[s.res.zone].gnd, '#ffffff'], { sp: 3, life: 0.5, size: 0.2, grav: 8 });
+    drawGroundRing(s, t);
+    if (s.beam > 0) drawBeam(s, t);
+  }
   // other players' seeds flying down the canyon
   for (const f of G.flyers) {
     const u = Math.min(1, f.t / f.T), x = lerp(f.x, f.lx, u), y = lerp(2, 0.3, u) + 4 * Math.min(70, 6 + f.dist * 0.16) * u * (1 - u), zz = lerp(f.z, f.dist, u);
@@ -1770,6 +2039,67 @@ function drawWorld(dt, t) {
   GL.frame(cam, env, vis, t);
 }
 
+/* ---------- the flight: seed, trail, rings ---------- */
+const RING_COL = hex('#7af0ff'), RING_HIT = hex('#ffe066');
+function drawFlight(f, t, dt) {
+  const p = f.pos, S = SS.SEEDS[G.prof.seeds.eq], tc = C(S.col), ta = C(S.acc);
+  // the spinning seed
+  const spin = G.mode === 'fly' ? f.spin : 0;
+  drawSeedAt(R3.mul(R3.t(p.x, p.y, p.z), R3.mul(R3.rx(spin), R3.rz(spin * 0.6))), G.prof.seeds.eq, 1.6, 0);
+  // a glowing trail in the seed's colours
+  if (G.mode === 'fly') for (let i = 0; i < f.trail.length - 1; i++) {
+    const q = f.trail[i], k = i / f.trail.length, s = 0.08 + k * 0.28 + f.boostT * 0.15;
+    P(R3.mul(R3.t(q.x, q.y, q.z), R3.mul(R3.ry(i * 0.7 + t * 3), R3.s(s, s, s))), i % 2 ? tc : ta, 1, 0.15 + k * 0.6);
+  }
+  // the boost rings still ahead: a square of glowing blocks, spinning slowly; pop in as you get close
+  for (let k = f.done; k < f.path.rings.length; k++) {
+    const r = f.path.rings[k], ahead = r.z - p.z; if (ahead > 110 || ahead < -2) continue;
+    const pop = clamp((110 - ahead) / 18, 0, 1), R = SS.RING_R * easeOutBack(pop), n = 14, near = Math.abs(f.x - r.x) < SS.RING_R;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + t * 1.2, bx = r.x + Math.cos(a) * R, by = r.y + Math.sin(a) * R;
+      P(R3.mul(R3.t(bx, by, r.z), R3.mul(R3.rz(a), R3.s(0.34, 0.5, 0.34))), near ? RING_HIT : RING_COL, 1, 0.9);
+    }
+    if (pop > 0.5 && Math.random() < 0.3) puff(r.x + (Math.random() - 0.5) * R * 2, r.y + (Math.random() - 0.5) * R * 2, r.z, 1, ['#7af0ff', '#ffffff'], { sp: 0.4, life: 0.6, size: 0.12, emit: 1, grav: 0 });
+  }
+}
+// the rarity's colour lights up the ground in a ring that spreads out from the plant
+function drawGroundRing(s, t) {
+  const k = clamp((s.t - 0.82) / 0.6, 0, 1); if (k <= 0) return;
+  const col = C(s.d.rar.col), R = 0.6 + easeOutBack(k) * (1.6 + s.d.rar.i * 0.35), n = 22, a0 = s.d.rar.i >= 2 ? 0.75 : 0.55 * (1 - k * 0.5);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; P(R3.mul(R3.t(s.x + Math.cos(a) * R, 0.04, s.z + Math.sin(a) * R), R3.mul(R3.ry(-a), R3.s(0.3, 0.06, R * 0.3))), col, 1, a0); }
+}
+// a beam of light shooting up in the rarity's colour, brighter and wider the rarer
+function drawBeam(s, t) {
+  const col = C(s.d.rar.col), k = s.beam, r = s.d.rar.i, w = (0.5 + r * 0.25) * (0.4 + k * 0.8), h = 60 * Math.min(1, k * 3);
+  P(R3.mul(R3.t(s.x, h / 2, s.z), R3.mul(R3.ry(t * 0.8), R3.s(w, h, w))), col, 1, 0.35 + 0.3 * k);
+  P(R3.mul(R3.t(s.x, h / 2, s.z), R3.mul(R3.ry(-t * 1.3), R3.s(w * 0.45, h, w * 0.45))), [1, 1, 1], 1, 0.5 + 0.4 * k);
+  if (Math.random() < 0.6) puff(s.x + (Math.random() - 0.5) * w, Math.random() * 3, s.z + (Math.random() - 0.5) * w, 1, [s.d.rar.col, '#ffffff'], { sp: 0.5, life: 1.2, size: 0.18, emit: 1, grav: -8 });
+}
+/* ---------- screen effects: flash, colour wash, darkening, speed lines ---------- */
+function flash(col, a) { const f = $('flash'); f.style.transition = 'none'; f.style.background = col || '#fff'; f.style.opacity = a == null ? 0.7 : a; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }); }
+function wash(col) { const w = $('wash'); w.style.transition = 'none'; w.style.background = `radial-gradient(circle at 50% 50%,transparent 20%,${col})`; w.style.opacity = 0.75; requestAnimationFrame(() => { w.style.transition = 'opacity 1.1s'; w.style.opacity = 0; }); }
+function dark(a) { $('dark').style.opacity = a; }
+const FX = { cv: null, x: null, lines: [] };
+function drawFx(dt) {
+  if (!FX.cv) { FX.cv = $('fx'); FX.x = FX.cv.getContext('2d'); }
+  const cv = FX.cv, x = FX.x, w = innerWidth, h = innerHeight, f = G.fly, on = G.mode === 'fly' && f && !QUALITY.low;
+  if (!on) { if (FX.was) { x.clearRect(0, 0, cv.width, cv.height); FX.was = false; FX.lines.length = 0; } return; }
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  FX.was = true; x.clearRect(0, 0, w, h);
+  // speed lines streaming out from the middle: more and longer when going fast or boosting
+  const sp = (f.fast || f.skip ? 1 : 0.45) + f.boostT * 1.2, n = Math.round(10 + sp * 26);
+  while (FX.lines.length < n) FX.lines.push({ a: Math.random() * Math.PI * 2, r: 0.25 + Math.random() * 0.4, v: 0.8 + Math.random() * 1.4, l: 0.05 + Math.random() * 0.12 });
+  if (FX.lines.length > n) FX.lines.length = n;
+  const cx = w / 2, cy = h * 0.45, R = Math.hypot(w, h) / 2;
+  x.lineCap = 'round';
+  for (const L of FX.lines) {
+    L.r += dt * L.v * (0.6 + sp); if (L.r > 1.1) { L.r = 0.25 + Math.random() * 0.2; L.a = Math.random() * Math.PI * 2; }
+    const r0 = L.r * R, r1 = (L.r + L.l * (0.6 + sp)) * R, al = Math.min(0.55, (L.r - 0.25) * 1.2) * Math.min(1, sp);
+    x.strokeStyle = f.boostT > 0.1 ? `rgba(160,240,255,${al})` : `rgba(255,255,255,${al})`; x.lineWidth = 2 + L.v;
+    x.beginPath(); x.moveTo(cx + Math.cos(L.a) * r0, cy + Math.sin(L.a) * r0); x.lineTo(cx + Math.cos(L.a) * r1, cy + Math.sin(L.a) * r1); x.stroke();
+  }
+}
+
 /* ---------- main loop ---------- */
 let last = performance.now(), sendT = 0;
 function loop(now) {
@@ -1778,20 +2108,26 @@ function loop(now) {
   if (G.started) {
     G.modeT += dt;
     if (G.mode === 'walk') moveMe(dt);
-    if (G.mode === 'aim') { G.aim.t += dt; $('meterMark').style.top = ((1 - meterPos()) * 100) + '%'; }
-    if (G.mode === 'wind' && G.modeT > 0.32 && G.fly) beginFlight();
+    if (G.mode === 'aim') {   // the marker waits at the bottom until you can throw again
+      const ready = throwReady(); if (ready) G.aim.t += dt; else G.aim.t = 0;
+      $('meter').classList.toggle('wait', !ready); $('meterMark').style.top = ((1 - meterPos()) * 100) + '%';
+    }
+    if (G.mode === 'wind') updateWind(dt);
     watchThrow();
     if (G.mode === 'fly') updateFly(dt);
+    if (G.mode === 'land') updateLand(dt);
     if (G.mode === 'sprout') updateSprout(dt);
     updateOthers(dt);
     if (G.prof && G.prof.ips > 0) G.prof.money += G.prof.ips * dt * moneyMult();   // ticking up between the server's updates
-    sendT -= dt; if (sendT <= 0 && G.ready) { sendT = 0.1; send({ t: 'p', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), yaw: +G.me.yaw.toFixed(2), mv: G.me.run > 0.1 ? 1 : 0, st: ['aim', 'wind', 'fly', 'sprout', 'reveal', 'cut'].includes(G.mode) ? 1 : 0 }); }
+    sendT -= dt; if (sendT <= 0 && G.ready) { sendT = 0.1; send({ t: 'p', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), yaw: +G.me.yaw.toFixed(2), mv: G.me.run > 0.1 ? 1 : 0, st: ['aim', 'wind', 'fly', 'land', 'sprout', 'reveal', 'cut'].includes(G.mode) ? 1 : 0 }); }
     $('touch').classList.toggle('hide', !(IS_TOUCH && G.mode === 'walk' && !G.panel));
     hudTick(dt);
   } else { G.camYaw += dt * 0.08; G.me.yaw = G.camYaw + Math.PI; }
   Cut.update(dt); perfTick(now);
+  { const fl = G.mode === 'wind' || G.mode === 'fly' || G.mode === 'land'; if (fl !== G._flyCls) { G._flyCls = fl; document.body.classList.toggle('flying', fl); } }
   try { drawWorld(dt, t); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); } }
   if (G.started) labels(dt);
+  drawFx(dt);
   spinShop(t, dt);
 }
 // hold 60fps: if frames run slow for a few seconds, render at a slightly lower resolution (and suggest Low graphics once)

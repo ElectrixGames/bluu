@@ -43,7 +43,9 @@ function onMsg(m) {
       $('feed').innerHTML = ''; for (const f of m.feed) addFeed(f);
       setEvent(m.ev, true); if (m.top) G.top = m.top; G.nextEv = m.nextEv; G.nextEvAt = performance.now();
       $('splashStatus').textContent = 'Ready!'; $('playBtn').disabled = false;
-      if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again
+      if (G.pend) { G.pend.at = performance.now(); G.pend.tries++; G.net.q.push(G.pend.msg); }   // reconnected mid-throw: ask again (a new connection starts a fresh throw)
+      // the old connection landed a seed that was in the air (it's saved): this new one can't answer for it
+      if (['fly', 'land'].includes(G.mode)) { G.pend = null; toast('The connection dropped mid-flight. Your plant was saved to your Plants.'); backToHub(); }
       break;
     }
     case 'prof': setProf(m.prof); break;
@@ -56,6 +58,7 @@ function onMsg(m) {
     case 'pinfo': addOther(m.p); break;
     case 'gone': G.others.delete(m.id); break;
     case 'feed': addFeed(m); break;
+    case 'go': onGo(m); break;
     case 'res': onThrowResult(m); break;
     case 'othrow': { const o = G.others.get(m.id); if (o) G.flyers.push({ x: o.x || 0, z: -2, dist: m.dist, t: 0, T: flightTime(m.dist), p: m.p, m: m.m, seed: o.seed || 0, lx: ((hashId(m.dist) % 100) / 100 - 0.5) * 4.5 }); break; }
     case 'rep': onRep(m); break;
@@ -68,7 +71,7 @@ function onMsg(m) {
       if (m.tid && (!G.pend || G.pend.msg.tid !== m.tid)) break;   // about a throw we already gave up on
       SFX.play('deny'); G.pend = null; netBox(null);
       toast(m.why === 'cooldown' ? 'Catch your breath! Throw again in a moment.' : m.why === 'strip' ? 'Step onto the yellow strip to throw.' : 'That throw didn\'t go through. Try again!');
-      if (G.mode === 'aim' || G.mode === 'wind') backToHub(); break;
+      if (G.mode === 'aim' || G.mode === 'wind') backToHub(); if (m.why === 'cooldown') G.lastThrowAt = performance.now(); break;
     }
     case 'event': setEvent(m.ev); if (m.nextEv != null) { G.nextEv = m.nextEv; G.nextEvAt = performance.now(); } break;
     case 'flex': flexBanner(m); break;
@@ -145,80 +148,201 @@ function usePrompt() {
   if (pr.id === 'bar') send({ t: 'bar', i: pr.i }); else openPanel(pr.id);
 }
 
-/* ---------- the throw ---------- */
+/* ---------- the throw ----------
+   aim (the meter) -> wind (run up the strip, overhand throw) -> fly (steer through boost rings) -> land (bounce, dig in)
+   -> sprout (grows in three pops; Rare and up build tension first) -> cut (big pulls) -> reveal.
+   'throw' gets back 'go' (distance, rings); 'land' (with the rings you hit) gets back 'res' (the plant). */
 const METER_SPEED = 2.4;   // how fast the white marker bounces
+const fastOn = () => !!(G.settings.fast && G.prof && G.prof.throws >= SS.FAST_AFTER);
 function startAim() {
   if (!G.ready || !G.prof) return;
   // stay where you stepped on (the server checks you're on the strip), just lined up with the canyon
-  const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = clamp(me.x, -2.2, 2.2); me.z = clamp(me.z, -9.6, -1.5); me.vx = me.vz = 0; me.yaw = Math.PI;
+  $('banner').classList.remove('on');
+  const me = G.me; G.mode = 'aim'; G.modeT = 0; me.x = clamp(me.x, -2.2, 2.2); me.z = clamp(me.z, -9.6, -1.6); me.vx = me.vz = 0; me.yaw = Math.PI; me.run = 0;
   G.aim = { t: 0, done: false }; $('meter').classList.remove('hide'); $('meterBonus').textContent = '+' + SS.fmt(Math.round(G.prof.strength / 100));
-  $('aimHint').classList.remove('hide'); netBox(null);
+  $('aimHint').classList.remove('hide'); netBox(null); comboChip();
   SFX.play('aim'); closePanel();
 }
 const meterPos = () => 0.5 - 0.5 * Math.cos(G.aim.t * METER_SPEED * Math.PI);
+const throwReady = () => performance.now() - G.lastThrowAt > SS.COOLDOWN + 50;
 let throwId = (Math.random() * 1e6) | 0;
 function tapThrow() {
-  if (G.mode !== 'aim' || G.aim.done) return;
+  if (G.mode !== 'aim' || G.aim.done || !throwReady()) return;
   const acc = meterPos(); G.aim.done = true; G.aim.acc = acc;
   const msg = { t: 'throw', tid: ++throwId, acc, lucky: !!(G.prof.useLucky && G.prof.lucky > 0) };
   G.pend = { msg, at: performance.now(), start: performance.now(), tries: 1 }; send(msg);
-  G.mode = 'wind'; G.modeT = 0; G.lastThrowAt = performance.now(); SFX.play('throw');
+  G.go = null; G.res = null; G.lastThrowAt = performance.now();
+  // the run-up: from where you stand to the end of the strip, then the throw (fast throws skip the run)
+  const fast = fastOn(), from = G.me.z, to = fast ? from : -1.7, run = Math.max(0, to - from);
+  G.wind = { from, to, runT: fast ? 0 : Math.min(0.55, run / 15), throwT: fast ? 0.2 : 0.38, released: false, fast };
+  G.mode = 'wind'; G.modeT = 0;
   $('meter').classList.add('hide'); $('aimHint').classList.add('hide');
-  const q = acc > 0.92 ? 'PERFECT!' : acc > 0.75 ? 'GREAT!' : acc > 0.5 ? 'GOOD' : 'WEAK…'; bigPop(q, acc > 0.92 ? '#ffd24a' : acc > 0.75 ? '#4fe08a' : '#ffffff');
+  const perfect = acc >= SS.PERFECT;
+  if (perfect) {   // a gold flash, a ding, and the streak goes up (the server has the final say on the combo)
+    G.streak = (G.streak || 0) + 1; SFX.play('perfect'); if (G.streak > 1) SFX.play('combo', G.streak);
+    flash('#ffd24a', 0.55); bigPop('PERFECT!', '#ffd24a'); vibrate(30);
+  } else {
+    if (G.streak > 1) toast('Streak lost. Hit the gold band again!'); G.streak = 0;
+    const q = acc > 0.75 ? 'GREAT!' : acc > 0.5 ? 'GOOD' : 'WEAK…'; bigPop(q, acc > 0.75 ? '#4fe08a' : '#ffffff');
+  }
+  comboChip();
+}
+// "PERFECT x1.3" next to the meter while you have a streak going
+function comboChip() {
+  const el = $('combo'), n = G.streak || 0;
+  if (n < 1) { el.classList.add('hide'); return; }
+  el.innerHTML = `🔥 ${n} PERFECT${n > 1 ? 'S' : ''} <b>x${SS.comboMult(n).toFixed(1)}</b>`; el.classList.remove('hide');
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function updateWind(dt) {
+  const w = G.wind, me = G.me, t = G.modeT;
+  if (t < w.runT) { const k = t / w.runT; me.z = lerp(w.from, w.to, k); me.run = 1; me.phase += dt * 16; if ((me.phase % Math.PI) < dt * 16) SFX.play('step'); }
+  else { me.z = w.to; me.run = 0; }
+  if (!w.released && t >= w.runT + w.throwT * 0.6) { w.released = true; SFX.play('whoosh'); G.shake = Math.max(G.shake, 0.12); }
+  if (t >= w.runT + w.throwT && G.go) beginFlight();
+}
+// the server's answer to 'throw': how far, and where the boost rings float
+function onGo(m) {
+  if (!G.pend || G.pend.msg.tid !== m.tid || G.mode !== 'wind') return;
+  G.pend = null; netBox(null); G.go = m;
+  if (m.streak != null) { G.streak = m.streak; comboChip(); }
 }
 const flightTime = (dist) => 1.4 + Math.sqrt(dist) * 0.2;
-// a throw the server hasn't answered: ask again after 3 s (the server answers a repeat with the same result),
-// show "Reconnecting…" while the connection is down, and give up after 15 s
-function watchThrow() {
-  const p = G.pend; if (!p) return; const t = performance.now();
-  if (!G.net || !G.net.open || !G.net.in) netBox('Reconnecting…');
-  else if (t - p.at > 3000) { p.at = t; p.tries++; send(p.msg); netBox('Waiting for the server…'); }
-  if (t - p.start > 15000) { G.pend = null; netBox(null); toast('Couldn\'t reach the server. Your seed is safe: try again!'); if (G.mode === 'wind' || G.mode === 'aim') backToHub(); }
+function beginFlight() {
+  const g = G.go, path = SS.flightPath(g.dist, g.rings, []);
+  G.fly = { tid: g.tid, base: g.dist, rings: g.rings, hits: [], path, seg: 0, u: 0, t: 0, x: clamp(G.me.x * 0.5, -2, 2), vx: 0, done: 0, trail: [], zoneSeen: 0, skip: false, fast: G.wind.fast, boostT: 0, spin: 0 };
+  G.fly.pos = { x: G.fly.x, y: SS.LAUNCH.y, z: SS.LAUNCH.z };
+  G.mode = 'fly'; G.modeT = 0; G.ts = 1;
+  $('skipHint').classList.toggle('hide', G.fly.fast || !g.rings.length && false); $('skipBtn').classList.toggle('hide', G.fly.fast);
+  $('skipHint').textContent = g.rings.length ? (IS_TOUCH ? 'Hold left or right to steer through the rings!' : 'A / D or ◀ ▶ to steer through the rings · Space to skip') : (IS_TOUCH ? '' : 'Space to skip ahead');
+  Music.setZone(0);
 }
-function netBox(text) { const b = $('netBox'); if (!text) { b.classList.add('hide'); return; } $('netTxt').textContent = text; b.classList.remove('hide'); }
-function onThrowResult(m) {
-  const late = !G.pend || G.pend.msg.tid !== m.tid; G.pend = null; netBox(null);
-  if (late || G.mode !== 'wind') {   // the answer came after we gave up: it's already in your inventory
-    const d0 = SS.describe(m.p, m.m); toast('Your last throw grew a ' + d0.name + ' (' + SS.odds(d0.total) + '). It\'s in your Plants.'); return;
+const steerDir = () => (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) + (STEER.on ? STEER.dir : 0);   // +x is screen-left here
+function updateFly(rdt) {
+  const f = G.fly; f.t += rdt;
+  // slow-motion beats ease back to full speed
+  G.ts = Math.min(1, (G.ts || 1) + rdt * 1.6); const dt = rdt * G.ts;
+  const seg = f.path.segs[f.seg], len = seg.z1 - seg.z0;
+  const T = f.seg === 0 ? flightTime(len) : 0.5 + Math.sqrt(len) * 0.11;
+  const bump = f.seg === 0 && !f.fast && !f.skip ? Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) : 0;
+  const rate = (1 / T) * (f.skip ? 5 : 1) * (f.fast ? 4 : 1) * (1 - 0.5 * bump);
+  // steering (a little: enough to line up with a ring)
+  const sd = clamp(steerDir(), -1, 1); f.vx = lerp(f.vx, sd * 9, Math.min(1, dt * 6)); f.x = clamp(f.x + f.vx * dt, -6.4, 6.4);
+  const pu = f.u; f.u = Math.min(1, f.u + dt * rate);
+  // flying through (or past) the next ring
+  while (f.done < f.path.rings.length) {
+    const r = f.path.rings[f.done]; if (r.seg !== f.seg || r.u > f.u) break;
+    const k = f.done; f.done++;
+    if (Math.abs(f.x - r.x) < SS.RING_R) {
+      f.hits.push(k); f.path = SS.flightPath(f.base, f.rings, f.hits); f.seg = f.path.segs.length - 1; f.u = 0; f.boostT = 1;
+      SFX.play('ring'); bigPop('BOOST! +' + Math.round(f.base * SS.RING_BONUS) + 'm', '#7af0ff'); flash('#7af0ff', 0.3); G.shake = 0.25; vibrate(20);
+      puff(r.x, r.y, r.z, 30, ['#7af0ff', '#ffffff', '#ffe066'], { sp: 9, life: 0.7, size: 0.25, emit: 1, grav: 0, drag: 2 });
+      break;
+    } else { f.missed = (f.missed || 0) + 1; SFX.play('ringMiss'); }
   }
-  const d = SS.describe(m.p, m.m);
-  G.fly = { ...m, d, t: 0, u: 0, T: flightTime(m.dist), x0: G.me.x + 0.5, y0: 2.2, z0: G.me.z + 0.6, lx: (Math.random() - 0.5) * 4.5, H: Math.min(70, 6 + m.dist * 0.16), zoneSeen: 0, skip: false, wait: true };
-}
-function beginFlight() { G.mode = 'fly'; G.modeT = 0; G.fly.wait = false; $('skipHint').classList.remove('hide'); }
-function flyPos(f, u) { return { x: lerp(f.x0, f.lx, u), y: lerp(f.y0, 0.3, u) + 4 * f.H * u * (1 - u), z: lerp(f.z0, f.dist, u) }; }
-function updateFly(dt) {
-  const f = G.fly; f.t += dt;
-  // slow motion near the top of the arc, and tap to skip ahead
-  const bump = Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)), rate = (1 / f.T) * (f.skip ? 5 : 1 - 0.6 * bump);
-  f.u = Math.min(1, f.u + dt * rate);
-  const p = flyPos(f, f.u); f.pos = p;
-  if (Math.random() < 0.7) puff(p.x, p.y, p.z, 1, [SS.SEEDS[G.prof.seeds.eq].col, '#ffffff'], { sp: 0.6, life: 0.6, size: 0.18, grav: 1, emit: 0.4 });
-  // a banner as the seed crosses into each new zone
+  f.boostT = Math.max(0, f.boostT - rdt * 1.2);
+  const S = f.path.segs[f.seg], q = SS.segPos(S, f.u), p = { x: f.x, y: q.y, z: q.z };
+  f.pos = p; f.spin += dt * (10 + f.boostT * 20);
+  f.trail.push({ x: p.x, y: p.y, z: p.z }); if (f.trail.length > 26) f.trail.shift();
+  // crossing into a new zone: a slow-motion beat, a banner, a colour wash and the music changes
   const zi = SS.zoneAt(p.z);
-  if (zi > f.zoneSeen) { f.zoneSeen = zi; const Z = SS.ZONES[zi]; showBanner(Z.name.toUpperCase(), Z.luck + 'x LUCK', Z.top === '#ffffff' ? '#9fd8ff' : Z.top, 1600); SFX.play('zone'); }
-  $('distTag').textContent = Math.max(0, Math.round(p.z)) + ' m';
-  if (f.u >= 1) land();
+  if (zi > f.zoneSeen) {
+    f.zoneSeen = zi; const Z = SS.ZONES[zi], col = Z.top === '#ffffff' ? '#9fd8ff' : Z.top;
+    if (!f.fast && !f.skip) { G.ts = 0.25; showBanner(Z.name.toUpperCase(), Z.luck + 'x LUCK', col, 1500); wash(col); }
+    SFX.play('zone'); Music.setZone(zi);
+  }
+  $('distTag').textContent = Math.max(0, Math.round(p.z)) + 'm';
+  if (f.u >= 1 && f.seg === f.path.segs.length - 1) land();
+  void pu;
 }
 function land() {
-  const f = G.fly; $('skipHint').classList.add('hide'); $('distTag').textContent = '';
-  G.mode = 'sprout'; G.modeT = 0; SFX.play('land'); G.shake = 0.35;
-  const Z = SS.ZONES[f.zone]; puff(f.lx, 0.3, f.dist, 26, [Z.gnd, Z.wall, '#ffffff'], { sp: 6, up: 0.8, life: 0.9, size: 0.4, grav: 10, drag: 2 });
-  G.sprout = { x: f.lx, z: f.dist, t: 0, d: f.d, res: f };
-  setTimeout(() => SFX.play('sprout'), 350);
+  const f = G.fly; $('skipHint').classList.add('hide'); $('skipBtn').classList.add('hide'); G.ts = 1;
+  const msg = { t: 'land', tid: f.tid, hits: f.hits };
+  G.pend = { msg, at: performance.now(), start: performance.now(), tries: 1 }; send(msg);
+  G.mode = 'land'; G.modeT = 0;
+  G.landing = { x: f.x, z: f.path.dist, t: 0, T: f.fast ? 0.12 : 0.62, dug: false, b1: false, b2: false };
 }
-function updateSprout(dt) {
-  const s = G.sprout; s.t += dt;
-  if (s.t > 0.4 && !s.tagged) { s.tagged = true; const T = $('oddsTag'); T.innerHTML = `<b style="color:${s.d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(s.d.total).toUpperCase()}</b>`; T.classList.remove('hide'); }
-  if (s.t > 1.7 && !s.done) {
+// bounce, bounce, dig in
+function updateLand(dt) {
+  const L = G.landing, f = G.fly; L.t += dt; const t = L.t;
+  let y = 0.3, dz = 0;
+  if (!f.fast) {
+    if (t < 0.3) { const k = t / 0.3; y = 0.3 + 1.2 * 4 * k * (1 - k); dz = 0.9 * k; }
+    else if (t < 0.5) { const k = (t - 0.3) / 0.2; y = 0.3 + 0.4 * 4 * k * (1 - k); dz = 0.9 + 0.35 * k; }
+    else { dz = 1.25; y = 0.3 - Math.min(1, (t - 0.5) / 0.12) * 0.45; }
+    if (!L.b1 && t > 0.01) { L.b1 = true; SFX.play('bounce'); puff(L.x, 0.3, L.z, 6, [SS.ZONES[SS.zoneAt(L.z)].gnd, '#ffffff'], { sp: 3, life: 0.4, size: 0.2, grav: 10 }); }
+    if (!L.b2 && t > 0.3) { L.b2 = true; SFX.play('bounce', 0.6); }
+  }
+  f.pos = { x: L.x, y, z: L.z - 1.25 + dz };
+  if (!L.dug && t >= L.T - 0.1) {
+    L.dug = true; SFX.play('land'); G.shake = 0.35;
+    const Z = SS.ZONES[SS.zoneAt(L.z)]; puff(L.x, 0.3, L.z, 30, [Z.gnd, Z.wall, '#ffffff'], { sp: 6.5, up: 0.9, life: 0.9, size: 0.42, grav: 12, drag: 2 });
+  }
+  if (t >= L.T && G.res) startSprout();
+}
+function onThrowResult(m) {
+  const mine = G.pend && G.pend.msg.t === 'land' && G.pend.msg.tid === m.tid;
+  if (!mine || !['land', 'fly'].includes(G.mode)) {   // the answer came after we gave up: it's already in your inventory
+    if (G.fly && G.fly.tid === m.tid && G.res) return;
+    const d0 = SS.describe(m.p, m.m); toast('Your last throw grew a ' + d0.name + ' (' + SS.odds(d0.total) + '). It\'s in your Plants.'); return;
+  }
+  G.pend = null; netBox(null); G.res = m;
+}
+// grows in three pops; Rare and up build tension first (darkness, a beam of light, shaking), then the odds slam in
+const RAR_TENSION = [0, 0, 1.1, 1.5, 1.9, 2.3, 2.7, 3.2];
+function startSprout() {
+  const f = G.fly, m = G.res, d = SS.describe(m.p, m.m), L = G.landing, rare = d.rar.i >= SS.RAR.Rare.i;
+  G.mode = 'sprout'; G.modeT = 0;
+  G.sprout = { x: L.x, z: L.z, t: 0, d, res: { ...m, lx: L.x }, rare, tension: rare ? RAR_TENSION[d.rar.i] * (SS.cutTier(d) > 0 ? 0.6 : 1) : 0, fast: f.fast && !rare && !m.first };
+  if (G.sprout.fast) G.sprout.speed = 2.6;
+  Music.setZone(m.zone);
+}
+const STAGES = [[0, 0.22, 0, 0.36], [0.42, 0.62, 0.36, 0.7], [0.82, 1.08, 0.7, 1]];   // [start, end, from, to]
+function growAt(t) { for (let i = STAGES.length - 1; i >= 0; i--) { const [a, b, f0, f1] = STAGES[i]; if (t >= a) return lerp(f0, f1, easeOutBack(clamp((t - a) / (b - a), 0, 1))); } return 0; }
+function updateSprout(rdt) {
+  const s = G.sprout, dt = rdt * (s.speed || 1); s.t += dt; const t = s.t;
+  STAGES.forEach(([a], i) => { if (t >= a && !(s['g' + i])) { s['g' + i] = 1; SFX.play('grow', 1 + i * 0.25); puff(s.x, 0.4, s.z, 5 + i * 3, ['#8ad84a', '#ffffff'], { sp: 2.5, life: 0.5, size: 0.16, grav: 6 }); } });
+  if (t > 0.82 && !s.ring) { s.ring = 1; }
+  if (s.fast) {   // fast throw, nothing rare: a quick popup, it goes in your bag, and you're straight back on the strip
+    if (t > 1.1 && !s.done) { s.done = true; const d = s.d; bigPop('+ ' + d.name + ' · ' + SS.odds(d.total), d.rar.col); SFX.play('rar', d.rar.i); G.sprout = null; G.fly = null; G.mode = 'walk'; startAim(); }
+    return;
+  }
+  if (!s.rare) {
+    if (t > 0.4 && !s.tagged) { s.tagged = true; oddsTag(s.d, false); }
+    if (t > 1.5 && !s.done) { s.done = true; showReveal(s.res); }
+    return;
+  }
+  // Rare and up: the build-up
+  const T0 = 0.25, T1 = T0 + s.tension, k = clamp((t - T0) / s.tension, 0, 1);
+  if (t > T0 && !s.tens) { s.tens = 1; SFX.play('tension', s.tension); }
+  if (t > T0 && t < T1) { G.shake = Math.max(G.shake, 0.04 + k * k * (0.1 + s.d.rar.i * 0.05)); dark(0.25 + k * 0.4); }
+  s.beam = t > T0 ? (t < T1 ? k : Math.max(0, 1 - (t - T1) * 1.5)) : 0;
+  if (t >= T1 && !s.tagged) { s.tagged = true; oddsTag(s.d, true); SFX.play('slam', 1); G.shake = 0.5; flash(s.d.rar.col, 0.6); dark(0); vibrate([40, 30, 80]); }
+  if (t > T1 + 0.75 && !s.done) {
     s.done = true; const tier = SS.cutTier(s.d);
     if (tier > 0) { G.mode = 'cut'; Cut.play(s.d, tier, () => showReveal(s.res)); } else showReveal(s.res);
   }
 }
+function oddsTag(d, slam) {
+  const T = $('oddsTag'); T.innerHTML = `<b style="color:${d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(d.total).toUpperCase()}</b>`;
+  T.classList.remove('hide', 'slam'); if (slam) { void T.offsetWidth; T.classList.add('slam'); }
+}
 function backToHub() {
   const me = G.me; me.x = 0; me.z = -13; G.pend = null; netBox(null); me.yaw = Math.PI; me.vx = me.vz = 0; G.camYaw = Math.PI; G.camPitch = 0.38;
-  G.mode = 'walk'; G.fly = null; G.sprout = null; $('oddsTag').classList.add('hide'); $('meter').classList.add('hide'); $('aimHint').classList.add('hide'); $('skipHint').classList.add('hide');
+  G.mode = 'walk'; G.fly = null; G.sprout = null; G.go = null; G.res = null; G.ts = 1; dark(0); $('oddsTag').classList.add('hide'); $('meter').classList.add('hide'); $('aimHint').classList.add('hide'); $('skipHint').classList.add('hide'); $('skipBtn').classList.add('hide'); $('combo').classList.add('hide'); $('distTag').textContent = '';
+  Music.setZone(0);
   send({ t: 'back' });   // the server moves you back too, so it never snaps you onto the strip again
 }
+// a throw (or landing) the server hasn't answered: ask again after 3 s (a repeat gets the same answer),
+// show "Reconnecting…" while the connection is down, and give up after 15 s (the seed still lands on the server)
+function watchThrow() {
+  const p = G.pend; if (!p) return; const t = performance.now();
+  if (!G.net || !G.net.open || !G.net.in) netBox('Reconnecting…');
+  else if (t - p.at > 3000) { p.at = t; p.tries++; send(p.msg); netBox('Waiting for the server…'); }
+  if (t - p.start > 15000) { G.pend = null; netBox(null); toast('Couldn\'t reach the server. Anything you grew is saved: try again!'); if (['wind', 'aim', 'fly', 'land'].includes(G.mode)) backToHub(); }
+}
+function netBox(text) { const b = $('netBox'); if (!text) { b.classList.add('hide'); return; } $('netTxt').textContent = text; b.classList.remove('hide'); }
+const vibrate = (p) => { try { if (navigator.vibrate && IS_TOUCH) navigator.vibrate(p); } catch (e) { } };
 
 /* ---------- the pull-up bar ---------- */
 function startBar(i) {
@@ -263,10 +387,16 @@ function updateCam(dt, t) {
     const cp = Math.cos(G.camPitch), d = G.camDist;
     at = [me.x, 2.2, me.z]; eye = [me.x + Math.sin(G.camYaw) * cp * d, 2.2 + Math.sin(G.camPitch) * d, me.z + Math.cos(G.camYaw) * cp * d];
   } else if (G.mode === 'aim' || G.mode === 'wind') {
-    at = [me.x * 0.5, 3.4, me.z + 32]; eye = [me.x + 1.4, 3.6, me.z - 4.2]; fov = 64;
-  } else if (G.mode === 'fly' || (G.fly && G.fly.wait)) {
-    const f = G.fly, p = f.pos || flyPos(f, 0), ahead = flyPos(f, Math.min(1, f.u + 0.06));
-    at = [lerp(p.x, ahead.x, 0.5), lerp(p.y, ahead.y, 0.5), p.z + 6]; eye = [p.x * 0.6, Math.max(3, p.y + 3.5), p.z - 9]; fov = 70 + Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) * -8;
+    // over the shoulder; during the throw the camera pushes in and tightens
+    const w = G.mode === 'wind' ? clamp((G.modeT - G.wind.runT) / G.wind.throwT, 0, 1) : 0, run = G.mode === 'wind' ? clamp(G.modeT / Math.max(0.01, G.wind.runT), 0, 1) : 0;
+    at = [me.x - 1.7 + w * 0.8, 1.6 + w * 0.6, me.z + 12]; eye = [me.x - 2.7 + w * 1.1, 4.4 - w * 0.4, me.z - 8.6 + w * 2.6 + run * 0.4]; fov = 62 - w * 8;
+  } else if (G.mode === 'fly' || G.mode === 'land') {
+    // chase the seed, looking a little ahead (and towards the next ring); wider and lower when boosting
+    const f = G.fly, p = f.pos, S = f.path.segs[f.seg], q = SS.segPos(S, Math.min(1, f.u + 0.05));
+    const r = f.path.rings[f.done], rk = r && r.z - p.z < 40 ? 0.35 : 0, bz = f.boostT;
+    at = [lerp(p.x, r ? r.x : p.x, rk), lerp(p.y, q.y, 0.5), p.z + 7]; eye = [p.x * 0.7, Math.max(3, p.y + 3.2 - bz), p.z - 9 - bz * 2.5];
+    fov = 70 + (f.seg === 0 && !f.fast ? Math.exp(-Math.pow((f.u - 0.42) / 0.1, 2)) * -8 : 0) + bz * 14;
+    if (G.mode === 'land') { at = [p.x, 0.8, p.z + 2]; eye = [p.x * 0.6, 3.6, p.z - 7.5]; fov = 62; }
   } else if (G.mode === 'sprout' || G.mode === 'reveal' || G.mode === 'cut') {
     const s = G.sprout, h = plantHeight(s.d.plant.id, s.res.m), back = 2.4 + h * 1.35;
     let ang = 0; if (G.mode === 'cut') ang = Cut.camAng();
@@ -279,7 +409,7 @@ function updateCam(dt, t) {
   // smooth it, except when switching between views far apart
   const c = G.cam || (G.cam = { eye: eye.slice(), at: at.slice(), fov });
   const far = Math.hypot(c.eye[0] - eye[0], c.eye[1] - eye[1], c.eye[2] - eye[2]) > 60 || G.mode === 'bar' && G.modeT < 0.05;
-  const k = far ? 1 : 1 - Math.exp(-dt * (G.mode === 'fly' ? 9 : G.mode === 'walk' ? 14 : 5));
+  const k = far ? 1 : 1 - Math.exp(-dt * (G.mode === 'fly' ? (G.fly.fast ? 16 : 9) : G.mode === 'walk' ? 14 : G.mode === 'wind' ? 10 : 5));
   for (let i = 0; i < 3; i++) { c.eye[i] = lerp(c.eye[i], eye[i], k); c.at[i] = lerp(c.at[i], at[i], k); }
   c.fov = lerp(c.fov, fov + (Cut.on ? Cut.fov : 0), Math.min(1, dt * 5));
   // keep the walking camera inside the hub walls
@@ -294,7 +424,7 @@ addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (!G.started) return;
   const k = e.code; keys[k] = true; SFX.init();
-  if (k === 'Space') { e.preventDefault(); if (G.mode === 'aim') tapThrow(); else if (G.mode === 'bar') tapRep(); else if (G.mode === 'fly') G.fly.skip = true; else if (G.mode === 'reveal') revealGo(false); }
+  if (k === 'Space') { e.preventDefault(); if (e.repeat) return; if (G.mode === 'aim') tapThrow(); else if (G.mode === 'bar') tapRep(); else if (G.mode === 'fly') G.fly.skip = true; else if (G.mode === 'reveal') revealGo(false); }
   if (k === 'Escape') { if (G.panel) closePanel(); else if (G.mode === 'bar') stopBar(); else if (G.mode === 'aim') { backToHub(); } }
   if (k === 'KeyE') { if (G.mode === 'bar') stopBar(); else usePrompt(); }
   if (G.mode === 'aim' && (k === 'KeyS' || k === 'ArrowDown')) backToHub();
@@ -312,7 +442,7 @@ addEventListener('pointerdown', (e) => {
 }, true);
 cv.addEventListener('pointerdown', (e) => {
   SFX.init(); if (!G.started || G.mode === 'aim') return;
-  if (G.mode === 'fly' && G.fly.t > 0.5) { G.fly.skip = true; return; }
+  if (G.mode === 'fly') { steerStart(e); return; }
   if (G.mode === 'bar') { tapRep(); return; }
   if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.4) return;   // the left side is the joystick
   drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
@@ -325,6 +455,13 @@ addEventListener('pointerup', (e) => { if (drag && e.pointerId === drag.id) drag
 addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) drag = null; });
 cv.addEventListener('wheel', (e) => { G.camDist = clamp(G.camDist + e.deltaY * 0.01, 6, 24); }, { passive: true });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
+// steering the seed: hold the left or right side of the screen (or drag)
+const STEER = { on: false, dir: 0, id: null };
+function steerStart(e) { STEER.on = true; STEER.id = e.pointerId; steerMove(e); }
+function steerMove(e) { if (!STEER.on || e.pointerId !== STEER.id) return; const d = (e.clientX / innerWidth - 0.5) * 2; STEER.dir = Math.abs(d) < 0.12 ? 0 : (d < 0 ? 1 : -1); }
+addEventListener('pointermove', steerMove);
+const steerEnd = (e) => { if (e.pointerId === STEER.id) { STEER.on = false; STEER.dir = 0; } };
+addEventListener('pointerup', steerEnd); addEventListener('pointercancel', steerEnd);
 // the touch joystick
 const STICK = { on: false, x: 0, y: 0, id: null };
 (() => {

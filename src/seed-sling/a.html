@@ -116,13 +116,28 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 /* the throw meter */
 #meter{position:absolute;left:calc(50% + 60px);top:50%;transform:translateY(-58%);width:64px;height:min(52vh,420px);border-radius:40px;border:5px solid var(--ink);background:linear-gradient(0deg,#ff3a1a,#ff9a1a 30%,#d8e81a 60%,#5af02a 85%,#7aff4a);box-shadow:inset 6px 0 0 rgba(255,255,255,.35),inset -4px 0 0 rgba(0,0,0,.15),0 6px 0 var(--ink)}
 #meter::before{content:"";position:absolute;inset:0;border-radius:36px;background:repeating-linear-gradient(0deg,transparent 0 24.5%,rgba(0,0,0,.18) 24.5% 25%)}
+#meterGold{position:absolute;left:0;right:0;top:0;height:7%;border-radius:36px 36px 4px 4px;background:linear-gradient(180deg,#fff6b0,#ffd24a 60%,#e8a010);box-shadow:0 0 14px rgba(255,210,74,.9),inset 0 -3px 0 rgba(0,0,0,.25);animation:goldp 1s ease-in-out infinite}
+#meterGold::after{content:"PERFECT";position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);font-size:15px;color:#ffd24a;white-space:nowrap;text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink)}
+@keyframes goldp{50%{filter:brightness(1.25)}}
+#meter.wait #meterMark{opacity:.4}
+#combo{position:absolute;left:calc(50% + 140px);top:calc(50% - min(26vh,210px) + 26px);padding:5px 14px;border-radius:99px;border:3px solid var(--ink);background:linear-gradient(180deg,#ffb04a,#ff5a1a);font-size:20px;white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
+#combo b{color:#fff6b0;font-weight:400}
+#combo.bump{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+#skipBtn{position:absolute;right:14px;bottom:110px;font-size:22px;padding:8px 18px}
+#wash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;mix-blend-mode:screen}
+#dark{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(0,0,0,.2),rgba(0,0,10,.95) 75%);transition:opacity .25s}
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#oddsTag.slam{animation:slam .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes slam{from{transform:translate(-50%,-100%) scale(3.2);opacity:0}60%{opacity:1}}
+#rvOdds.slam{animation:slam2 .5s cubic-bezier(.2,1.4,.4,1) .35s both}
+@keyframes slam2{from{transform:scale(3);opacity:0}}
 #meterMark{position:absolute;left:-18px;right:-18px;height:24px;margin-top:-12px;border-radius:99px;background:#fff;border:4px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
 #meterBonus{position:absolute;left:calc(100% + 26px);top:12%;font-size:34px}
 #aimHint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font-size:clamp(28px,4vw,44px);white-space:nowrap;animation:pulse 0.9s ease-in-out infinite}
 #aimHint small{display:block;font-size:16px;text-align:center;font-family:Rubik,system-ui,'Segoe UI',Arial,sans-serif;font-weight:800}
 @keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
 #skipHint{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-family:Rubik,system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:14px;background:rgba(0,0,0,.4);padding:5px 12px;border-radius:99px}
-#distTag{position:absolute;left:50%;top:90px;transform:translateX(-50%);font-size:30px}
+#distTag{position:absolute;left:50%;top:4%;transform:translateX(-50%);font-size:clamp(40px,7vw,68px);letter-spacing:1px;font-variant-numeric:tabular-nums}
 #oddsTag{position:absolute;left:0;top:0;font-size:36px;white-space:nowrap;transform:translate(-50%,-100%)}
 /* the pull-up bar */
 #tapBtn{position:absolute;left:calc(50% + 120px);top:48%;width:130px;height:130px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 35% 30%,#e0b8ff,#a05aff 55%,#6a2ad0);box-shadow:0 0 0 4px var(--ink),0 8px 0 var(--ink),0 0 30px rgba(160,90,255,.7);font-size:60px;display:grid;place-items:center;animation:tap 1s ease-in-out infinite}
@@ -138,6 +153,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 /* the reveal */
 #reveal{position:fixed;inset:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center}
 body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #evBar{display:none}
+body.flying #hotbar,body.flying #leftBtns,body.flying #rightBtns,body.flying #evBar{display:none}
 #reveal .card{margin-top:max(4vh,14px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;animation:pop2 .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop2{from{transform:scale(.3);opacity:0}}
 #rvRar{font-size:28px;letter-spacing:1px}
@@ -213,20 +229,21 @@ body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #
   #luckBan{font-size:20px}#luckBan .dice{font-size:24px}
   .slot{width:62px;height:62px}.slot img,.slot canvas{width:40px;height:40px}
   #hotbar{bottom:8px;left:auto;right:10px;transform:none}
-  #feed{display:none}#meter{width:50px;left:calc(50% + 40px)}#tapBtn{width:104px;height:104px;font-size:48px;left:auto;right:16px}
+  #feed{display:none}#meter{width:50px;left:calc(50% + 40px)}#combo{left:auto;right:8px;top:24%;font-size:15px}#skipBtn{bottom:96px}#tapBtn{width:104px;height:104px;font-size:48px;left:auto;right:16px}
   #rvBtns .gb{font-size:22px;padding:10px 26px;min-width:160px}
   #panelHead h2{font-size:26px}#panelHead .ic{font-size:30px}
-  .board{display:none}#leftBtns,#rightBtns{top:44%}
+  .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:52px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 170px)}
   .daily{grid-template-columns:repeat(4,1fr)}
 }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<canvas id="fx"></canvas><div id="wash"></div><div id="dark"></div>
 <div id="splash"><div class="seedArt">🌱</div><h1 class="ol3">SEED<span>SLING</span></h1><div class="sub ol">Throw a seed down a giant canyon. The farther it flies, the luckier the zone. Grow rare plants, plant them in your garden and train on the pull-up bar to throw even farther.</div><button class="gb green ol" id="playBtn" disabled>▶ PLAY</button><div id="splashStatus" class="ol">Connecting…</div><a href="/" class="ol">← Back to Bluu</a></div>
 <div id="hud" class="hide">
   <div id="labels"></div>
-  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
+  <div id="topLeft"><button class="pill ol" id="freeBtn">🍀 <span id="freeTxt">Free Luck</span></button><button class="pill ol" id="setBtn" aria-label="Settings">⚙️</button><button class="pill ol" id="musBtn" aria-label="Music on or off">🎵</button><a class="pill ol pe" href="/" style="color:#fff;text-decoration:none" aria-label="Back to Bluu">🏠</a></div>
   <div id="feed"></div>
   <div id="evBar"></div>
   <div id="flex"></div>
@@ -236,9 +253,11 @@ body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #
   <div id="stats" class="ol"><div><span class="ic">💪</span><span id="hStr">0</span></div><div><span class="ic">💵</span><span id="hMoney">$0</span></div><div id="hIps">$0/s</div></div>
   <div id="hotbar"><div class="slot ol" id="slotSeed"><canvas id="seedIcon" width="108" height="108"></canvas><span id="seedName">Plain</span></div><button class="slot ol" id="slotInv"><span class="big">🎒</span><span id="invN">Plants 0</span></button><button class="slot ol" id="slotLucky"><span class="big">🍀</span><span id="luckyN">Lucky 0</span></button></div>
   <div id="prompt" class="ol hide"><b>E</b><span id="promptTxt"></span></div>
-  <div id="meter" class="hide"><div id="meterMark"></div><div id="meterBonus" class="ol">+0</div></div>
+  <div id="meter" class="hide"><div id="meterGold"></div><div id="meterMark"></div><div id="meterBonus" class="ol">+0</div></div>
   <div id="aimHint" class="ol hide">TAP TO THROW!<small>(click, tap or Space · S to step back)</small></div>
   <div id="skipHint" class="ol hide">Tap to skip ahead</div>
+  <div id="combo" class="ol hide"></div>
+  <button id="skipBtn" class="gb sm ol hide">⏩ SKIP</button>
   <div id="distTag" class="ol"></div>
   <div id="oddsTag" class="ol3 hide"></div>
   <div id="barHud" class="hide"><button id="tapBtn" class="ol">👆<em class="ol" id="tapMult">1x</em></button><button class="gb red ol" id="stopBtn">STOP</button><div id="lvlPanel"><div class="l ol">Level <b id="lvlN">1</b></div><div id="lvlBar"><div id="lvlFill"></div><div id="lvlTxt" class="ol">0/3</div></div></div></div>

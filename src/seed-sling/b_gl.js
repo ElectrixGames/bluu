@@ -85,7 +85,7 @@ const GL = {
         vec3 fc = mix(uHor, uTop, pow(clamp(dv.y, 0.0, 1.0), 0.55));
         fc = mix(fc, uNext, smoothstep(uNextZ - 25.0, uNextZ + 70.0, vW.z) * 0.7);
         fc = mix(fc, uFog, 0.25);
-        float f = clamp((vD-uFogR.x)/(uFogR.y-uFogR.x), 0.0, 1.0);
+        vec3 fd = vW-uCamP; float f = clamp((length(vec3(fd.x, fd.y*0.3, fd.z))-uFogR.x)/(uFogR.y-uFogR.x), 0.0, 1.0);
         c = mix(c, fc, f*f*(3.0-2.0*f)*(1.0-clamp(vE-0.5,0.0,0.5)));
         o = vec4(c, vA);
       }`);

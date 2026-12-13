@@ -88,20 +88,34 @@ module.exports = function seedSling(wss, bluu) {
   const near = (p, x, z, d) => Math.hypot(p.x - x, p.z - z) <= d;
   const refresh = (p) => { if (p.room) broadcast(p.room, { k: 'pinfo', p: pinfo(p) }); };
 
-  /* ---------- throwing ---------- */
+  /* ---------- throwing: 'throw' launches (power, perfect streak, rings), 'land' lands and rolls ---------- */
   function doThrow(p, m) {
     const P = p.prof, t = now(), tid = int(m.tid, 0, 1e9);
-    // the client asks again if it hasn't heard back in 3 s: answer a repeat with the same result, never a second roll
+    // the client asks again if it hasn't heard back in 3 s: a repeat gets the same answer, never a second throw
+    if (tid && p.flight && p.flight.tid === tid) return send(p, p.flight.go);
     if (tid && tid === p.lastTid && p.lastRes) return send(p, p.lastRes);
-    if (t - p.lastThrow < 2500) return send(p, { k: 'deny', why: 'cooldown', tid });
+    if (t - p.lastThrow < SS.COOLDOWN) return send(p, { k: 'deny', why: 'cooldown', tid });
     if (!SS.onStrip(p.x, p.z) && t > p.grace) return send(p, { k: 'deny', why: 'strip', tid });
     if (p.bar >= 0) { p.bar = -1; refresh(p); }   // throwing means you've let go of the bar
+    if (p.flight) land(p, { tid: p.flight.tid, hits: [] });   // a seed still in the air lands where it was going
     p.lastThrow = t;
-    const acc = Math.max(0, Math.min(1, num(m.acc)));
-    const lucky = !!m.lucky && P.lucky > 0; if (lucky) P.lucky--;
-    let dist = SS.distOf(SS.throwPower(acc, P.strength)) * (0.96 + Math.random() * 0.08);
-    dist = Math.max(4, Math.min(SS.CANYON - 3, dist));
-    const zone = SS.zoneAt(dist), L = luckParts(p, zone, lucky);
+    const acc = Math.max(0, Math.min(1, num(m.acc))), perfect = acc >= SS.PERFECT, streak = p.streak || 0;
+    const combo = perfect ? SS.comboMult(streak) : 1; p.streak = perfect ? streak + 1 : 0;
+    const lucky = !!m.lucky && P.lucky > 0; if (lucky) { P.lucky--; push(p); }
+    let base = SS.distOf(SS.throwPowerFull(acc, P.strength, streak)) * (0.96 + Math.random() * 0.08);
+    base = +Math.max(4, Math.min(SS.CANYON - 3, base)).toFixed(2);
+    const rings = SS.makeRings(Math.random, base);
+    const go = { k: 'go', tid, dist: base, rings, perfect, combo, streak: p.streak };
+    p.flight = { tid, base, rings, lucky, at: t, go }; send(p, go);
+  }
+  function land(p, m) {
+    const f = p.flight, tid = int(m.tid, 0, 1e9);
+    if (!f) { if (tid && tid === p.lastTid && p.lastRes) send(p, p.lastRes); return; }
+    if (tid !== f.tid) return;
+    p.flight = null;
+    const P = p.prof, hits = [...new Set((Array.isArray(m.hits) ? m.hits : []).map(h => int(h, -1, 99)))].filter(h => h >= 0 && h < f.rings.length).sort((a, b) => a - b);
+    const dist = +Math.max(4, Math.min(SS.CANYON - 3, SS.flightPath(f.base, f.rings, hits).dist)).toFixed(2);
+    const zone = SS.zoneAt(dist), L = luckParts(p, zone, f.lucky);
     const luck = L.seed * L.zone * L.free * L.event * L.lucky * L.index;
     let pm;
     if (p.force) { pm = p.force; p.force = null; } else pm = SS.roll(luck, zone);
@@ -115,10 +129,10 @@ module.exports = function seedSling(wss, bluu) {
     if (P.inv.length >= SS.INV_MAX) { sold = SS.sellPrice(pid, bits); P.money += sold; }
     else { u = P.uid++; P.inv.push({ u, p: pid, m: bits, lk: d.total >= 1e6 }); }
     push(p);
-    const res = { k: 'res', tid, p: pid, m: bits, zone, dist: +dist.toFixed(2), u, sold, first, newVariant, luck, lucky };
+    const res = { k: 'res', tid, p: pid, m: bits, zone, dist, hits: hits.length, u, sold, first, newVariant, luck, lucky: f.lucky };
     p.lastTid = tid; p.lastRes = res; send(p, res);
     const r = p.room, tier = SS.cutTier(d);
-    if (r) broadcast(r, { k: 'othrow', id: p.id, dist: +dist.toFixed(2), p: pid, m: bits }, p);
+    if (r) broadcast(r, { k: 'othrow', id: p.id, dist, p: pid, m: bits }, p);
     if (r && (d.rar.i >= SS.RAR.Epic.i || d.total >= 1e4)) feed(r, '🌱 ' + p.name + ' found ' + d.name + ' (' + SS.odds(d.total) + ') in ' + SS.ZONES[zone].name + '!', d.rar.col);
     if (tier >= 2) everyone({ k: 'flex', name: p.name, p: pid, m: bits, zone });
   }
@@ -262,6 +276,7 @@ module.exports = function seedSling(wss, bluu) {
       broadcast(r, { k: 's', p: [...r.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +(p.yaw || 0).toFixed(2), p.mv ? 1 : 0, p.st || 0]) });
       for (const p of r.players.values()) {
         const P = p.prof;
+        if (p.flight && t - p.flight.at > 40000) land(p, { tid: p.flight.tid, hits: [] });
         if (earn && P.ips > 0) { P.money += P.ips * dt * moneyMult(); p.dirty = true; if (tickN % 20 < 10) send(p, { k: 'm', money: P.money }); }
         if (p.dirty && t - (p.lastSave || 0) > 20000) { p.lastSave = t; save(p); }
       }
@@ -278,7 +293,7 @@ module.exports = function seedSling(wss, bluu) {
       const t = now(); if (t - p.rateT > 1000) { p.rateT = t; p.rate = 0; } if (++p.rate > 60) return;
       try { await handle(p, m); } catch (e) { console.log('Seed Sling error', e.message); }
     });
-    ws.on('close', () => { leave(p); if (p.ready) save(p); });
+    ws.on('close', () => { if (p.flight) land(p, { tid: p.flight.tid, hits: [] }); leave(p); if (p.ready) save(p); });
   });
   async function handle(p, m) {
     if (m.t === 'hello') {
@@ -303,6 +318,7 @@ module.exports = function seedSling(wss, bluu) {
         p.x = x; p.z = z; p.yaw = num(m.yaw); p.mv = !!m.mv; p.st = int(m.st, 0, 3); return;
       }
       case 'throw': doThrow(p, m); return;
+      case 'land': land(p, m); return;
       case 'rep': rep(p); return;
       case 'dev': dev(p, m); return;
       default: act(p, m);

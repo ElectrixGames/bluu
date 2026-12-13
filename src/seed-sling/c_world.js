@@ -181,7 +181,7 @@ function envAt(z, t) {
   const Z = SS.ZONES[zi]; if (zi < SS.ZONES.length - 1 && z > Z.e - 30) k = (z - (Z.e - 30)) / 30;
   const a = ENVS[zi], b = ENVS[Math.min(SS.ZONES.length - 1, zi + 1)], m = (x, y) => Array.isArray(x) ? mix3(x, y, k) : lerp(x, y, k);
   const e = {}; for (const key in a) e[key] = m(a[key], b[key]);
-  e.sun = SUN; e.fogR = QUALITY.low ? [55, 200] : [70, 270]; e.zone = zi;
+  e.sun = SUN; e.fogR = QUALITY.low ? [60, 205] : [85, 295]; e.zone = zi;
   // the next zone's colours, glowing at the far end of the canyon to pull you onward
   const nz = SS.ZONES[zi + 1]; e.next = nz ? ENVS[zi + 1].hor : e.hor; e.nextZ = nz ? nz.s : 1e6; e.nextK = nz ? 0.6 : 0;
   if (SS.ZONES[zi].glitch && Math.random() < 0.03) { e.top = C('#ff2ad8'); e.hor = C('#2affff'); }

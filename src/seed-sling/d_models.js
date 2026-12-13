@@ -51,9 +51,10 @@ function drawAvatar(o) {
   const sw = o.run || 0, ph = o.phase || 0;
   let leg = Math.sin(ph) * 0.8 * sw, armL = -Math.sin(ph) * 0.7 * sw, armR = -armL, legL = leg, legR = -leg;
   let lift = Math.abs(Math.cos(ph)) * 0.06 * sw;
-  if (o.pose === 'throw') { const k = o.k || 0; armR = k < 0.5 ? lerp(0, 2.8, k / 0.5) : lerp(2.8, -1.2, (k - 0.5) / 0.5); armL = -0.5; }
+  // the overhand throw: the arm swings back and up behind you, then whips over the top and down in front
+  if (o.pose === 'throw') { const k = o.k || 0; armR = k < 0.5 ? lerp(0, -2.5, Math.sin(k / 0.5 * Math.PI / 2)) : lerp(3.78, 1.0, Math.pow((k - 0.5) / 0.5, 0.6)); armL = k < 0.5 ? lerp(0, 1.1, k / 0.5) : lerp(1.1, -0.4, (k - 0.5) / 0.5); legL = 0.35 * Math.min(1, k * 2); legR = -0.25 * Math.min(1, k * 2); }
   if (o.pose === 'cheer') { armL = armR = Math.PI * 0.9 + Math.sin(o.t * 12) * 0.2; }
-  base = R3.mul(base, R3.t(0, lift, 0));
+  base = R3.mul(base, R3.t(0, lift, 0)); if (o.lean) base = R3.mul(base, R3.rx(-o.lean));
   limb(base, -0.17, 0.76, 0, 0.32, 0.76, 0.34, legL, pants, 0, a); limb(base, 0.17, 0.76, 0, 0.32, 0.76, 0.34, legR, pants, 0, a);
   part(base, -0.17, 0.05, -0.04, 0.34, 0.12, 0.42, '#2a2a2a', 0, a); part(base, 0.17, 0.05, -0.04, 0.34, 0.12, 0.42, '#2a2a2a', 0, a);
   part(base, 0, 1.1, 0, 0.7, 0.7, 0.38, shirt, 0, a);

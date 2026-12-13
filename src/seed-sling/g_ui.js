@@ -18,8 +18,17 @@ const mutCol = (k) => SS.MUTS.find(m => m.k === k).col;
 const nameHtml = (d) => d.muts.map(k => `<span style="color:${mutCol(k)}">${k}</span> `).join('') + esc(d.plant.name);
 
 /* ---------- version and "what's new" ---------- */
-const VERSION = '1.1';
+const VERSION = '1.2';
 const NEWS = [
+  ['1.2', [
+    '🏃 Your character runs up the strip and winds up a big overhand throw.',
+    '🌟 Hit the gold PERFECT band at the top of the meter for +25% power. Perfects in a row build a combo, up to x1.5!',
+    '💫 Boost rings float in the canyon: steer through them (hold left/right, or A/D) for a speed burst and extra distance.',
+    '📏 A distance counter, speed lines, a glowing trail and a slow-motion beat with a colour wash as you enter each zone.',
+    '🌱 Seeds bounce and dig in, plants grow in three pops, and Rare or better finds build up with a beam of light before the odds slam in.',
+    '🎵 Background music that changes with every zone (toggle it with 🎵), and new sounds for everything.',
+    '⚡ After 50 throws, turn on Fast throw in Settings for a 2-second throw loop.',
+  ]],
   ['1.1', [
     '💪 The pull-up bar has a new camera: you can see yourself pull up until your chin clears the bar.',
     '🎯 Throwing is more reliable. Tap, click or Space always throws, and if the connection drops you\'ll see "Reconnecting…" instead of nothing.',
@@ -182,6 +191,10 @@ $('panelX').onclick = closePanel; $('panel').addEventListener('pointerdown', (e)
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => togglePanel(b.dataset.p));
 $('detailsBtn').onclick = () => togglePanel('details'); $('setBtn').onclick = () => togglePanel('settings'); $('slotInv').onclick = () => togglePanel('plants');
 $('freeBtn').onclick = () => { SFX.init(); send({ t: 'freeLuck' }); };
+$('musBtn').onclick = () => { SFX.init(); G.settings.musicOff = !G.settings.musicOff; Music.setOn(!G.settings.musicOff); musIcon(); saveSettings(); };
+const musIcon = () => { $('musBtn').textContent = G.settings.musicOff ? '🔇' : '🎵'; $('musBtn').style.opacity = G.settings.musicOff ? 0.6 : 1; };
+Music.on = !G.settings.musicOff; Music.vol = G.settings.music == null ? 0.5 : G.settings.music; musIcon();
+$('skipBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (G.mode === 'fly') G.fly.skip = true; });
 $('slotLucky').onclick = () => { const P = G.prof; if (!P) return; if (!P.lucky) return toast('No Lucky Throws yet. Get them from Daily Rewards!'); send({ t: 'useLucky', on: !P.useLucky }); };
 $('prompt').onclick = usePrompt;
 $('tapBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); tapRep(); });
@@ -239,6 +252,8 @@ function refreshPanel() {
   }
   if (id === 'settings') {
     h += `<div class="opt"><span>🔊 Sound</span><input type="range" min="0" max="1" step="0.05" value="${G.settings.sfx}" oninput="G.settings.sfx=+this.value;SFX.setVol(+this.value);saveSettings()"></div>`;
+    h += `<div class="opt"><span>🎵 Music</span><input type="range" min="0" max="1" step="0.05" value="${G.settings.music == null ? 0.5 : G.settings.music}" oninput="G.settings.music=+this.value;Music.setVol(+this.value);saveSettings()"></div>`;
+    h += P.throws >= SS.FAST_AFTER ? `<div class="opt"><span>⚡ Fast throw (the whole throw takes about 2 seconds; Rare and better still get their full moment)</span><button class="tg ${G.settings.fast ? 'on' : ''}" onclick="G.settings.fast=!G.settings.fast;saveSettings();refreshPanel()"></button></div>` : `<div class="opt" style="opacity:.55"><span>⚡ Fast throw unlocks after ${SS.FAST_AFTER} throws (${P.throws}/${SS.FAST_AFTER})</span></div>`;
     h += `<div class="opt"><span>🐢 Low graphics (smoother on Chromebooks and phones)</span><button class="tg ${QUALITY.low ? 'on' : ''}" onclick="setLowGraphics(!QUALITY.low);G.settings.low=QUALITY.low;saveSettings();refreshPanel()"></button></div>`;
     h += `<div class="opt" style="${QUALITY.low ? 'opacity:.5' : ''}"><span>🌗 Shadows${QUALITY.low ? ' (off in Low graphics)' : ''}</span><button class="tg ${QUALITY.shadows && !QUALITY.low ? 'on' : ''}" onclick="QUALITY.shadows=!QUALITY.shadows;G.settings.shadows=QUALITY.shadows;saveSettings();refreshPanel()" ${QUALITY.low ? 'disabled' : ''}></button></div>`;
     h += `<div class="opt"><span>🖱️ Camera speed</span><input type="range" min="0.3" max="2" step="0.1" value="${G.settings.sens || 1}" oninput="G.settings.sens=+this.value;saveSettings()"></div>`;
@@ -275,11 +290,13 @@ function showReveal(res) {
   const d = SS.describe(res.p, res.m), tier = SS.cutTier(d), P = G.prof;
   const free = P && P.garden.some(g => !g) && res.u != null;
   $('reveal').innerHTML = `<div class="card"><div id="rvRar" class="ol rar-${d.rar.k}" style="color:${d.rar.col}">${d.rar.k.toUpperCase()}</div><div id="rvName" class="ol3 ${tier >= 2 ? 'rar-' + d.rar.k : ''}" style="color:#fff">${esc(d.name.toUpperCase())}</div>${res.first ? '<div id="rvNew" class="ol">NEW!</div>' : res.newVariant ? '<div id="rvNew" class="ol" style="color:#a05aff">NEW VARIANT!</div>' : ''}${d.muts.length ? `<div id="rvMuts">${d.muts.map(k => `<span class="ol" style="background:${mutCol(k)}">${k} x${SS.MUTS.find(m => m.k === k).v}</span>`).join('')}</div>` : ''}<div id="rvIps" class="ol">${SS.money(d.value)}/s</div><div id="rvOdds" class="ol3" style="color:${d.total >= 1e3 ? '#ffd24a' : '#fff'}">${SS.odds(d.total).toUpperCase()}</div></div>
-    <div id="rvNote" class="ol">${res.sold ? 'Your inventory was full, so it was sold for ' + SS.money(res.sold) + '.' : 'Landed in ' + SS.ZONES[res.zone].name + ' (' + SS.ZONES[res.zone].luck + 'x zone luck) · ' + Math.round(res.dist) + ' m · GO BACK keeps it'}</div>
+    <div id="rvNote" class="ol">${res.sold ? 'Your inventory was full, so it was sold for ' + SS.money(res.sold) + '.' : 'Landed in ' + SS.ZONES[res.zone].name + ' (' + SS.ZONES[res.zone].luck + 'x zone luck) · ' + Math.round(res.dist) + ' m' + (res.hits ? ' · ' + res.hits + ' boost ring' + (res.hits > 1 ? 's' : '') : '') + ' · GO BACK keeps it'}</div>
     <div id="rvBtns">${res.u != null ? `<button class="gb pink ol" id="rvSell">SELL ${SS.money(SS.sellPrice(res.p, res.m))}</button>` : ''}${free ? '<button class="gb green ol" id="rvPlant">PLANT IT</button>' : ''}<button class="gb ol" id="rvBack">GO BACK</button></div>`;
   $('reveal').classList.remove('hide'); document.body.classList.add('revealing');
   if ($('rvSell')) $('rvSell').onclick = () => revealGo('sell'); if ($('rvPlant')) $('rvPlant').onclick = () => revealGo('plant'); $('rvBack').onclick = () => revealGo(false);
-  SFX.play('reveal' + Math.min(2, tier)); if (res.first) setTimeout(() => SFX.play('new'), 300);
+  SFX.play('rar', d.rar.i); if (res.first) setTimeout(() => SFX.play('new'), 300);
+  if (d.rar.i >= SS.RAR.Rare.i) { $('rvOdds').classList.add('slam'); setTimeout(() => SFX.play('slam', 0.6), 350); }
+  if (d.rar.i >= SS.RAR.Epic.i) vibrate([30, 40, 30]);
   G.revealRes = res; G.revealAt = performance.now();
 }
 function revealGo(what) {
@@ -293,8 +310,8 @@ window.devCut = (tier) => {   // dev only: play a cutscene where you stand, noth
   closePanel(); const want = tier === 3 ? 1e9 : tier === 2 ? 4.2e6 : 25000;
   let p = SS.PLANTS[0]; for (const q of SS.PLANTS) if (q.odds <= want) p = q;
   const m = tier === 2 ? SS.MUTS[4].bit : 0, d = SS.describe(p.id, m);
-  G.fly = { p: p.id, m, zone: 0, dist: 14, u: null, d, lx: 0 }; G.sprout = { x: 0, z: 14, t: 1.8, d, res: G.fly, done: true, tagged: true };
-  G.mode = 'cut'; Cut.play(d, tier, () => showReveal(G.fly));
+  G.fly = null; G.sprout = { x: 0, z: 14, t: 1.8, d, res: { p: p.id, m, zone: 0, dist: 14, u: null }, done: true, tagged: true };
+  G.mode = 'cut'; Cut.play(d, tier, () => showReveal(G.sprout.res));
 };
 
 /* ---------- cutscenes for big pulls: 1 = beams and a shockwave, 2 = glitch, 3 = mega rainbow ---------- */
@@ -365,8 +382,12 @@ function drawWorld(dt, t) {
   if (inHub || G.mode === 'aim' || G.mode === 'wind') {
     const o = { id: G.myId, name: G.name, x: me.x, y: 0, z: me.z, yaw: me.yaw, run: G.mode === 'walk' ? me.run : 0, phase: me.phase, t };
     if (G.mode === 'aim') o.seed = G.prof ? G.prof.seeds.eq : 0;
-    if (G.mode === 'wind') { o.pose = 'throw'; o.k = Math.min(1, G.modeT / 0.35); }
-    if (['fly', 'sprout', 'reveal', 'cut'].includes(G.mode)) { o.pose = 'throw'; o.k = 1; }
+    if (G.mode === 'wind') {   // run up the strip holding the seed, then a big overhand throw
+      const w = G.wind; o.seed = w.released ? null : (G.prof ? G.prof.seeds.eq : 0);
+      if (G.modeT < w.runT) { o.run = 1; o.phase = me.phase; o.lean = 0.25; }
+      else { o.pose = 'throw'; o.k = clamp((G.modeT - w.runT) / w.throwT, 0, 1); o.lean = o.k > 0.5 ? (o.k - 0.5) * 0.7 : -o.k * 0.3; }
+    }
+    if (['fly', 'land', 'sprout', 'reveal', 'cut'].includes(G.mode)) { o.pose = 'throw'; o.k = 1; o.lean = 0.3; }
     if (G.mode === 'bar') {   // each rep: pull up fast until the chin clears the bar, then lower slowly
       const a = G.bar.anim == null ? 9 : G.bar.anim; G.bar.anim = a + dt;
       const k = a < 0.13 ? Math.sin(a / 0.13 * Math.PI / 2) : Math.max(0, 1 - (a - 0.13) / 0.32);
@@ -387,9 +408,15 @@ function drawWorld(dt, t) {
     // money floating up from your garden now and then
     if (P && P.ips > 0 && Math.random() < dt * 0.8) { const pl = H.plots[G.plot]; puff(pl.x + (Math.random() - 0.5) * 12, 1, pl.z + (Math.random() - 0.5) * 6, 1, '#4fe08a', { sp: 0.3, up: 0.4, life: 1.2, size: 0.25, grav: -2, emit: 0.4 }); }
   }
-  // your seed in the air, and the plant growing where it landed
-  if (G.mode === 'fly' && G.fly.pos) { const p = G.fly.pos; drawSeedAt(R3.t(p.x, p.y, p.z), G.prof.seeds.eq, 1.6, t * 2); }
-  if (G.sprout) { const s = G.sprout, k = clamp((s.t - 0.35) / 1.1, 0, 1); drawPlant(s.x, 0, s.z, s.d.plant.id, s.res.m, t, G.mode === 'sprout' ? k : 1, 0); if (G.mode === 'sprout' && k > 0 && k < 1 && Math.random() < 0.5) puff(s.x, 0.2, s.z, 2, [SS.ZONES[s.res.zone].gnd, '#ffffff'], { sp: 3, life: 0.5, size: 0.2, grav: 8 }); }
+  // your seed in the air (spinning, with a glowing trail and the boost rings ahead), landing, and the plant growing
+  if ((G.mode === 'fly' || G.mode === 'land') && G.fly && G.fly.pos) drawFlight(G.fly, t, dt);
+  if (G.sprout) {
+    const s = G.sprout, g = G.mode === 'sprout' ? growAt(s.t) : 1;
+    drawPlant(s.x, 0, s.z, s.d.plant.id, s.res.m, t, g, 0);
+    if (G.mode === 'sprout' && g < 1 && Math.random() < 0.4) puff(s.x, 0.2, s.z, 2, [SS.ZONES[s.res.zone].gnd, '#ffffff'], { sp: 3, life: 0.5, size: 0.2, grav: 8 });
+    drawGroundRing(s, t);
+    if (s.beam > 0) drawBeam(s, t);
+  }
   // other players' seeds flying down the canyon
   for (const f of G.flyers) {
     const u = Math.min(1, f.t / f.T), x = lerp(f.x, f.lx, u), y = lerp(2, 0.3, u) + 4 * Math.min(70, 6 + f.dist * 0.16) * u * (1 - u), zz = lerp(f.z, f.dist, u);
@@ -401,6 +428,67 @@ function drawWorld(dt, t) {
   GL.frame(cam, env, vis, t);
 }
 
+/* ---------- the flight: seed, trail, rings ---------- */
+const RING_COL = hex('#7af0ff'), RING_HIT = hex('#ffe066');
+function drawFlight(f, t, dt) {
+  const p = f.pos, S = SS.SEEDS[G.prof.seeds.eq], tc = C(S.col), ta = C(S.acc);
+  // the spinning seed
+  const spin = G.mode === 'fly' ? f.spin : 0;
+  drawSeedAt(R3.mul(R3.t(p.x, p.y, p.z), R3.mul(R3.rx(spin), R3.rz(spin * 0.6))), G.prof.seeds.eq, 1.6, 0);
+  // a glowing trail in the seed's colours
+  if (G.mode === 'fly') for (let i = 0; i < f.trail.length - 1; i++) {
+    const q = f.trail[i], k = i / f.trail.length, s = 0.08 + k * 0.28 + f.boostT * 0.15;
+    P(R3.mul(R3.t(q.x, q.y, q.z), R3.mul(R3.ry(i * 0.7 + t * 3), R3.s(s, s, s))), i % 2 ? tc : ta, 1, 0.15 + k * 0.6);
+  }
+  // the boost rings still ahead: a square of glowing blocks, spinning slowly; pop in as you get close
+  for (let k = f.done; k < f.path.rings.length; k++) {
+    const r = f.path.rings[k], ahead = r.z - p.z; if (ahead > 110 || ahead < -2) continue;
+    const pop = clamp((110 - ahead) / 18, 0, 1), R = SS.RING_R * easeOutBack(pop), n = 14, near = Math.abs(f.x - r.x) < SS.RING_R;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + t * 1.2, bx = r.x + Math.cos(a) * R, by = r.y + Math.sin(a) * R;
+      P(R3.mul(R3.t(bx, by, r.z), R3.mul(R3.rz(a), R3.s(0.34, 0.5, 0.34))), near ? RING_HIT : RING_COL, 1, 0.9);
+    }
+    if (pop > 0.5 && Math.random() < 0.3) puff(r.x + (Math.random() - 0.5) * R * 2, r.y + (Math.random() - 0.5) * R * 2, r.z, 1, ['#7af0ff', '#ffffff'], { sp: 0.4, life: 0.6, size: 0.12, emit: 1, grav: 0 });
+  }
+}
+// the rarity's colour lights up the ground in a ring that spreads out from the plant
+function drawGroundRing(s, t) {
+  const k = clamp((s.t - 0.82) / 0.6, 0, 1); if (k <= 0) return;
+  const col = C(s.d.rar.col), R = 0.6 + easeOutBack(k) * (1.6 + s.d.rar.i * 0.35), n = 22, a0 = s.d.rar.i >= 2 ? 0.75 : 0.55 * (1 - k * 0.5);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; P(R3.mul(R3.t(s.x + Math.cos(a) * R, 0.04, s.z + Math.sin(a) * R), R3.mul(R3.ry(-a), R3.s(0.3, 0.06, R * 0.3))), col, 1, a0); }
+}
+// a beam of light shooting up in the rarity's colour, brighter and wider the rarer
+function drawBeam(s, t) {
+  const col = C(s.d.rar.col), k = s.beam, r = s.d.rar.i, w = (0.5 + r * 0.25) * (0.4 + k * 0.8), h = 60 * Math.min(1, k * 3);
+  P(R3.mul(R3.t(s.x, h / 2, s.z), R3.mul(R3.ry(t * 0.8), R3.s(w, h, w))), col, 1, 0.35 + 0.3 * k);
+  P(R3.mul(R3.t(s.x, h / 2, s.z), R3.mul(R3.ry(-t * 1.3), R3.s(w * 0.45, h, w * 0.45))), [1, 1, 1], 1, 0.5 + 0.4 * k);
+  if (Math.random() < 0.6) puff(s.x + (Math.random() - 0.5) * w, Math.random() * 3, s.z + (Math.random() - 0.5) * w, 1, [s.d.rar.col, '#ffffff'], { sp: 0.5, life: 1.2, size: 0.18, emit: 1, grav: -8 });
+}
+/* ---------- screen effects: flash, colour wash, darkening, speed lines ---------- */
+function flash(col, a) { const f = $('flash'); f.style.transition = 'none'; f.style.background = col || '#fff'; f.style.opacity = a == null ? 0.7 : a; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }); }
+function wash(col) { const w = $('wash'); w.style.transition = 'none'; w.style.background = `radial-gradient(circle at 50% 50%,transparent 20%,${col})`; w.style.opacity = 0.75; requestAnimationFrame(() => { w.style.transition = 'opacity 1.1s'; w.style.opacity = 0; }); }
+function dark(a) { $('dark').style.opacity = a; }
+const FX = { cv: null, x: null, lines: [] };
+function drawFx(dt) {
+  if (!FX.cv) { FX.cv = $('fx'); FX.x = FX.cv.getContext('2d'); }
+  const cv = FX.cv, x = FX.x, w = innerWidth, h = innerHeight, f = G.fly, on = G.mode === 'fly' && f && !QUALITY.low;
+  if (!on) { if (FX.was) { x.clearRect(0, 0, cv.width, cv.height); FX.was = false; FX.lines.length = 0; } return; }
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  FX.was = true; x.clearRect(0, 0, w, h);
+  // speed lines streaming out from the middle: more and longer when going fast or boosting
+  const sp = (f.fast || f.skip ? 1 : 0.45) + f.boostT * 1.2, n = Math.round(10 + sp * 26);
+  while (FX.lines.length < n) FX.lines.push({ a: Math.random() * Math.PI * 2, r: 0.25 + Math.random() * 0.4, v: 0.8 + Math.random() * 1.4, l: 0.05 + Math.random() * 0.12 });
+  if (FX.lines.length > n) FX.lines.length = n;
+  const cx = w / 2, cy = h * 0.45, R = Math.hypot(w, h) / 2;
+  x.lineCap = 'round';
+  for (const L of FX.lines) {
+    L.r += dt * L.v * (0.6 + sp); if (L.r > 1.1) { L.r = 0.25 + Math.random() * 0.2; L.a = Math.random() * Math.PI * 2; }
+    const r0 = L.r * R, r1 = (L.r + L.l * (0.6 + sp)) * R, al = Math.min(0.55, (L.r - 0.25) * 1.2) * Math.min(1, sp);
+    x.strokeStyle = f.boostT > 0.1 ? `rgba(160,240,255,${al})` : `rgba(255,255,255,${al})`; x.lineWidth = 2 + L.v;
+    x.beginPath(); x.moveTo(cx + Math.cos(L.a) * r0, cy + Math.sin(L.a) * r0); x.lineTo(cx + Math.cos(L.a) * r1, cy + Math.sin(L.a) * r1); x.stroke();
+  }
+}
+
 /* ---------- main loop ---------- */
 let last = performance.now(), sendT = 0;
 function loop(now) {
@@ -409,20 +497,26 @@ function loop(now) {
   if (G.started) {
     G.modeT += dt;
     if (G.mode === 'walk') moveMe(dt);
-    if (G.mode === 'aim') { G.aim.t += dt; $('meterMark').style.top = ((1 - meterPos()) * 100) + '%'; }
-    if (G.mode === 'wind' && G.modeT > 0.32 && G.fly) beginFlight();
+    if (G.mode === 'aim') {   // the marker waits at the bottom until you can throw again
+      const ready = throwReady(); if (ready) G.aim.t += dt; else G.aim.t = 0;
+      $('meter').classList.toggle('wait', !ready); $('meterMark').style.top = ((1 - meterPos()) * 100) + '%';
+    }
+    if (G.mode === 'wind') updateWind(dt);
     watchThrow();
     if (G.mode === 'fly') updateFly(dt);
+    if (G.mode === 'land') updateLand(dt);
     if (G.mode === 'sprout') updateSprout(dt);
     updateOthers(dt);
     if (G.prof && G.prof.ips > 0) G.prof.money += G.prof.ips * dt * moneyMult();   // ticking up between the server's updates
-    sendT -= dt; if (sendT <= 0 && G.ready) { sendT = 0.1; send({ t: 'p', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), yaw: +G.me.yaw.toFixed(2), mv: G.me.run > 0.1 ? 1 : 0, st: ['aim', 'wind', 'fly', 'sprout', 'reveal', 'cut'].includes(G.mode) ? 1 : 0 }); }
+    sendT -= dt; if (sendT <= 0 && G.ready) { sendT = 0.1; send({ t: 'p', x: +G.me.x.toFixed(2), z: +G.me.z.toFixed(2), yaw: +G.me.yaw.toFixed(2), mv: G.me.run > 0.1 ? 1 : 0, st: ['aim', 'wind', 'fly', 'land', 'sprout', 'reveal', 'cut'].includes(G.mode) ? 1 : 0 }); }
     $('touch').classList.toggle('hide', !(IS_TOUCH && G.mode === 'walk' && !G.panel));
     hudTick(dt);
   } else { G.camYaw += dt * 0.08; G.me.yaw = G.camYaw + Math.PI; }
   Cut.update(dt); perfTick(now);
+  { const fl = G.mode === 'wind' || G.mode === 'fly' || G.mode === 'land'; if (fl !== G._flyCls) { G._flyCls = fl; document.body.classList.toggle('flying', fl); } }
   try { drawWorld(dt, t); } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); } }
   if (G.started) labels(dt);
+  drawFx(dt);
   spinShop(t, dt);
 }
 // hold 60fps: if frames run slow for a few seconds, render at a slightly lower resolution (and suggest Low graphics once)

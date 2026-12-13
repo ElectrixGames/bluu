@@ -124,6 +124,35 @@
   const strengthFor = (d) => (Math.pow(d / 38, 1 / 0.34) - 1) * 100;  // strength needed to reach distance d with a perfect throw
   const repsNeed = (lvl) => Math.ceil(3 * Math.pow(1.35, lvl - 1));
 
+  /* ---------- the meter's PERFECT zone and perfect streaks ---------- */
+  const PERFECT = 0.93, PERFECT_BOOST = 1.25;                         // the gold band at the top of the meter: +25% power
+  const comboMult = (streak) => Math.min(1.5, 1 + 0.1 * streak);     // perfects in a row before this one: x1.1, x1.2 … x1.5
+  const throwPowerFull = (acc, strength, streak) => throwPower(acc, strength) * (acc >= PERFECT ? PERFECT_BOOST * comboMult(streak) : 1);
+
+  /* ---------- the flight: an arc down the canyon, extended by boost rings ---------- */
+  // The server picks the base distance and where the rings float; the client steers the seed left and right and
+  // reports which rings it flew through; both sides then work out the same path (and so the same landing spot).
+  const LAUNCH = { z: -1, y: 2.2 }, RING_BONUS = 0.08, RING_R = 2.2;
+  const arcH = (len) => Math.min(70, 6 + len * 0.16);
+  // rings sit on the arc at fraction f of the way, at sideways position x
+  function makeRings(rnd, base) {
+    const n = base < 22 ? 0 : base < 60 ? 1 : base < 150 ? 2 : base < 400 ? 3 : 4, out = [];
+    for (let i = 0; i < n; i++) out.push({ f: +(0.2 + (i + 0.15 + rnd() * 0.7) * (0.6 / n)).toFixed(3), x: +((rnd() - 0.5) * 9).toFixed(2) });
+    return out;
+  }
+  // hits: indexes of rings flown through, in order. Each hit starts a new, longer arc from that ring.
+  function flightPath(base, rings, hits) {
+    const segs = [{ z0: LAUNCH.z, y0: LAUNCH.y, z1: base, H: arcH(base - LAUNCH.z), f0: 0 }], pts = [];
+    for (let k = 0; k < rings.length; k++) {
+      const s = segs[segs.length - 1], r = rings[k], u = Math.max(0.02, (r.f - s.f0) / (1 - s.f0));
+      const pt = { z: s.z0 + (s.z1 - s.z0) * u, y: s.y0 + (0.3 - s.y0) * u + 4 * s.H * u * (1 - u), x: r.x, seg: segs.length - 1, u };
+      pts.push(pt);
+      if (hits.indexOf(k) >= 0) { const z1 = Math.min(CANYON - 3, s.z1 + base * RING_BONUS); segs.push({ z0: pt.z, y0: pt.y, z1, H: Math.min(40, 2 + (z1 - pt.z) * 0.1), f0: r.f, boost: 1 }); }
+    }
+    return { segs, rings: pts, dist: segs[segs.length - 1].z1 };
+  }
+  const segPos = (s, u) => ({ z: s.z0 + (s.z1 - s.z0) * u, y: s.y0 + (0.3 - s.y0) * u + 4 * s.H * u * (1 - u) });
+
   /* ---------- seeds (bought once, kept forever) ---------- */
   const S = (name, luck, cost, col, acc, shape) => ({ name, luck, cost, col, acc, shape });
   const SEEDS = [
@@ -214,5 +243,6 @@
   // money per second from a garden
   function incomeOf(garden) { let s = 0; for (const g of garden || []) if (g) s += valueOf(g.p, g.m); return s; }
 
-  return { HUB, onStrip, slotPos, fmt, money, parseNum, odds, RARITIES, RAR, PLANTS, MUTS, mutNames, ZONES, CANYON, zoneAt, powerOf, throwPower, distOf, strengthFor, repsNeed, SEEDS, SLOTS0, SLOTS_MAX, slotCost, INV_MAX, FREE_LUCK, LUCKY_THROW, EVENTS, DAILY, INDEX_STEPS, indexFound, indexBonus, describe, valueOf, sellPrice, cutTier, roll, incomeOf };
+  return { HUB, onStrip, slotPos, fmt, money, parseNum, odds, RARITIES, RAR, PLANTS, MUTS, mutNames, ZONES, CANYON, zoneAt, powerOf, throwPower, distOf, strengthFor, repsNeed,
+    PERFECT, PERFECT_BOOST, comboMult, throwPowerFull, LAUNCH, RING_BONUS, RING_R, arcH, makeRings, flightPath, segPos, FAST_AFTER: 50, COOLDOWN: 1800, SEEDS, SLOTS0, SLOTS_MAX, slotCost, INV_MAX, FREE_LUCK, LUCKY_THROW, EVENTS, DAILY, INDEX_STEPS, indexFound, indexBonus, describe, valueOf, sellPrice, cutTier, roll, incomeOf };
 });
