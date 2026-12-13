@@ -77,6 +77,11 @@ function onMsg(m) {
     case 'event': setEvent(m.ev); if (m.nextEv != null) { G.nextEv = m.nextEv; G.nextEvAt = performance.now(); } break;
     case 'flex': flexBanner(m); break;
     case 'top': G.top = m.top; break;
+    case 'hatch': hatchShow(m); break;
+    case 'ach': achShow(m.i); break;
+    case 'qdone': SFX.play('new'); toast((m.week ? '📆 Weekly quest' : '📜 Quest') + ' complete: ' + m.text + '! Claim it in Quests.'); renderHUD(); break;
+    case 'reborn': rebornShow(m.rb); break;
+    case 'away': G.awayMoney = m.amt; awayShow(); break;
     case 'tp': if (G.mode === 'walk') { G.me.x = m.x; G.me.z = m.z; } break;   // mid-throw the client owns the camera; the server only checks the strip
   }
 }
@@ -115,12 +120,15 @@ const evLeft = () => G.ev ? G.ev.t - (performance.now() - G.evAt) / 1000 : 0;
 const boostLeft = (k) => G.prof ? Math.max(0, ((G.prof.boosts[k] || 0) - nowS()) / 1000) : 0;
 // every luck multiplier (the zone one comes from where the seed lands)
 function luckParts(lucky) {
-  const P = G.prof; if (!P) return { seed: 1, free: 1, event: 1, lucky: 1, index: 1 };
-  return { seed: SS.SEEDS[P.seeds.eq].luck, free: boostLeft('luck') > 0 ? SS.FREE_LUCK.mult : 1, event: G.ev && G.ev.k === 'luck' && evLeft() > 0 ? 2 : 1, lucky: lucky ? SS.LUCKY_THROW : 1, index: SS.indexBonus(P.index) };
+  const P = G.prof; if (!P) return { seed: 1, free: 1, event: 1, lucky: 1, index: 1, rebirth: 1, pets: 1, zones: 1 };
+  return { seed: SS.SEEDS[P.seeds.eq].luck, free: boostLeft('luck') > 0 ? SS.FREE_LUCK.mult : 1, event: G.ev && G.ev.k === 'luck' && evLeft() > 0 ? 2 : 1, lucky: lucky ? SS.LUCKY_THROW : 1, index: SS.indexBonus(P.index),
+    rebirth: SS.rebirthLuck(P.rb), pets: SS.petBoost(P, 'luck'), zones: SS.zoneLuck(P.index) };
 }
-const luckNow = () => { const L = luckParts(G.prof && G.prof.useLucky && G.prof.lucky > 0); return L.seed * L.free * L.event * L.lucky * L.index; };
-const strMult = () => (G.ev && G.ev.k === 'power' && evLeft() > 0 ? 2 : 1) * (boostLeft('str') > 0 ? 2 : 1);
-const moneyMult = () => (G.ev && G.ev.k === 'money' && evLeft() > 0 ? 2 : 1);
+const luckTot = (L) => L.seed * L.free * L.event * L.lucky * L.index * L.rebirth * L.pets * L.zones;
+const luckNow = () => luckTot(luckParts(G.prof && G.prof.useLucky && G.prof.lucky > 0));
+// the same multipliers the server uses (it decides; these are for showing)
+const strMult = () => { const P = G.prof; return (G.ev && G.ev.k === 'power' && evLeft() > 0 ? 2 : 1) * (boostLeft('str') > 0 ? 2 : 1) * (P ? SS.beltMult(P.belt) * SS.petBoost(P, 'str') : 1); };
+const moneyMult = () => { const P = G.prof; return (G.ev && G.ev.k === 'money' && evLeft() > 0 ? 2 : 1) * (boostLeft('money') > 0 ? 2 : 1) * (boostLeft('fert') > 0 ? SS.FERT.mult : 1) * (P ? SS.sprMult(P.spr) * SS.rebirthMoney(P.rb) * SS.petBoost(P, 'money') : 1); };
 
 /* ---------- walking around the hub ---------- */
 const keys = {};
@@ -156,14 +164,16 @@ function moveMe(dt) {
     const d = (x, z) => Math.hypot(me.x - x, me.z - z);
     if (d(H.shop.x, H.shop.z + 2.6) < 4) pr = { id: 'shop', text: 'Seed Shop' };
     else if (d(H.sell.x, H.sell.z + 2.6) < 4) pr = { id: 'sell', text: 'Sell Plants' };
-    else H.bars.forEach((b, i) => { if (!pr && d(b.x, b.z) < 2.8) pr = { id: 'bar', i, text: 'Train Strength' }; });
+    else if (d(H.eggs.x, H.eggs.z + 2.6) < 4) pr = { id: 'eggs', text: 'Hatch Eggs' };
+    else if (d(H.altar.x, H.altar.z + 3.4) < 4.5) pr = { id: 'rebirth', text: 'Rebirth' };
+    else H.bars.forEach((b, i) => { if (!pr && d(b.x, b.z) < 2.8) { const T = SS.BAR_TIERS[b.tier], ok = G.prof && G.prof.strength >= T.need; pr = { id: 'bar', i, text: ok ? T.name + ' · ' + T.mult + 'x' : '🔒 ' + T.name + ' · needs ' + SS.fmt(T.need) + ' 💪' }; } });
     const pl = H.plots[G.plot]; if (!pr && pl && Math.abs(me.x - pl.x) < 9 && Math.abs(me.z - pl.z) < 6) pr = { id: 'plants', text: 'My Garden' };
   }
   if ((pr && pr.id + pr.i) !== (G.prompt && G.prompt.id + G.prompt.i)) { G.prompt = pr; $('prompt').classList.toggle('hide', !pr); if (pr) $('promptTxt').textContent = pr.text; }
 }
 function usePrompt() {
   const pr = G.prompt; if (!pr || G.mode !== 'walk') return; SFX.init();
-  if (pr.id === 'bar') send({ t: 'bar', i: pr.i }); else openPanel(pr.id);
+  if (pr.id === 'bar') { const T = SS.BAR_TIERS[SS.HUB.bars[pr.i].tier]; if (G.prof && G.prof.strength < T.need) { SFX.play('deny'); return toast('The ' + T.name + ' needs ' + SS.fmt(T.need) + ' strength. Train on an easier bar first!'); } send({ t: 'bar', i: pr.i }); } else openPanel(pr.id);
 }
 
 /* ---------- the throw ----------
@@ -373,7 +383,7 @@ const vibrate = (p) => { try { if (navigator.vibrate && IS_TOUCH) navigator.vibr
 
 /* ---------- the pull-up bar ---------- */
 function startBar(i) {
-  const b = SS.HUB.bars[i]; G.mode = 'bar'; G.modeT = 0; G.bar = { i, k: 0, reps: [], lastTap: 0, queue: 0 };
+  const b = SS.HUB.bars[i]; G.mode = 'bar'; G.modeT = 0; G.bar = { i, k: 0, reps: [], lastTap: 0, queue: 0, t0: performance.now(), beatN: 0 };
   G.me.x = b.x; G.me.z = b.z + 0.3; G.me.yaw = Math.PI; G.me.vx = G.me.vz = 0; G.cam = null;
   $('barHud').classList.remove('hide'); document.body.classList.add('onbar'); $('prompt').classList.add('hide'); renderBar(); SFX.play('open');
 }
@@ -381,11 +391,15 @@ function stopBar() { if (G.mode !== 'bar') return; send({ t: 'unbar' }); G.mode 
 function tapRep() {
   if (G.mode !== 'bar') return; const t = performance.now();
   if (t - G.bar.lastTap < 165) return;   // the server takes at most 6 a second
-  G.bar.lastTap = t; G.bar.anim = 0; send({ t: 'rep' }); SFX.play('rep');
+  // the rhythm ring: a tap close to the pulse counts twice (the server allows one doubled rep per beat)
+  const ph = ((t - G.bar.t0) / 1000 / SS.BEAT) % 1, off = Math.min(ph, 1 - ph) * SS.BEAT, beat = off <= SS.BEAT_WIN && t - (G.bar.lastBeat || 0) > SS.BEAT * 750;
+  if (beat) G.bar.lastBeat = t; else if (off > SS.BEAT_WIN * 1.6) G.bar.beatN = 0;
+  G.bar.lastTap = t; G.bar.anim = 0; send({ t: 'rep', b: beat ? 1 : 0 }); SFX.play('rep');
   const b = $('tapBtn'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
 }
 function onRep(m) {
-  const P = G.prof; if (!P) return; P.strength = m.strength; P.barLvl = m.barLvl; P.barReps = m.barReps;
+  const P = G.prof; if (!P) return; P.strength = m.strength; P.barLvl = m.barLvl; P.barReps = m.barReps; if (m.q) P.q = m.q; G.awayN = m.away;
+  if (m.beat && G.bar) { G.bar.beatN = (G.bar.beatN || 0) + 1; const r = $('beatRing'); r.classList.remove('hit'); void r.offsetWidth; r.classList.add('hit'); $('beatTxt').textContent = 'ON BEAT x2' + (G.bar.beatN > 2 ? ' · ' + G.bar.beatN + ' 🔥' : ''); $('beatTxt').classList.remove('go'); void $('beatTxt').offsetWidth; $('beatTxt').classList.add('go'); SFX.play('beat', G.bar.beatN); }
   const b = SS.HUB.bars[G.bar ? G.bar.i : 0]; popAt({ x: b.x + (Math.random() - 0.5) * 1.5, y: 4.2, z: b.z }, '+' + SS.fmt(m.gain) + ' 💪', '#ffe066');
   puff(b.x, 3.9, b.z + 0.3, 4, ['#ffffff', '#ffe066'], { sp: 2, life: 0.5, size: 0.12, emit: 1, grav: -1 });
   if (m.up) { SFX.play('level'); showBanner('LEVEL ' + m.barLvl + '!', '+' + m.barLvl + ' strength per rep', '#c78bff', 2200); puff(b.x, 3, b.z + 0.5, 40, ['#c78bff', '#ffffff', '#ffe066'], { sp: 7, life: 1, size: 0.2, emit: 1, grav: 3 }); }
@@ -452,10 +466,10 @@ addEventListener('keydown', (e) => {
   if (!G.started) return;
   const k = e.code; keys[k] = true; SFX.init();
   if (k === 'Space') { e.preventDefault(); if (e.repeat) return; if (G.mode === 'aim') tapThrow(); else if (G.mode === 'bar') tapRep(); else if (G.mode === 'fly') G.fly.skip = true; else if (G.mode === 'reveal') revealGo(false); }
-  if (k === 'Escape') { if (G.panel) closePanel(); else if (G.mode === 'bar') stopBar(); else if (G.mode === 'aim') { backToHub(); } }
+  if (k === 'Escape') { if (G.hatch) { if (G.hatch.done) hatchClose(); else hatchReveal(); } else if (G.panel) closePanel(); else if (G.mode === 'bar') stopBar(); else if (G.mode === 'aim') { backToHub(); } }
   if (k === 'KeyE') { if (G.mode === 'bar') stopBar(); else usePrompt(); }
   if (G.mode === 'aim' && (k === 'KeyS' || k === 'ArrowDown')) backToHub();
-  if (k === 'KeyI') togglePanel('index'); if (k === 'KeyP' || k === 'KeyG') togglePanel('plants'); if (k === 'KeyB') togglePanel('shop'); if (k === 'KeyR') togglePanel('rewards');
+  if (k === 'KeyI') togglePanel('index'); if (k === 'KeyP' || k === 'KeyG') togglePanel('plants'); if (k === 'KeyB') togglePanel('shop'); if (k === 'KeyR') togglePanel('rewards'); if (k === 'KeyQ') togglePanel('quests'); if (k === 'KeyF') togglePanel('pets');
   if (k === 'Enter' && G.mode === 'reveal') revealGo(false);
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });

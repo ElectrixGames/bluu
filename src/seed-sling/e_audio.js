@@ -61,6 +61,13 @@ const SFX = {
       case 'buy': this.arp([523, 659, 784, 1047], 0.07, { type: 'square', v: 0.07 * v, dur: 0.2 }); break;
       case 'plant': this.noise(0.12, { ft: 'lowpass', f: 700, v: 0.25 * v }); this.tone(440, 0.15, { to: 660, type: 'triangle', v: 0.1 * v, at: 0.05 }); break;
       case 'rep': this.tone(260 + Math.random() * 30, 0.09, { to: 420, type: 'triangle', v: 0.12 * v }); this.noise(0.05, { f: 2400, q: 2, v: 0.04 * v }); break;
+      case 'beat': this.tone(523 * Math.pow(1.0595, Math.min(12, v | 0)), 0.12, { type: 'square', v: 0.06 }); this.tone(1047, 0.08, { type: 'triangle', v: 0.05, at: 0.03 }); break;
+      case 'tick': this.tone(1400, 0.03, { type: 'square', v: 0.025 * v }); break;
+      case 'shake': this.noise(0.12, { ft: 'lowpass', f: 900, v: 0.25 * v }); this.tone(180 + Math.random() * 60, 0.08, { type: 'triangle', v: 0.08 * v }); break;
+      case 'crack': this.noise(0.14, { f: 3200, q: 1.2, v: 0.35 * v }); this.tone(900, 0.06, { to: 300, type: 'square', v: 0.06 * v }); break;
+      case 'hatch': { const r = v | 0; this.noise(0.4, { f: 5000, q: 0.6, v: 0.3 }); this.arp([523, 659, 784, 1047, 1319, 1568].slice(0, 3 + Math.min(3, r)), 0.07, { type: r >= 3 ? 'square' : 'triangle', v: 0.08, dur: 0.3 + r * 0.06, at: 0.05 }); break; }
+      case 'ach': this.arp([784, 988, 1175, 1568], 0.08, { type: 'square', v: 0.06, dur: 0.35 }); this.tone(196, 0.6, { to: 392, type: 'sawtooth', v: 0.04 }); break;
+      case 'reborn': this.tone(110, 2.2, { to: 440, type: 'sawtooth', v: 0.08, a: 0.6 }); this.noise(2, { f: 200, fto: 6000, q: 1, v: 0.18, a: 1.2 }); this.arp([262, 330, 392, 523, 659, 784, 1047], 0.09, { type: 'square', v: 0.06, dur: 0.6, at: 1.4 }); break;
       case 'level': this.arp([523, 659, 784, 1047, 1319], 0.06, { type: 'square', v: 0.08 * v, dur: 0.3 }); this.tone(130, 0.5, { to: 260, type: 'sawtooth', v: 0.06 * v }); break;
       case 'luck': this.tone(600, 0.5, { to: 1200, type: 'sine', v: 0.12 * v }); this.arp([784, 988, 1175], 0.08, { type: 'triangle', v: 0.08 * v, at: 0.2 }); break;
       case 'thunder': this.noise(1.8, { ft: 'lowpass', f: 900, fto: 60, q: 0.7, v: 0.55 * (v || 1), a: 0.02 }); this.tone(55, 1.4, { to: 32, v: 0.3 }); break;

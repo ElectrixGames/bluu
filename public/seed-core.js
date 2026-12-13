@@ -327,10 +327,15 @@
   for (let i = 0; i < 12; i++) HUB.plots.push({ x: (i < 6 ? -1 : 1) * 45, z: -64.5 + (i % 6) * 11.6, side: i < 6 ? -1 : 1 });
   const onStrip = (x, z) => x >= HUB.strip.x0 - 0.6 && x <= HUB.strip.x1 + 0.6 && z >= HUB.strip.z0 - 0.6;
   // where garden slot k sits in a plot (6 across, 3 deep)
-  const slotPos = (plot, k) => { const P = HUB.plots[plot]; return { x: P.x + ((k % 6) - 2.5) * 2.5 * -P.side, z: P.z + (Math.floor(k / 6) - 1) * 2.8 }; };
+  // slots 18-23 (1.4) sit in the fence extension on the side facing the middle: 2 across, 3 deep
+  const slotPos = (plot, k) => {
+    const P = HUB.plots[plot];
+    if (k >= 18) { const j = k - 18; return { x: P.x - P.side * (9.4 + (j % 2) * 2.5), z: P.z + (Math.floor(j / 2) - 1) * 2.8 }; }
+    return { x: P.x + ((k % 6) - 2.5) * 2.5 * -P.side, z: P.z + (Math.floor(k / 6) - 1) * 2.8 };
+  };
 
   /* ---------- the garden ---------- */
-  const SLOTS0 = 6, SLOTS_MAX = 18;
+  const SLOTS0 = 6, SLOTS_MAX = 24;   // 18 fit inside the fence; the last 6 need the bigger fence (1.4)
   const slotCost = (have) => Math.round(1500 * Math.pow(8, have - SLOTS0));
   const INV_MAX = 300;
 
@@ -386,6 +391,157 @@
   // money per second from a garden
   function incomeOf(garden) { let s = 0; for (const g of garden || []) if (g) s += valueOf(g.p, g.m); return s; }
 
+
+  /* ---------- 1.4: progression ---------- */
+  // pull-up bars come in five tiers. need: strength to use one. mult: strength per rep x
+  const BAR_TIERS = [
+    { name: 'Wood Bar', need: 0, mult: 1, post: '#a8743a', bar: '#6a4422', glow: 0 },
+    { name: 'Iron Bar', need: 2500, mult: 2, post: '#7a828c', bar: '#3a424c', glow: 0 },
+    { name: 'Gold Bar', need: 150000, mult: 4, post: '#ffcf3a', bar: '#e8a010', glow: 0.35 },
+    { name: 'Crystal Bar', need: 8e6, mult: 8, post: '#9fe6ff', bar: '#c79aff', glow: 0.7 },
+    { name: 'Cosmic Bar', need: 4e8, mult: 16, post: '#2a1a5a', bar: '#ff6ad8', glow: 1 },
+  ];
+  HUB.bars = [{ x: -27, z: -16, tier: 0 }, { x: -20, z: -16, tier: 0 }, { x: -13, z: -16, tier: 1 }, { x: -27, z: -23.5, tier: 2 }, { x: -20, z: -23.5, tier: 3 }, { x: -13, z: -23.5, tier: 4 }];
+  HUB.eggs = { x: -20, z: -60 }; HUB.altar = { x: 20, z: -60 };
+  // the rhythm ring: a rep on the beat counts twice
+  const BEAT = 0.5, BEAT_WIN = 0.12;
+  // the weight belt: +25% strength per rep for each level
+  const BELT_MAX = 10, beltCost = (l) => Math.round(2500 * Math.pow(9, l)), beltMult = (l) => 1 + 0.25 * (l || 0);
+
+  // pets: hatched from eggs. kind: what they boost. amt: +amt (0.1 = +10%). Shiny: x1.5, Huge: x3. ids never change (append only).
+  const PET_KINDS = { luck: { icon: '🍀', name: 'Luck' }, money: { icon: '💵', name: 'Money' }, str: { icon: '💪', name: 'Strength' }, dist: { icon: '📏', name: 'Throw distance' } };
+  const PT = (name, r, kind, amt, shape, c1, c2) => ({ name, r: RAR[r], kind, amt, shape, c1, c2 });
+  const PETS = [
+    PT('Puddle Pup', 'Common', 'money', 0.05, 'pup', '#c8a070', '#ffffff'),
+    PT('Clover Bunny', 'Common', 'luck', 0.05, 'bunny', '#f0f0f0', '#6ad84a'),
+    PT('Pebble Mole', 'Uncommon', 'str', 0.1, 'mole', '#6a5a50', '#ffb0b0'),
+    PT('Petal Bee', 'Rare', 'dist', 0.03, 'bee', '#ffd23a', '#2a2a2a'),
+    PT('Sunny Chick', 'Epic', 'luck', 0.15, 'chick', '#ffe85a', '#ff9a2a'),
+    PT('Moss Fox', 'Uncommon', 'money', 0.15, 'fox', '#5aa04a', '#f0f0d0'),
+    PT('Burrow Squirrel', 'Rare', 'str', 0.25, 'squirrel', '#b06a2a', '#f0d0a0'),
+    PT('Fern Fawn', 'Rare', 'luck', 0.2, 'deer', '#c08a50', '#ffffff'),
+    PT('Dusk Owl', 'Epic', 'dist', 0.06, 'owl', '#5a4a8a', '#ffd23a'),
+    PT('Glimmer Moth', 'Legendary', 'money', 0.4, 'moth', '#e8e0ff', '#7affd0'),
+    PT('Geode Turtle', 'Rare', 'str', 0.5, 'turtle', '#5ac08a', '#b45cff'),
+    PT('Prism Cat', 'Epic', 'luck', 0.4, 'cat', '#ffffff', '#ff8aff'),
+    PT('Frost Wisp', 'Epic', 'dist', 0.09, 'wisp', '#bfefff', '#ffffff'),
+    PT('Amethyst Drake', 'Legendary', 'money', 1, 'dragon', '#a05aff', '#e0c0ff'),
+    PT('Shard Golem', 'Mythic', 'str', 2, 'golem', '#7ad8ff', '#3a4a6a'),
+    PT('Comet Pup', 'Epic', 'dist', 0.12, 'pup', '#4ad0ff', '#ffffff'),
+    PT('Nebula Jelly', 'Legendary', 'luck', 0.8, 'jelly', '#ff8ad8', '#7a4aff'),
+    PT('Star Whale', 'Legendary', 'money', 2, 'whale', '#2a3a8a', '#ffe85a'),
+    PT('Void Kitsune', 'Mythic', 'luck', 1.5, 'fox', '#1a0a2a', '#c04aff'),
+    PT('Galaxy Drake', 'Divine', 'dist', 0.25, 'dragon', '#0a0a2a', '#ff6ad8'),
+    PT('Gem Slime', 'Rare', 'luck', 0.3, 'slime', '#3affb0', '#ffffff'),
+    PT('Ruby Finch', 'Epic', 'money', 0.6, 'bird', '#ff2a4a', '#ffd0d0'),
+    PT('Topaz Hare', 'Legendary', 'str', 1.2, 'bunny', '#ffb81f', '#fff0a0'),
+    PT('Diamond Unicorn', 'Mythic', 'luck', 1.2, 'unicorn', '#e8f4ff', '#9fd8ff'),
+  ];
+  PETS.forEach((p, i) => { p.id = i; });
+  // eggs: cost in money (or gems). pets: [petId, weight]
+  const EGGS = [
+    { name: 'Garden Egg', cost: 2500, col: '#f0e0b0', spot: '#6ad84a', pets: [[0, 40], [1, 35], [2, 18], [3, 6], [4, 1]] },
+    { name: 'Forest Egg', cost: 3e6, col: '#6ab04a', spot: '#a8743a', pets: [[5, 40], [6, 28], [7, 22], [8, 8], [9, 2]] },
+    { name: 'Crystal Egg', cost: 8e9, col: '#bfe8ff', spot: '#b45cff', pets: [[10, 42], [11, 30], [12, 20], [13, 7], [14, 1]] },
+    { name: 'Cosmic Egg', cost: 4e13, col: '#2a1a5a', spot: '#ff8ad8', pets: [[15, 45], [16, 30], [17, 18], [18, 6], [19, 1]] },
+    { name: 'Gem Egg', gems: 60, col: '#3affb0', spot: '#ffffff', pets: [[20, 50], [21, 32], [22, 15], [23, 3]] },
+  ];
+  const SHINY = 40, HUGE = 400, PET_MAX = 60, PET_SLOTS0 = 3, PET_SLOTS_MAX = 6, petSlotGems = (have) => [100, 250, 500][have - PET_SLOTS0] || 0;
+  const petPower = (q) => { const P = PETS[q.k]; return P ? P.amt * (q.s ? 1.5 : 1) * (q.h ? 3 : 1) : 0; };
+  function rollEgg(e, rnd) {
+    rnd = rnd || Math.random; const E = EGGS[e]; let tot = 0; for (const [, w] of E.pets) tot += w;
+    let x = rnd() * tot, k = E.pets[0][0]; for (const [id, w] of E.pets) { if (x < w) { k = id; break; } x -= w; }
+    return { k, s: rnd() < 1 / SHINY ? 1 : 0, h: rnd() < 1 / HUGE ? 1 : 0 };
+  }
+  // the total boost of a kind from your equipped pets: 1 + the sum of their amounts
+  function petBoost(P, kind) {
+    let s = 0; if (!P || !P.pets) return 1; const eq = P.petEq || [];
+    for (const q of P.pets) if (eq.indexOf(q.u) >= 0 && PETS[q.k] && PETS[q.k].kind === kind) s += petPower(q);
+    return 1 + s;
+  }
+
+  // garden upgrades: expand the fence (room for 6 more slots), sprinklers, fertiliser and decorations
+  const SLOTS_BASE = 18, FENCE_COST = 5e9;
+  const SPR_MAX = 5, sprCost = (l) => Math.round(50000 * Math.pow(25, l)), sprMult = (l) => 1 + 0.1 * (l || 0);
+  const FERT = { mult: 2, dur: 600 }, fertCost = (ips) => Math.max(10000, Math.round(ips * 600));
+  const DECOS = [
+    { k: 'path', name: 'Stone Path', icon: '🪨', cost: 20000 },
+    { k: 'flowers', name: 'Flower Border', icon: '🌷', cost: 400000 },
+    { k: 'lamps', name: 'Glow Lamps', icon: '🏮', cost: 6e6 },
+    { k: 'picket', name: 'White Picket Fence', icon: '🤍', cost: 9e7 },
+    { k: 'arch', name: 'Rose Arch', icon: '🌹', cost: 2e9 },
+    { k: 'fountain', name: 'Fountain', icon: '⛲', cost: 5e11 },
+  ];
+
+  // rebirth: reset money and seeds for a permanent boost and the Phoenix Seed
+  const rebirthCost = (r) => 1e10 * Math.pow(30, r || 0);
+  const rebirthMoney = (r) => 1 + 0.5 * (r || 0), rebirthLuck = (r) => 1 + 0.25 * (r || 0);
+  const REBIRTH_SEED = SEEDS.length;
+  SEEDS.push(Object.assign(S('Phoenix Seed', 3, 0, '#ff7a1a', '#fff0a0', 'drop', 'phoenix', { text: 'Reborn: +1 boost ring and +1 bounce', ring: 1, bn: 1 }), { rb: true }));
+  const buyable = (i) => SEEDS[i] && !SEEDS[i].rb;
+  const topSeed = (owned) => { let t = 0; for (const i of owned || []) if (buyable(i) && i > t) t = i; return t; };
+
+  // zones: find 3 of a zone's 5 own plants for +5% luck, all 5 for +10% more and that zone's seed trail
+  const ZONE_PLANTS = ZONES.map((Z, z) => PLANTS.filter(p => p.z === z).map(p => p.id));
+  const zoneFound = (index, z) => ZONE_PLANTS[z].filter(id => index && index[id]).length;
+  const zoneDone = (index, z) => ZONE_PLANTS[z].length > 0 && zoneFound(index, z) === ZONE_PLANTS[z].length;
+  function zoneLuck(index) { let b = 1; ZONES.forEach((Z, z) => { const n = zoneFound(index, z); if (n >= 3) b += 0.05; if (zoneDone(index, z)) b += 0.1; }); return b; }
+
+  // potions (from quests or the gem shop): 2x for 10 minutes
+  const POTIONS = { luck: { name: 'Luck Potion', icon: '🧪', col: '#7cf27c', gems: 15 }, money: { name: 'Money Potion', icon: '💰', col: '#4fe08a', gems: 15 }, str: { name: 'Strength Potion', icon: '🥤', col: '#c78bff', gems: 15 } };
+  const POTION_DUR = 600;
+
+  // quests: 3 a day from this list, 1 a week from the next. k: what counts.
+  const QUESTS = [
+    { k: 'throw', n: 30, text: 'Throw 30 seeds' }, { k: 'rep', n: 200, text: 'Do 200 pull-ups' }, { k: 'perfect', n: 10, text: 'Land 10 PERFECT throws' },
+    { k: 'ring', n: 25, text: 'Fly through 25 boost rings' }, { k: 'rare', n: 5, text: 'Find 5 Rare or better plants' }, { k: 'epic', n: 1, text: 'Find an Epic or better plant' },
+    { k: 'sell', n: 20, text: 'Sell 20 plants' }, { k: 'mut', n: 3, text: 'Find 3 mutated plants' }, { k: 'hatch', n: 3, text: 'Hatch 3 eggs' },
+    { k: 'beat', n: 60, text: 'Do 60 pull-ups on the beat' }, { k: 'new', n: 2, text: 'Find 2 plants new to your Index' }, { k: 'throw', n: 60, text: 'Throw 60 seeds' },
+  ];
+  const WEEKLY = [
+    { k: 'throw', n: 400, text: 'Throw 400 seeds' }, { k: 'rep', n: 3000, text: 'Do 3,000 pull-ups' }, { k: 'legend', n: 1, text: 'Find a Legendary or better plant' },
+    { k: 'hatch', n: 25, text: 'Hatch 25 eggs' }, { k: 'mut', n: 25, text: 'Find 25 mutated plants' },
+  ];
+  const Q_REWARDS = [{ lucky: 2, text: '2 Lucky Throws' }, { pot: 1, text: 'A potion' }, { gems: 15, text: '15 gems' }];
+  const W_REWARD = { gems: 100, lucky: 5, pot: 3, text: '100 gems, 5 Lucky Throws, 3 potions' };
+  const dayOf = (t) => Math.floor(t / 86400000), weekOf = (t) => Math.floor((dayOf(t) + 3) / 7);
+  // the same quests for everyone on the same day
+  function questsFor(day) { const out = []; let h = (day * 2654435761) >>> 0; while (out.length < 3) { h = (h * 1103515245 + 12345) >>> 0; const i = (h >>> 8) % QUESTS.length; if (out.indexOf(i) < 0 && !out.some(j => QUESTS[j].k === QUESTS[i].k)) out.push(i); } return out; }
+  const potionOf = (day, n) => ['luck', 'money', 'str'][(day + n) % 3];
+
+  // achievements: s = the stat, v = how much. Some give a title you can show over your head. ids never change.
+  const A = (name, desc, s, v, gems, title) => ({ name, desc, s, v, gems, title: title || null });
+  const ACHS = [
+    A('First Fling', 'Throw your first seed', 'throws', 1, 5), A('Warmed Up', 'Throw 100 seeds', 'throws', 100, 10), A('Slinger', 'Throw 1,000 seeds', 'throws', 1000, 25, 'Slinger'),
+    A('Arm of Legend', 'Throw 10,000 seeds', 'throws', 10000, 75, 'Arm of Legend'), A('First Rep', 'Do a pull-up', 'reps', 1, 5), A('Gym Rat', 'Do 1,000 pull-ups', 'reps', 1000, 15),
+    A('Iron Grip', 'Do 10,000 pull-ups', 'reps', 10000, 40, 'Iron Grip'), A('Unbreakable', 'Do 100,000 pull-ups', 'reps', 100000, 100, 'Unbreakable'), A('On Beat', 'Do 100 pull-ups on the beat', 'beat', 100, 15),
+    A('Drummer', 'Do 2,500 pull-ups on the beat', 'beat', 2500, 50, 'Drummer'), A('Bullseye', 'Land a PERFECT throw', 'perfect', 1, 5), A('Sharpshooter', 'Land 500 PERFECT throws', 'perfect', 500, 40, 'Sharpshooter'),
+    A('Ring Runner', 'Fly through 100 boost rings', 'rings', 100, 15), A('Ring Master', 'Fly through 2,000 boost rings', 'rings', 2000, 50, 'Ring Master'), A('Far Out', 'Throw 500 m', 'dist', 500, 10),
+    A('Long Haul', 'Throw 1,500 m', 'dist', 1500, 30), A('Edge of the World', 'Throw 3,000 m', 'dist', 3000, 80, 'World\'s Edge'), A('Green Thumb', 'Find 25 kinds of plant', 'index', 25, 10),
+    A('Botanist', 'Find 60 kinds of plant', 'index', 60, 30, 'Botanist'), A('Encyclopedia', 'Find 100 kinds of plant', 'index', 100, 80, 'Encyclopedia'), A('Lucky Find', 'Find a 1 in 10K plant', 'best', 1e4, 10),
+    A('Rare Air', 'Find a 1 in 1M plant', 'best', 1e6, 30, 'Rare Air'), A('One in a Billion', 'Find a 1 in 1B plant', 'best', 1e9, 100, 'One in a Billion'), A('Mutant', 'Find 10 mutated plants', 'mut', 10, 10),
+    A('Gene Splicer', 'Find 250 mutated plants', 'mut', 250, 40, 'Gene Splicer'), A('Pocket Money', 'Earn $1M in total', 'earned', 1e6, 10), A('Tycoon', 'Earn $1T in total', 'earned', 1e12, 40, 'Tycoon'),
+    A('Seed Baron', 'Earn $1Qi in total', 'earned', 1e18, 100, 'Seed Baron'), A('Shopper', 'Own the Honey Seed', 'seed', 5, 10), A('Collector', 'Own the Comet Seed', 'seed', 11, 40),
+    A('Singular', 'Own the Singularity Seed', 'seed', 20, 150, 'Singular'), A('Strongling', 'Reach 10K strength', 'str', 1e4, 10), A('Powerhouse', 'Reach 10M strength', 'str', 1e7, 40, 'Powerhouse'),
+    A('Titan', 'Reach 1B strength', 'str', 1e9, 100, 'Titan'), A('Egg Cracker', 'Hatch 10 eggs', 'hatch', 10, 10), A('Pet Whisperer', 'Hatch 200 eggs', 'hatch', 200, 50, 'Pet Whisperer'),
+    A('Sparkle', 'Hatch a Shiny pet', 'shiny', 1, 25, 'Sparkly'), A('Big Friend', 'Hatch a Huge pet', 'huge', 1, 60, 'Huge Fan'), A('Reborn', 'Rebirth once', 'rb', 1, 30, 'Reborn'),
+    A('Phoenix', 'Rebirth 5 times', 'rb', 5, 100, 'Phoenix'), A('Zone Keeper', 'Complete a zone\'s set', 'zones', 1, 20), A('Cartographer', 'Complete 8 zones\' sets', 'zones', 8, 80, 'Cartographer'),
+    A('Seller', 'Sell 100 plants', 'sold', 100, 10), A('Merchant', 'Sell 5,000 plants', 'sold', 5000, 40, 'Merchant'), A('Questing', 'Finish 25 quests', 'quests', 25, 30, 'Quester'),
+  ];
+  ACHS.forEach((a, i) => { a.id = i; });
+  function statOf(P, s) {
+    const st = P.st || {};
+    switch (s) {
+      case 'throws': return P.throws || 0; case 'index': return indexFound(P.index); case 'best': return P.best ? P.best.total : 0;
+      case 'seed': return topSeed(P.seeds && P.seeds.owned); case 'str': return P.strength || 0; case 'rb': return P.rb || 0;
+      case 'zones': { let n = 0; for (let z = 0; z < ZONES.length; z++) if (zoneDone(P.index, z)) n++; return n; }
+      default: return st[s] || 0;
+    }
+  }
+
   return { HUB, onStrip, slotPos, fmt, money, parseNum, odds, RARITIES, RAR, PLANTS, MUTS, MUT, mutNames, WEATHER, WEATHER_DUR, WEATHER_GAP, mutCan, mutBoost, ZONES, CANYON, zoneAt, powerOf, throwPower, distOf, strengthFor, repsNeed,
-    PERFECT, PERFECT_BOOST, comboMult, perfectAt, perkOf, throwPowerFull, LAUNCH, RING_BONUS, RING_R, arcH, makeRings, flightPath, segPos, FAST_AFTER: 50, COOLDOWN: 1800, SEEDS, SLOTS0, SLOTS_MAX, slotCost, INV_MAX, FREE_LUCK, LUCKY_THROW, EVENTS, DAILY, INDEX_STEPS, indexFound, indexBonus, describe, valueOf, sellPrice, cutTier, roll, incomeOf };
+    PERFECT, PERFECT_BOOST, comboMult, perfectAt, perkOf, throwPowerFull, LAUNCH, RING_BONUS, RING_R, arcH, makeRings, flightPath, segPos, FAST_AFTER: 50, COOLDOWN: 1800, SEEDS, SLOTS0, SLOTS_MAX, slotCost, INV_MAX, FREE_LUCK, LUCKY_THROW, EVENTS, DAILY, INDEX_STEPS, indexFound, indexBonus, describe, valueOf, sellPrice, cutTier, roll, incomeOf,
+    BAR_TIERS, BEAT, BEAT_WIN, BELT_MAX, beltCost, beltMult, PET_KINDS, PETS, EGGS, SHINY, HUGE, PET_MAX, PET_SLOTS0, PET_SLOTS_MAX, petSlotGems, petPower, rollEgg, petBoost,
+    SLOTS_BASE, FENCE_COST, SPR_MAX, sprCost, sprMult, FERT, fertCost, DECOS, rebirthCost, rebirthMoney, rebirthLuck, REBIRTH_SEED, buyable, topSeed,
+    ZONE_PLANTS, zoneFound, zoneDone, zoneLuck, POTIONS, POTION_DUR, QUESTS, WEEKLY, Q_REWARDS, W_REWARD, dayOf, weekOf, questsFor, potionOf, ACHS, statOf };
 });

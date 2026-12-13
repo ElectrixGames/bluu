@@ -164,13 +164,30 @@ function buildHub() {
   mb.box(bd.x - 7.5, 2.5, bd.z - 0.3, bd.x + 7.5, 11, bd.z + 0.2, '#2a2f7a'); mb.box(bd.x - 7.8, 10.8, bd.z - 0.5, bd.x + 7.8, 11.6, bd.z + 0.4, '#ffb01f');
   HUBW.board = { x0: bd.x - 7.3, x1: bd.x + 7.3, y0: 2.7, y1: 10.6, z: bd.z + 0.22, w: 560, h: 303, cls: 'board', board: 1 };   // the front faces the spawn point
   HUBW.quads.push(HUBW.board); HUBW.occ.push([bd.x - 7.8, 2.5, bd.z - 0.5, bd.x + 7.8, 11.6, bd.z + 0.2]);
-  // the pull-up bars: chunky wooden posts and a crossbar
+  // the pull-up bars: five tiers (wood, iron, gold, crystal, cosmic), each with its own posts, bar and glow
   for (const b of H.bars) {
-    for (const dx of [-1.6, 1.6]) { mb.box(b.x + dx - 0.35, 0, b.z - 0.35, b.x + dx + 0.35, 4, b.z + 0.35, '#a8743a', 0, 0, true); mb.box(b.x + dx - 0.45, 4, b.z - 0.45, b.x + dx + 0.45, 4.5, b.z + 0.45, '#8a5a2a'); mb.box(b.x + dx - 0.6, 0, b.z - 0.6, b.x + dx + 0.6, 0.4, b.z + 0.6, '#8a8a8a'); for (const dz of [-1, 1]) mb.box(b.x + dx - 0.15, 0, b.z + dz * 0.4 - 0.15, b.x + dx + 0.15, 1.6, b.z + dz * 1.1 + 0.15, '#8a5a2a', 0, 0); solid(b.x + dx - 0.45, b.z - 0.45, b.x + dx + 0.45, b.z + 0.45); }
-    mb.box(b.x - 1.6, 3.55, b.z - 0.14, b.x + 1.6, 3.83, b.z + 0.14, '#6a4422'); mb.box(b.x - 0.8, 3.5, b.z - 0.18, b.x - 0.4, 3.88, b.z + 0.18, '#3a2a1a'); mb.box(b.x + 0.4, 3.5, b.z - 0.18, b.x + 0.8, 3.88, b.z + 0.18, '#3a2a1a');
-    mb.box(b.x - 2.2, 0, b.z - 1.4, b.x + 2.2, 0.05, b.z + 1.4, '#c78bff', 0.25);
+    const T = SS.BAR_TIERS[b.tier], g = T.glow;
+    for (const dx of [-1.6, 1.6]) {
+      mb.box(b.x + dx - 0.35, 0, b.z - 0.35, b.x + dx + 0.35, 4, b.z + 0.35, T.post, g * 0.3, 0, true); mb.box(b.x + dx - 0.45, 4, b.z - 0.45, b.x + dx + 0.45, 4.5, b.z + 0.45, T.bar, g * 0.6);
+      mb.box(b.x + dx - 0.6, 0, b.z - 0.6, b.x + dx + 0.6, 0.4, b.z + 0.6, b.tier >= 3 ? '#3a3a5a' : '#8a8a8a');
+      for (const dz of [-1, 1]) mb.box(b.x + dx - 0.15, 0, b.z + dz * 0.4 - 0.15, b.x + dx + 0.15, 1.6, b.z + dz * 1.1 + 0.15, T.post, g * 0.2, 0);
+      if (b.tier >= 3) mb.box(b.x + dx - 0.2, 4.5, b.z - 0.2, b.x + dx + 0.2, 5.1, b.z + 0.2, T.bar, 1);   // a crystal on top
+      solid(b.x + dx - 0.45, b.z - 0.45, b.x + dx + 0.45, b.z + 0.45);
+    }
+    mb.box(b.x - 1.6, 3.55, b.z - 0.14, b.x + 1.6, 3.83, b.z + 0.14, T.bar, g); mb.box(b.x - 0.8, 3.5, b.z - 0.18, b.x - 0.4, 3.88, b.z + 0.18, '#3a2a1a'); mb.box(b.x + 0.4, 3.5, b.z - 0.18, b.x + 0.8, 3.88, b.z + 0.18, '#3a2a1a');
+    mb.box(b.x - 2.2, 0, b.z - 1.4, b.x + 2.2, 0.05, b.z + 1.4, ['#c78bff', '#c78bff', '#ffd24a', '#7ad8ff', '#ff6ad8'][b.tier], 0.25 + g * 0.3);
   }
   HUBW.signs.push({ x: H.bars[1].x, y: 5.8, z: H.bars[1].z, text: '💪 STRENGTH', col: '#a05aff' });
+  // the egg stand (yellow awning) with eggs on the counter, and the rebirth altar
+  stand(H.eggs.x, H.eggs.z, '#ffb81f', 'EGGS');
+  SS.EGGS.forEach((E, k) => { const x = H.eggs.x - 3.2 + k * 1.6; mb.cb(x, 2.3, H.eggs.z + 0.3, 0.8, 0.9, 0.7, E.col, E.gems ? 0.4 : 0.05); mb.cb(x, 2.5, H.eggs.z + 0.3, 1, 0.5, 0.6, E.col, E.gems ? 0.4 : 0.05); mb.cb(x + 0.15, 2.65, H.eggs.z - 0.02, 0.25, 0.2, 0.1, E.spot, 0.2); });
+  { const a = H.altar;
+    mb.box(a.x - 4, 0, a.z - 3, a.x + 4, 0.6, a.z + 3, '#4a3a5a', 0, 0, true); mb.box(a.x - 3, 0.6, a.z - 2.2, a.x + 3, 1.2, a.z + 2.2, '#5a4a6a');
+    mb.box(a.x - 1.4, 1.2, a.z - 1.4, a.x + 1.4, 3, a.z + 1.4, '#2a1a3a'); mb.box(a.x - 1.7, 3, a.z - 1.7, a.x + 1.7, 3.4, a.z + 1.7, '#ff7a1a', 0.6);
+    for (const [dx, dz] of [[-3.4, -2.4], [3.4, -2.4], [-3.4, 2.4], [3.4, 2.4]]) { mb.box(a.x + dx - 0.35, 0.6, a.z + dz - 0.35, a.x + dx + 0.35, 4.4, a.z + dz + 0.35, '#3a2a4a'); mb.box(a.x + dx - 0.45, 4.4, a.z + dz - 0.45, a.x + dx + 0.45, 5, a.z + dz + 0.45, '#ffb81f', 0.9); solid(a.x + dx - 0.4, a.z + dz - 0.4, a.x + dx + 0.4, a.z + dz + 0.4); }
+    solid(a.x - 1.5, a.z - 1.5, a.x + 1.5, a.z + 1.5); HUBW.occ.push([a.x - 1.5, 0, a.z - 1.5, a.x + 1.5, 3.4, a.z + 1.5]);
+    HUBW.signs.push({ x: a.x, y: 6.4, z: a.z, text: '🔥 REBIRTH', col: '#ff7a1a' });
+  }
   // garden plots: farmland, a fence with a gap, slot mounds, a lamp
   H.plots.forEach((pl, i) => {
     const x0 = pl.x - 8, x1 = pl.x + 8, z0 = pl.z - 5, z1 = pl.z + 5;
@@ -182,8 +199,8 @@ function buildHub() {
     mb.box(inner - 0.3, 0, z1 - 0.3, inner + 0.3, 3.2, z1 + 0.3, '#5a3a22'); mb.box(inner - 0.45, 3.2, z1 - 0.45, inner + 0.45, 3.9, z1 + 0.45, '#ffe28a', 0.9); mb.box(inner - 0.5, 3.9, z1 - 0.5, inner + 0.5, 4.1, z1 + 0.5, '#3a2a1a');
   });
   // trees and flowers around the open middle
-  for (let k = 0; k < 40; k++) { const x = (r() - 0.5) * 50, z = H.z0 + 6 + r() * 60; if (Math.abs(x) < 6 || (Math.abs(x - H.shop.x) < 7 && Math.abs(z - H.shop.z) < 5) || (Math.abs(x - H.sell.x) < 7 && Math.abs(z - H.sell.z) < 5) || Math.abs(z - H.board.z) < 3 || (x < -10 && x > -35 && Math.abs(z + 16) < 4)) continue; prop(mb, r() < 0.8 ? 'flower' : 'mushroomS', x, 0, z, r, Z0); }
-  for (const [x, z] of [[-30, -66], [30, -66], [-24, -4], [24, -4], [28, -30], [-30, -42], [26, -48]]) { prop(mb, 'oak', x, 0, z, r, Z0); solid(x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
+  for (let k = 0; k < 40; k++) { const x = (r() - 0.5) * 50, z = H.z0 + 6 + r() * 60; if (Math.abs(x) < 6 || (Math.abs(x - H.shop.x) < 7 && Math.abs(z - H.shop.z) < 5) || (Math.abs(x - H.sell.x) < 7 && Math.abs(z - H.sell.z) < 5) || Math.abs(z - H.board.z) < 3 || (x < -8 && x > -33 && z > -28 && z < -12) || (Math.abs(Math.abs(x) - 20) < 6 && Math.abs(z + 59) < 5)) continue; prop(mb, r() < 0.8 ? 'flower' : 'mushroomS', x, 0, z, r, Z0); }
+  for (const [x, z] of [[-27, -69.5], [27, -69.5], [-24, -4], [24, -4], [27, -35], [-28, -47], [26, -48]]) { prop(mb, 'oak', x, 0, z, r, Z0); solid(x - 0.6, z - 0.6, x + 0.6, z + 0.6); }
   // a fountain on the right
   mb.box(20, 0, -20, 28, 0.8, -12, '#9aa0a8', 0, 0, true); mb.box(21, 0.8, -19, 27, 0.9, -13, '#4ab8ff', 0.35); mb.box(23.4, 0.8, -16.6, 24.6, 3, -15.4, '#b8bcc4'); mb.box(23, 3, -17, 25, 3.3, -15, '#4ab8ff', 0.4);
   solid(20, -20, 28, -12); HUBW.occ.push([H.x0 - 80, 0, H.z0 - 80, H.x1 + 80, WALL_H, H.z0]);

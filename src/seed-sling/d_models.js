@@ -437,3 +437,122 @@ function plantIcon(pid, bits, size, sil) {
   drawModel2D(ctx, list, size * 2, size * 2, 0.7, { sil });
   u = cv.toDataURL(); ICON_CACHE.set(k, u); return u;
 }
+
+/* ---------- pets (1.4): little box animals that follow you. Front is -z, like the player. ---------- */
+const PET_CACHE = new Map(), PET_FLY = new Set(['bee', 'owl', 'moth', 'wisp', 'dragon', 'jelly', 'whale', 'bird']);
+function petModel(k) {
+  let m = PET_CACHE.get(k); if (m) return m;
+  const p = SS.PETS[k], b = MB(), c = p.c1, c2 = p.c2, K = '#141414', W = '#ffffff';
+  const eyes = (y, z, w, big) => { for (const s of [-1, 1]) { b.b(s * (w || 0.7), y, z, big ? 0.8 : 0.5, big ? 0.8 : 0.6, 0.2, big ? W : K); if (big) b.b(s * (w || 0.7), y + 0.15, z - 0.12, 0.45, 0.45, 0.1, K); else b.b(s * (w || 0.7) + 0.12, y + 0.35, z - 0.05, 0.16, 0.16, 0.1, W, 0.5); } };
+  const legs4 = (w, d, h, col) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.b(sx * w, 0, sz * d, 0.8, h, 0.8, col || c); };
+  switch (p.shape) {
+    case 'pup': legs4(0.9, 1.3, 1, c); b.b(0, 1, 0, 2.8, 2, 3.8, c); b.b(0, 1.8, -2.1, 2.8, 2.6, 2.6, c); b.b(0, 2, -3.6, 1.4, 1, 0.8, c2); b.b(0, 2.7, -4, 0.5, 0.4, 0.2, K); eyes(3, -3.42, 0.65);
+      for (const s of [-1, 1]) b.b(s * 1.25, 3.4, -1.8, 0.6, 1.4, 0.8, c2, 0, 0, s * 0.5); b.b(0, 2.6, 2, 0.5, 0.5, 1.6, c, 0, 0, 0, -0.7); break;
+    case 'bunny': legs4(0.8, 1, 0.8, c); b.b(0, 0.6, 0, 2.6, 2.2, 3, c); b.b(0, 2.2, -1.2, 2.4, 2.2, 2.2, c); eyes(3.2, -2.32, 0.6); b.b(0, 2.7, -2.38, 0.4, 0.3, 0.1, '#ff8aa0');
+      for (const s of [-1, 1]) { b.b(s * 0.6, 4.2, -1.1, 0.6, 2.6, 0.5, c); b.b(s * 0.6, 4.5, -1.38, 0.3, 1.8, 0.1, c2); } b.b(0, 1.4, 1.6, 1, 1, 0.8, W); break;
+    case 'mole': legs4(1, 1.2, 0.6, '#ffb0b0'); b.b(0, 0.5, 0, 3, 1.8, 3.6, c); b.b(0, 0.8, -2.2, 1.4, 1.1, 1, c); b.b(0, 1, -2.8, 0.7, 0.6, 0.4, c2); eyes(1.8, -1.85, 0.5); break;
+    case 'bee': b.b(0, 0, 0, 2.2, 2, 3, c); for (const z of [-0.2, 0.8]) b.b(0, -0.05, z, 2.3, 2.1, 0.45, c2); b.b(0, 0.2, -1.9, 1.8, 1.7, 1, c); eyes(1, -2.42, 0.5);
+      for (const s of [-1, 1]) b.b(s * 1.6, 1.8, 0, 2, 0.2, 1.4, W, 0.4, 0, s * 0.4); b.b(0, 0.6, 1.8, 0.3, 0.3, 0.8, K); break;
+    case 'chick': b.b(0, 0, 0, 2.6, 2.6, 2.6, c); b.b(0, 2.4, -0.2, 2, 1.8, 2, c); b.b(0, 3, -1.4, 0.8, 0.5, 0.8, c2); eyes(3.5, -1.22, 0.55); for (const s of [-1, 1]) b.b(s * 1.4, 1, 0, 0.4, 1.4, 1.6, c, 0, 0, s * 0.2); b.b(0, 4.2, 0, 0.3, 0.6, 0.8, c2); break;
+    case 'fox': legs4(0.8, 1.3, 1.1, '#2a2a2a'); b.b(0, 1.1, 0, 2.6, 2, 3.8, c); b.b(0, 1.9, -2.1, 2.6, 2.4, 2.4, c); b.b(0, 2, -3.5, 1.2, 0.9, 1, c2); b.b(0, 2.6, -4, 0.4, 0.3, 0.2, K); eyes(3, -3.32, 0.62);
+      for (const s of [-1, 1]) b.b(s * 0.9, 4.2, -2, 0.9, 1.4, 0.5, c); b.b(0, 2.2, 2.4, 1.6, 1.6, 2.4, c, 0, 0, 0, -0.5); b.b(0, 3.2, 3.6, 1.2, 1.2, 1.2, c2); break;
+    case 'squirrel': legs4(0.7, 0.9, 0.8, c); b.b(0, 0.6, 0, 2.2, 2.4, 2.6, c); b.b(0, 2.6, -0.8, 2.2, 2, 2, c); b.b(0, 2.6, -1.85, 1.3, 1, 0.3, c2); eyes(3.5, -1.85, 0.55);
+      for (const s of [-1, 1]) b.b(s * 0.7, 4.5, -0.8, 0.5, 0.9, 0.5, c); b.b(0, 1.2, 2, 1.8, 3.6, 1.6, c, 0, 0, 0, 0.3); b.b(0, 4.4, 2.4, 1.6, 1.4, 1.6, c2); break;
+    case 'deer': legs4(0.8, 1.2, 2.2, c); b.b(0, 2.2, 0, 2.4, 1.8, 3.6, c); b.b(0, 3.4, -1.8, 1.4, 2, 1.4, c); b.b(0, 4.8, -2.2, 1.8, 1.6, 2, c); b.b(0, 4.9, -3.4, 1, 0.8, 0.6, c2); eyes(5.6, -3.22, 0.6);
+      for (const s of [-1, 1]) { b.b(s * 0.6, 6.2, -2.1, 0.3, 1.4, 0.3, c2, 0.2); b.b(s * 1, 7.1, -2.1, 0.9, 0.3, 0.3, c2, 0.2); } for (const z of [-0.4, 0.8]) b.b(0.9, 3.4, z, 0.1, 0.4, 0.4, W); break;
+    case 'owl': b.b(0, 0, 0, 2.8, 3.4, 2.6, c); b.b(0, 0.2, -1.32, 2.2, 2.4, 0.1, '#d8c8a8'); eyes(2.4, -1.4, 0.65, 1); b.b(0, 1.9, -1.45, 0.4, 0.5, 0.2, c2); for (const s of [-1, 1]) { b.b(s * 1.6, 0.6, 0, 0.4, 2.4, 2, c, 0, 0, s * 0.15); b.b(s * 0.9, 3.4, 0, 0.5, 0.8, 0.5, c); } break;
+    case 'moth': b.b(0, 0, 0, 1.2, 1.2, 3, c); b.b(0, 0.1, -1.8, 1.2, 1.1, 1, c); eyes(0.6, -2.32, 0.4); for (const s of [-1, 1]) { b.b(s * 2, 0.6, -0.4, 3, 0.2, 2.4, c, 0.3, 0, s * 0.3); b.b(s * 2.2, 0.75, -0.5, 1, 0.1, 1, c2, 0.9, 0, s * 0.3); b.b(s * 0.4, 1.2, -2.2, 0.2, 1.4, 0.2, c2, 0.5, 0, s * 0.4); } break;
+    case 'turtle': legs4(1.1, 1.1, 0.7, '#5ac08a'); b.b(0, 0.6, 0, 3.4, 1.6, 3.6, c); b.b(0, 2, 0, 2.6, 0.8, 2.8, c); b.b(0, 2.8, 0, 1.4, 0.4, 1.6, c); for (const [x, z] of [[0, 0], [-0.9, -0.8], [0.9, 0.7]]) b.b(x, 2.4, z, 0.6, 0.9, 0.6, c2, 0.7);
+      b.b(0, 0.8, -2.2, 1.4, 1.2, 1.4, '#5ac08a'); eyes(1.5, -2.92, 0.45); break;
+    case 'cat': legs4(0.8, 1.2, 1, c); b.b(0, 1, 0, 2.4, 1.8, 3.4, c); b.b(0, 1.8, -1.9, 2.6, 2.2, 2.2, c); eyes(2.6, -3.02, 0.62); b.b(0, 2.2, -3.02, 0.3, 0.2, 0.1, '#ff8aa0');
+      for (const s of [-1, 1]) b.b(s * 0.8, 4, -1.9, 0.8, 0.9, 0.5, c2, 0.3); b.b(0, 2.6, 1.8, 0.5, 2.8, 0.5, c2, 0.3, 0, 0, 0.3); break;
+    case 'wisp': b.b(0, 0, 0, 2.4, 2.4, 2.4, c, 0.9); b.b(0, 0.5, 0, 3, 1.4, 1.4, c2, 0.7); b.b(0, 0.5, 0, 1.4, 1.4, 3, c2, 0.7); b.b(0, -1, 1, 1, 1.2, 1, c, 0.8); b.b(0, -1.8, 1.8, 0.6, 0.8, 0.6, c, 0.7); eyes(1.2, -1.22, 0.5); break;
+    case 'dragon': legs4(0.9, 1.2, 1, c); b.b(0, 1, 0, 2.6, 2.2, 3.8, c); b.b(0, 1.4, -0.2, 1.8, 1.4, 3.2, c2); b.b(0, 2.6, -2.4, 2.2, 2, 2.4, c); b.b(0, 2.6, -3.8, 1.4, 1, 1, c); eyes(3.5, -3.62, 0.6);
+      for (const s of [-1, 1]) { b.b(s * 0.6, 4.6, -2.2, 0.4, 1.2, 0.4, c2, 0.4, 0, s * -0.4); b.b(s * 2.4, 2.8, 0.2, 3.2, 0.25, 2.6, c2, 0.3, 0, s * 0.5); } b.b(0, 1.6, 2.4, 1, 1, 2.4, c, 0, 0, 0, -0.4); b.b(0, 2.6, 3.8, 0.6, 0.6, 1.2, c2, 0.4); break;
+    case 'golem': for (const s of [-1, 1]) { b.b(s * 0.9, 0, 0, 1.2, 1.6, 1.2, c2); b.b(s * 2.1, 1.6, 0, 1.2, 2.6, 1.2, c2); b.b(s * 2.1, 1.2, 0, 1.4, 0.8, 1.4, c, 0.8); }
+      b.b(0, 1.6, 0, 3, 3, 2.4, c2); b.b(0, 4.6, -0.2, 1.8, 1.6, 1.8, c2); b.b(0, 2.6, -1.22, 1, 1, 0.1, c, 1); b.b(0, 6.2, 0, 0.6, 1.2, 0.6, c, 1); for (const s of [-1, 1]) b.b(s * 0.45, 5.4, -1.12, 0.4, 0.3, 0.1, c, 1); break;
+    case 'jelly': b.b(0, 1, 0, 3, 2, 3, c, 0.6); b.b(0, 2.8, 0, 2, 0.8, 2, c, 0.6); eyes(1.8, -1.52, 0.6); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; b.b(Math.sin(a) * 1, -1.4, Math.cos(a) * 1, 0.35, 2.4, 0.35, c2, 0.8); } break;
+    case 'whale': b.b(0, 0, 0, 3.2, 2.8, 5.2, c); b.b(0, -0.1, -0.3, 2.4, 1, 4.4, c2); b.b(0, 1, 3.4, 1, 1, 2, c); b.b(0, 1.4, 4.4, 3, 0.4, 1, c); eyes(1.7, -2.62, 0.95);
+      for (const s of [-1, 1]) b.b(s * 2, 0.4, -0.5, 1.6, 0.25, 1, c, 0, 0, s * -0.3); for (let k = 0; k < 4; k++) b.b(Math.sin(k) * 1, 3, Math.cos(k * 2) * 1.5, 0.3, 0.3, 0.3, c2, 1); break;
+    case 'slime': b.b(0, 0, 0, 3, 2.6, 3, c, 0.25); b.b(0, 2.6, 0, 2, 0.6, 2, c, 0.25); b.b(-0.8, 1.6, -0.8, 0.8, 0.8, 0.8, c2, 0.8); eyes(1.4, -1.52, 0.6); break;
+    case 'bird': b.b(0, 0, 0, 1.8, 1.8, 2.6, c); b.b(0, 1.2, -1, 1.6, 1.4, 1.6, c); b.b(0, 1.6, -2.1, 0.6, 0.4, 0.8, '#ffb81f'); eyes(2, -1.82, 0.55); b.b(0, 0.4, 1.6, 1.2, 0.3, 1.4, c2, 0, 0, 0, -0.4);
+      for (const s of [-1, 1]) b.b(s * 1.6, 1, 0, 2, 0.2, 1.4, c2, 0, 0, s * 0.4); break;
+    case 'unicorn': legs4(0.8, 1.3, 2, c); b.b(0, 2, 0, 2.4, 2, 3.8, c); b.b(0, 3.4, -1.8, 1.4, 2.2, 1.4, c); b.b(0, 5, -2.4, 1.6, 1.6, 2.4, c); eyes(5.8, -3.62, 0.6);
+      b.b(0, 6.4, -3.2, 0.4, 1.8, 0.4, '#ffe85a', 0.8, 0, 0, -0.3); for (let k = 0; k < 4; k++) b.b(0, 6.2 - k * 0.8, -1.4 + k * 0.4, 0.6, 1, 0.6, hsl(k * 0.2, 0.9, 0.7)); b.b(0, 3.2, 2.2, 0.7, 2, 0.7, c2, 0.3, 0, 0, 0.5); break;
+    default: b.b(0, 0, 0, 3, 3, 3, c); eyes(2, -1.52, 0.6);
+  }
+  m = b.list; PET_CACHE.set(k, m); return m;
+}
+const SHINE = hex('#fff6a0');
+// a pet at (x,y,z) facing yaw. s: shiny, h: huge. hop: 0..1 how much it bounces (while walking)
+function drawPet(x, y, z, yaw, k, s, h, t, hop) {
+  const p = SS.PETS[k]; if (!p) return; const fly = PET_FLY.has(p.shape), sc = VOX * 0.9 * (h ? 2 : 1);
+  const by = fly ? 1.3 + Math.sin(t * 3 + x) * 0.25 : Math.abs(Math.sin(t * 9 + x)) * 0.35 * (hop || 0);
+  const m = R3.mul(R3.t(x, y + by * (h ? 1.5 : 1), z), R3.mul(R3.ry(yaw), R3.s(sc, sc, sc)));
+  const flap = fly ? Math.sin(t * 14 + x) * 0.25 : 0;
+  for (const bx of petModel(k)) {
+    let mm = bx.m;
+    if (flap && Math.abs(bx.m[3]) > 1.2 && Math.hypot(bx.m[1], bx.m[5], bx.m[9]) < 0.5) mm = R3.mul(R3.rz(Math.sign(bx.m[3]) * flap), mm);   // wings flap
+    P(R3.mul(m, mm), s ? mix3(bx.c, SHINE, 0.35) : bx.c, Math.max(bx.e, s ? 0.25 : 0));
+  }
+  if (s && Math.random() < 0.06) puff(x + (Math.random() - 0.5) * 1.2, y + by + 0.8, z + (Math.random() - 0.5) * 1.2, 1, ['#fff6a0', '#ffffff'], { sp: 0.5, up: 1, life: 0.7, size: 0.12, emit: 1, grav: -1 });
+  if (h && Math.random() < 0.03) puff(x, y + 0.2, z, 1, [p.r.col], { sp: 1, life: 0.8, size: 0.2, emit: 0.8, grav: -2 });
+}
+// a picture of a pet for the menus
+function petIcon(k, s, size) {
+  const key = 'pet' + k + ':' + (s ? 1 : 0) + ':' + size; let u = ICON_CACHE.get(key); if (u) return u;
+  const cv = document.createElement('canvas'); cv.width = cv.height = size * 2; const ctx = cv.getContext('2d');
+  let list = petModel(k); if (s) list = list.map(bx => ({ m: bx.m, c: mix3(bx.c, SHINE, 0.35), e: bx.e }));
+  drawModel2D(ctx, list, size * 2, size * 2, -0.6, {}); u = cv.toDataURL(); ICON_CACHE.set(key, u); return u;
+}
+// pets trail behind their owner in a little fan; o.petPos keeps where each one is
+const PET_OFF = [[-1.5, 1.5], [1.5, 1.5], [0, 2.6], [-2.4, 3], [2.4, 3], [0, 4]];
+function updatePets(o, pets, dt, t, x, z, yaw) {
+  if (!pets || !pets.length) return; o.petPos = o.petPos || [];
+  const sy = Math.sin(yaw), cy = Math.cos(yaw);
+  pets.forEach((q, i) => {
+    const [ox, oz] = PET_OFF[i] || [0, 4], tx = x + ox * cy + oz * sy, tz = z - ox * sy + oz * cy;
+    let p = o.petPos[i]; if (!p || Math.hypot(p.x - tx, p.z - tz) > 25) p = o.petPos[i] = { x: tx, z: tz, yaw, v: 0 };
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), k = Math.min(1, dt * 4);
+    p.x += dx * k; p.z += dz * k; p.v = lerp(p.v, d * 4, Math.min(1, dt * 6));
+    p.yaw = d > 0.3 ? Math.atan2(dx, dz) + Math.PI : lerp(p.yaw, yaw, Math.min(1, dt * 2));
+    drawPet(p.x, 0, p.z, p.yaw, q[0], q[1], q[2], t, Math.min(1, p.v / 3));
+  });
+}
+
+/* ---------- garden extras (1.4): the fence extension and decorations, drawn live for each plot ---------- */
+const DB = (x0, y0, z0, x1, y1, z1, col, e, a) => P(R3.mul(R3.t((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), R3.s(x1 - x0, y1 - y0, z1 - z0)), C(col), e || 0, a);
+function drawGardenExtras(i, deco, fence, t) {
+  const pl = SS.HUB.plots[i], x0 = pl.x - 8, x1 = pl.x + 8, z0 = pl.z - 5, z1 = pl.z + 5, inner = pl.side < 0 ? x1 : x0, outer = pl.side < 0 ? x0 : x1, dir = -pl.side;
+  const on = (k) => deco & (1 << SS.DECOS.findIndex(D => D.k === k));
+  if (fence) {   // farmland, mounds and a fence on the side facing the middle (with its own gate)
+    const ex = inner + dir * 5.6, a = Math.min(inner, ex), b = Math.max(inner, ex);
+    DB(a, 0, pl.z - 4.4, b, 0.1, pl.z + 4.4, '#7a5a3a');
+    for (let k = 18; k < 24; k++) { const p = SS.slotPos(i, k); DB(p.x - 0.8, 0.1, p.z - 0.8, p.x + 0.8, 0.28, p.z + 0.8, '#5a3e24'); }
+    const post = (x, z) => DB(x - 0.18, 0, z - 0.18, x + 0.18, 1.3, z + 0.18, on('picket') ? '#f4f4f0' : '#a8743a');
+    for (let x = a; x <= b + 0.01; x += 1.4) { post(x, pl.z - 4.4); post(x, pl.z + 4.4); }
+    for (const z of [-4.4, -3, 3, 4.4]) post(ex, pl.z + z);
+    const rail = on('picket') ? '#ffffff' : '#c08a4a';
+    for (const y of [0.5, 1]) { DB(a, y, pl.z - 4.48, b, y + 0.18, pl.z - 4.32, rail); DB(a, y, pl.z + 4.32, b, y + 0.18, pl.z + 4.48, rail); DB(ex - 0.08, y, pl.z - 4.4, ex + 0.08, y + 0.18, pl.z - 3, rail); DB(ex - 0.08, y, pl.z + 3, ex + 0.08, y + 0.18, pl.z + 4.4, rail); }
+  }
+  if (on('path')) for (let x = x0 + 0.8; x < x1 - 0.5; x += 1.35) for (const z of [z0 + 0.7, z1 - 0.7]) DB(x - 0.55, 0.1, z - 0.45, x + 0.55, 0.16, z + 0.45, (Math.floor(x) & 1) ? '#b8b4a8' : '#a8a498');
+  if (on('flowers')) for (let x = x0 + 0.5; x < x1; x += 1.1) for (const z of [z0 - 0.55, z1 + 0.55]) { const c = ['#ff5a6e', '#ffd21f', '#ffffff', '#c78bff', '#ff9a3a'][Math.abs(Math.round(x * 3 + z)) % 5]; DB(x - 0.06, 0, z - 0.06, x + 0.06, 0.5, z + 0.06, '#4caf3c'); DB(x - 0.2, 0.45, z - 0.2, x + 0.2, 0.75, z + 0.2, c, 0.15); }
+  if (on('lamps')) for (const [x, z] of [[x0 + 0.5, z0 + 0.5], [x1 - 0.5, z0 + 0.5], [outer - pl.side * -0.5, z1 - 0.5]]) { DB(x - 0.15, 0, z - 0.15, x + 0.15, 2.6, z + 0.15, '#2a2a2a'); DB(x - 0.35, 2.6, z - 0.35, x + 0.35, 3.2, z + 0.35, '#ffd27a', 0.9 + Math.sin(t * 2 + x) * 0.1); DB(x - 0.42, 3.2, z - 0.42, x + 0.42, 3.35, z + 0.42, '#2a2a2a'); }
+  if (on('picket')) {   // the white fence over the plain one
+    const w = (x, z) => { DB(x - 0.2, 0, z - 0.2, x + 0.2, 1.4, z + 0.2, '#f4f4f0'); DB(x - 0.12, 1.4, z - 0.12, x + 0.12, 1.6, z + 0.12, '#ffffff'); };
+    for (let x = x0; x <= x1 + 0.01; x += 2) { w(x, z0); w(x, z1); }
+    for (let z = z0; z <= z1 + 0.01; z += 2) { w(outer, z); if (Math.abs(z - pl.z) > 1.5) w(inner, z); }
+    for (const y of [0.5, 1]) { DB(x0, y, z0 - 0.1, x1, y + 0.2, z0 + 0.1, '#ffffff'); DB(x0, y, z1 - 0.1, x1, y + 0.2, z1 + 0.1, '#ffffff'); DB(outer - 0.1, y, z0, outer + 0.1, y + 0.2, z1, '#ffffff'); }
+  }
+  if (on('arch')) {   // over the gate
+    const gx = fence ? inner + dir * 5.6 : inner;
+    for (const s of [-1, 1]) DB(gx - 0.2, 0, pl.z + s * 1.7 - 0.2, gx + 0.2, 3.4, pl.z + s * 1.7 + 0.2, '#f4f4f0');
+    DB(gx - 0.25, 3.4, pl.z - 1.9, gx + 0.25, 3.7, pl.z + 1.9, '#f4f4f0');
+    for (let k = 0; k < 12; k++) { const zz = pl.z - 1.8 + (k % 6) * 0.72, yy = k < 6 ? 3.75 : 1.2 + (k % 3) * 0.8, xx = gx + (k < 6 ? 0 : 0.25); DB(xx - 0.2, yy, zz - 0.2, xx + 0.2, yy + 0.35, zz + 0.2, k % 3 ? '#ff3a6a' : '#3a9a3a', 0.1); }
+  }
+  if (on('fountain')) {   // between the plot and the wall
+    const fx = outer + pl.side * 1.6, fz = pl.z;
+    DB(fx - 1.2, 0, fz - 1.6, fx + 1.2, 0.6, fz + 1.6, '#b8b4a8'); DB(fx - 0.9, 0.6, fz - 1.3, fx + 0.9, 0.62, fz + 1.3, '#4aa3ff', 0.3); DB(fx - 0.25, 0.6, fz - 0.25, fx + 0.25, 1.8, fz + 0.25, '#b8b4a8'); DB(fx - 0.55, 1.8, fz - 0.55, fx + 0.55, 2, fz + 0.55, '#b8b4a8');
+    if (Math.random() < 0.3) puff(fx, 2.1, fz, 1, ['#9fd8ff', '#ffffff'], { sp: 1.2, up: 3, life: 0.6, size: 0.12, grav: 9, emit: 0.3 });
+  }
+}

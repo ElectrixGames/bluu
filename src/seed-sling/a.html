@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;paddin
 .bigBtn:hover{transform:scale(1.06) rotate(-2deg)}
 .bigBtn span{font-size:20px;margin-top:2px}
 .bigBtn i{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:#ff3a4a;border:3px solid var(--ink);font-style:normal;font-size:15px;display:grid;place-items:center}
-.bb-blue{background:linear-gradient(160deg,#6cc8ff,#2a7ae8)}.bb-pink{background:linear-gradient(160deg,#ff7aa8,#e8185a)}.bb-yellow{background:linear-gradient(160deg,#ffe866,#f0a810)}.bb-red{background:linear-gradient(160deg,#ff8a6a,#e83a3a)}
+.bb-blue{background:linear-gradient(160deg,#6cc8ff,#2a7ae8)}.bb-green{background:linear-gradient(160deg,#7af0a0,#18a850)}.bb-purple{background:linear-gradient(160deg,#d0a0ff,#7a3ae8)}.bb-pink{background:linear-gradient(160deg,#ff7aa8,#e8185a)}.bb-yellow{background:linear-gradient(160deg,#ffe866,#f0a810)}.bb-red{background:linear-gradient(160deg,#ff8a6a,#e83a3a)}
 #stats{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:2px}
 #stats div{display:flex;align-items:center;gap:8px;font-size:40px;line-height:1}
 #stats .ic{font-size:34px}
@@ -150,6 +150,60 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events
 #lvlBar{flex:1;height:34px;border-radius:10px;background:#0c0e1c;border:3px solid #3a3f60;position:relative;overflow:hidden}
 #lvlFill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#8ad0ff,#3aa0ff 50%,#1868d0);transition:width .15s}
 #lvlTxt{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
+#beatRing{position:absolute;inset:-8px;border-radius:50%;border:6px solid #ffe066;box-shadow:0 0 14px #ffe066;pointer-events:none}
+#beatRing.hit{animation:bhit .25s ease-out}@keyframes bhit{from{box-shadow:0 0 40px 12px #fff;border-color:#fff}}
+#beatTxt{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font-size:22px;color:#ffe066;white-space:nowrap;opacity:0;pointer-events:none}
+#beatTxt.go{animation:btx .7s ease-out}@keyframes btx{0%{opacity:1;transform:translate(-50%,6px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-18px)}}
+#barInfo{position:absolute;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(20,22,40,.8);border:3px solid var(--ink);font-size:17px;white-space:nowrap}
+#hGems{font-size:20px!important;color:#9ff0ff;padding-left:46px}
+/* 1.4: pets, eggs, quests, trophies, upgrades, rebirth */
+.eggs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.eggCard{background:rgba(0,0,0,.25);border:3px solid rgba(0,0,0,.4);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.eggCard h4{margin:0;font-family:'Lilita One';font-weight:400;font-size:21px}
+.eggArt{width:78px;height:98px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:4px solid var(--ink);animation:eggIdle 2.4s ease-in-out infinite}
+@keyframes eggIdle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-7deg)}90%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
+.eo{width:100%;font-size:12px}.eo div{display:flex;align-items:center;gap:5px;padding:1px 0}.eo img{width:22px;height:22px}.eo span{flex:1}.eo b{color:#fff}
+.eggCard .gb{width:100%;font-size:19px}
+.pc.eq{border-color:#4fe08a;box-shadow:0 0 0 2px #4fe08a inset}
+.tagH{position:absolute;top:6px;left:6px;font-size:11px;background:#ff4f8b;border-radius:6px;padding:1px 5px}.tagS{position:absolute;top:4px;right:8px;font-size:18px}
+.chipS{font-size:14px;background:rgba(0,0,0,.3);border-radius:99px;padding:3px 9px}
+.quest,.ach{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.25);margin-bottom:8px;border:3px solid transparent}
+.quest.ready{border-color:#ffd24a;background:rgba(255,210,74,.15)}.quest.got,.ach.got{opacity:.75}
+.qt{flex:1;display:flex;flex-direction:column;gap:3px}.qt b{font-size:16px}.qt small{font-size:12px;color:#d8e8ff;font-weight:700}
+.qbar{height:10px;border-radius:99px;background:#1e2430;overflow:hidden;border:2px solid #000}.qbar i{display:block;height:100%;background:linear-gradient(90deg,#7af06a,#2fd66a)}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 10px}
+.ach .ai{font-size:26px}.ach .ag{font-size:14px;color:#9ff0ff;white-space:nowrap}.ach.got{background:rgba(255,210,74,.16)}
+.titles{display:flex;flex-wrap:wrap;gap:6px}
+.decos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.deco{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:12px;background:rgba(0,0,0,.28);border:3px solid var(--ink);color:#fff}
+.deco span{font-size:30px}.deco b{font-family:'Lilita One';font-weight:400;font-size:16px}.deco small{font-size:11px;color:#ffd24a}
+.deco.on{background:linear-gradient(180deg,#4fe08a,#16904a)}.deco.own{background:rgba(80,80,100,.6)}.deco:disabled{opacity:.5}
+.rbTop{display:flex;align-items:center;justify-content:space-between;gap:10px}.rbTop canvas{width:120px;height:100px}
+/* the name over a player */
+.lbl .rbT{color:#ffb05a}.lbl .ttl{font-size:.7em;color:#ffd24a;margin-top:-2px}
+/* hatching */
+#hatch{position:fixed;inset:0;z-index:42;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(30,20,60,.55),rgba(5,5,20,.88));--rc:#fff;cursor:pointer}
+#hatch .egg{width:190px;height:240px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;border:6px solid var(--ink);position:relative;--a:6deg;transition:transform .3s,opacity .3s}
+#hatch .egg.sh{animation:wob .26s ease-in-out}@keyframes wob{25%{transform:rotate(calc(var(--a)*-1))}75%{transform:rotate(var(--a))}}
+#hatch svg{position:absolute;inset:0;width:100%;height:100%}#hatch path{fill:none;stroke:#1b1830;stroke-width:3;stroke-linejoin:round;opacity:0}#hatch path.on{opacity:1}
+#hatch .burst{position:absolute;width:110vmin;height:110vmin;background:repeating-conic-gradient(from 0deg,var(--rc) 0 10deg,transparent 10deg 20deg);opacity:0;border-radius:50%;-webkit-mask:radial-gradient(circle,#000 10%,transparent 55%);mask:radial-gradient(circle,#000 10%,transparent 55%);pointer-events:none}
+#hatch.open .burst{opacity:.28;animation:spin 14s linear infinite}
+#hatch.open .egg{transform:scale(1.6);opacity:0;position:absolute}
+#hatch .pr{display:none;flex-direction:column;align-items:center;gap:6px;z-index:1;text-align:center}
+#hatch.open .pr{display:flex;animation:pop2 .5s cubic-bezier(.2,1.6,.4,1)}
+#hatch .pr img{width:240px;height:240px;filter:drop-shadow(0 0 24px var(--rc))}
+#hatch .hr{font-size:26px;letter-spacing:2px}#hatch .hn{font-size:clamp(30px,6vw,52px)}#hatch .hb{font-size:22px;color:#c8ffc0}
+#hatch .tagBig{font-family:'Lilita One';font-size:20px;background:#ff4f8b;border-radius:10px;padding:3px 12px;border:3px solid var(--ink)}
+#hatch .gb{margin-top:8px;font-size:26px;padding:10px 50px}
+#hatch .skip{position:absolute;bottom:8vh;font-size:16px;opacity:.7}#hatch.open .skip{display:none}
+/* trophies and welcome back */
+#achBox{position:fixed;top:12px;left:50%;transform:translate(-50%,-160%);z-index:48;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 22px;border-radius:16px;background:linear-gradient(180deg,#ffe866,#f0a810);border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);color:var(--ink);transition:transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none;max-width:94vw;text-align:center}
+#achBox.on{transform:translate(-50%,0)}#achBox b{font-size:24px;color:#fff;font-weight:400}#achBox span{font-family:Rubik,system-ui,sans-serif;font-weight:800;font-size:13px}
+#away{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(10,10,30,.55);padding:14px}
+#away .box{width:min(440px,100%);border-radius:18px;border:4px solid var(--ink);background:linear-gradient(180deg,#3a6a2a,#24461a);box-shadow:0 8px 0 var(--ink);padding:18px;text-align:center;animation:pop2 .45s cubic-bezier(.2,1.6,.4,1)}
+#away .art{font-size:48px}#away h2{margin:0;font-size:34px;font-weight:400;color:#7af06a}#away p{margin:6px 0;font-family:Rubik,system-ui,sans-serif;font-weight:800}
+#away .amt{font-size:44px;color:#fff;margin:4px 0 14px}#away .bts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#away .gb{font-size:22px;display:flex;flex-direction:column;align-items:center}#away .gb small{font-size:12px}
+body.hatching #hud{visibility:hidden}
 /* the reveal */
 #reveal{position:fixed;inset:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center}
 body.onbar #rightBtns,body.onbar #hotbar,body.revealing #hotbar,body.revealing #evBar,body.revealing #distTag{display:none}
@@ -239,6 +293,8 @@ details.note summary{cursor:pointer;font-weight:700}
   #panelHead h2{font-size:26px}#panelHead .ic{font-size:30px}
   .board{display:none}#leftBtns,#rightBtns{top:44%}#evBar{top:52px}#topLeft{flex-wrap:wrap;max-width:calc(100vw - 170px)}
   .daily{grid-template-columns:repeat(4,1fr)}
+  #barInfo{top:50px;font-size:13px;max-width:96vw}#hGems{font-size:14px!important;padding-left:32px}#beatTxt{font-size:16px}
+  #hatch .egg{width:150px;height:190px}#hatch .pr img{width:170px;height:170px}.achs{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -253,9 +309,9 @@ details.note summary{cursor:pointer;font-weight:700}
   <div id="evBar"></div>
   <div id="flex"></div>
   <div id="luckBox"><div id="luckBan" class="ol pe"><span class="dice">🎲</span><span id="luckTxt">1x LUCK</span></div><button class="gb sm ol" id="detailsBtn">DETAILS</button></div>
-  <div id="leftBtns"><button class="bigBtn bb-blue ol" data-p="index">📘<span>Index</span></button><button class="bigBtn bb-pink ol" data-p="shop">🎁<span>Shop</span><i id="shopDot" class="hide">!</i></button></div>
-  <div id="rightBtns"><button class="bigBtn bb-yellow ol" data-p="plants">🌿<span>Plants</span></button><button class="bigBtn bb-red ol" data-p="rewards">📅<span>Daily</span><i id="dailyDot" class="hide">!</i></button></div>
-  <div id="stats" class="ol"><div><span class="ic">💪</span><span id="hStr">0</span></div><div><span class="ic">💵</span><span id="hMoney">$0</span></div><div id="hIps">$0/s</div></div>
+  <div id="leftBtns"><button class="bigBtn bb-blue ol" data-p="index">📘<span>Index</span></button><button class="bigBtn bb-pink ol" data-p="shop">🎁<span>Shop</span><i id="shopDot" class="hide">!</i></button><button class="bigBtn bb-green ol" data-p="pets">🐾<span>Pets</span></button></div>
+  <div id="rightBtns"><button class="bigBtn bb-yellow ol" data-p="plants">🌿<span>Plants</span></button><button class="bigBtn bb-red ol" data-p="rewards">📅<span>Daily</span><i id="dailyDot" class="hide">!</i></button><button class="bigBtn bb-purple ol" data-p="quests">📜<span>Quests</span><i id="questDot" class="hide">!</i></button></div>
+  <div id="stats" class="ol"><div><span class="ic">💪</span><span id="hStr">0</span></div><div><span class="ic">💵</span><span id="hMoney">$0</span></div><div id="hIps">$0/s</div><div id="hGems">💎 0</div></div>
   <div id="hotbar"><div class="slot ol" id="slotSeed"><canvas id="seedIcon" width="108" height="108"></canvas><span id="seedName">Plain</span></div><button class="slot ol" id="slotInv"><span class="big">🎒</span><span id="invN">Plants 0</span></button><button class="slot ol" id="slotLucky"><span class="big">🍀</span><span id="luckyN">Lucky 0</span></button></div>
   <div id="prompt" class="ol hide"><b>E</b><span id="promptTxt"></span></div>
   <div id="meter" class="hide"><div id="meterGold"></div><div id="meterMark"></div><div id="meterBonus" class="ol">+0</div></div>
@@ -265,7 +321,7 @@ details.note summary{cursor:pointer;font-weight:700}
   <button id="skipBtn" class="gb sm ol hide">⏩ SKIP</button>
   <div id="distTag" class="ol"></div>
   <div id="oddsTag" class="ol3 hide"></div>
-  <div id="barHud" class="hide"><button id="tapBtn" class="ol">👆<em class="ol" id="tapMult">1x</em></button><button class="gb red ol" id="stopBtn">STOP</button><div id="lvlPanel"><div class="l ol">Level <b id="lvlN">1</b></div><div id="lvlBar"><div id="lvlFill"></div><div id="lvlTxt" class="ol">0/3</div></div></div></div>
+  <div id="barHud" class="hide"><button id="tapBtn" class="ol">👆<em class="ol" id="tapMult">1x</em><i id="beatRing"></i><span id="beatTxt" class="ol"></span></button><div id="barInfo" class="ol"></div><button class="gb red ol" id="stopBtn">STOP</button><div id="lvlPanel"><div class="l ol">Level <b id="lvlN">1</b></div><div id="lvlBar"><div id="lvlFill"></div><div id="lvlTxt" class="ol">0/3</div></div></div></div>
   <div id="banner" class="ol3"></div>
   <div id="pops"></div>
 </div>
@@ -276,6 +332,9 @@ details.note summary{cursor:pointer;font-weight:700}
 <div id="flash"></div>
 <div id="toast" style="opacity:0"></div>
 <div id="netBox" class="ol hide"><i></i><span id="netTxt">Reconnecting…</span></div>
+<div id="hatch" class="hide"></div>
+<div id="away" class="hide"></div>
+<div id="achBox"></div>
 <div id="news" class="hide"><div class="box"><h2 class="ol3">WHAT'S NEW</h2><div class="ver ol" id="newsVer"></div><ul id="newsList"></ul><button class="gb green ol" id="newsOk" style="font-size:24px;padding:10px 40px">LET'S GO!</button></div></div>
 <script src="/seed-core.js"></script>
 <script>
